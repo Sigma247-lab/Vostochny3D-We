@@ -1,0 +1,24 @@
+{
+  "name": "Vostochny 3D",
+  "short_name": "Vostochny 3D",
+  "description": "3D-симулятор мікрорайонів Східний-2 та Східний-3 (Кривий Ріг)",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#101828",
+  "theme_color": "#101828",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
