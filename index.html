@@ -585,6 +585,46 @@
     .fm-ctrl-btn:active {
       background: rgba(46, 106, 178, 0.95);
     }
+    .fm-ctrl-btn.active {
+      background: rgba(24, 134, 112, 0.94);
+      border-color: #7bf5d8;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(84, 238, 198, 0.45);
+    }
+    .fm-badge.relief-on {
+      background: rgba(22, 132, 110, 0.42);
+      border-color: rgba(110, 245, 212, 0.68);
+      color: #a8ffea;
+    }
+    .fm-relief-bar {
+      position: absolute;
+      left: 12px;
+      bottom: 52px;
+      z-index: 2;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(14, 21, 34, 0.88);
+      border: 1px solid rgba(110, 232, 198, 0.45);
+      color: #dff7f0;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    }
+    .fm-relief-bar.open {
+      display: inline-flex;
+    }
+    .fm-relief-grad {
+      width: 96px;
+      height: 10px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(90deg, #2c6a6e 0%, #438c67 24%, #8bb063 50%, #d6be76 76%, #c97e52 100%);
+    }
     .fm-legend {
       position: absolute;
       left: 12px;
@@ -877,7 +917,7 @@
     <div class="fm-topbar">
       <div class="fm-title-box">
         <span class="fm-title" id="fmTitle">Карта — Східний-2, 3</span>
-        <span class="fm-badge">Лише перегляд</span>
+        <span class="fm-badge" id="fmModeBadge">Лише перегляд</span>
         <span class="fm-zoom-readout" id="fmZoomTxt">1.0×</span>
         <span class="fm-badge" id="fmSelAddr" style="display:none;background:rgba(28,118,162,0.42);border-color:rgba(116,240,255,0.68);color:#d8fcff"></span>
       </div>
@@ -886,8 +926,14 @@
     <div class="fm-controls">
       <button class="fm-ctrl-btn" id="btnFmZoomIn" type="button" title="Наблизити">+</button>
       <button class="fm-ctrl-btn" id="btnFmZoomOut" type="button" title="Віддалити">&minus;</button>
+      <button class="fm-ctrl-btn" id="btnFmRelief" type="button" title="Режим рельєфу (висоти і горизонталі)">⛰</button>
       <button class="fm-ctrl-btn" id="btnFmCenter" type="button" title="Показати мене">&#9678;</button>
       <button class="fm-ctrl-btn small-txt" id="btnFmReset" type="button" title="Уся карта">1:1</button>
+    </div>
+    <div class="fm-relief-bar" id="fmReliefBar">
+      <span id="fmReliefMin">84 м</span>
+      <span class="fm-relief-grad"></span>
+      <span id="fmReliefMax">105 м НРМ</span>
     </div>
     <div class="fm-legend">
       <span class="fm-leg-item"><span class="fm-dot" style="background:#50ff6e"></span>Ви</span>
@@ -12734,9 +12780,17 @@
         this.canvas = document.getElementById("fullMapCanvas");
         this.ctx = this.canvas.getContext("2d");
         this.titleEl = document.getElementById("fmTitle");
+        this.modeBadgeEl = document.getElementById("fmModeBadge");
         this.zoomEl = document.getElementById("fmZoomTxt");
         this.selAddrEl = document.getElementById("fmSelAddr");
+        this.reliefBtnEl = document.getElementById("btnFmRelief");
+        this.reliefBarEl = document.getElementById("fmReliefBar");
+        this.reliefMinEl = document.getElementById("fmReliefMin");
+        this.reliefMaxEl = document.getElementById("fmReliefMax");
         this.selectedB = null;
+        this.selectedPt = null;
+        this.reliefMode = false;
+        this._reliefExtremes = null;
         this._downX = 0;
         this._downY = 0;
         this._movedDist = 0;
@@ -12777,6 +12831,9 @@
           if (this.zoom < 2.8) this.zoom = 3.2;
           this._clampCenter();
           this.render();
+        });
+        document.getElementById("btnFmRelief").addEventListener("click", () => {
+          this.toggleReliefMode();
         });
         document.getElementById("btnFmReset").addEventListener("click", () => {
           this.resetView();
@@ -12971,47 +13028,182 @@
         this.zoom = 1.0;
       }
 
+      _syncReliefUi() {
+        if (this.reliefBtnEl) {
+          this.reliefBtnEl.classList.toggle("active", this.reliefMode);
+          this.reliefBtnEl.title = this.reliefMode
+            ? "Вимкнути режим рельєфу (звичайна карта)"
+            : "Увімкнути режим рельєфу (висоти і горизонталі)";
+        }
+        if (this.modeBadgeEl) {
+          if (this.reliefMode) {
+            const src = terrain ? terrain.source : "SRTM";
+            this.modeBadgeEl.textContent = `⛰ Рельєф · ${src}`;
+            this.modeBadgeEl.classList.add("relief-on");
+          } else {
+            this.modeBadgeEl.textContent = "Лише перегляд";
+            this.modeBadgeEl.classList.remove("relief-on");
+          }
+        }
+        if (this.reliefBarEl) {
+          this.reliefBarEl.classList.toggle("open", this.reliefMode);
+          if (this.reliefMode && terrain) {
+            const lo = this._reliefExtremes ? this._reliefExtremes.minV : terrain.minASL;
+            const hi = this._reliefExtremes ? this._reliefExtremes.maxV : terrain.maxASL;
+            if (this.reliefMinEl) this.reliefMinEl.textContent = `${Math.round(lo)} м`;
+            if (this.reliefMaxEl) this.reliefMaxEl.textContent = `${Math.round(hi)} м НРМ`;
+          }
+        }
+      }
+
+      toggleReliefMode() {
+        this.reliefMode = !this.reliefMode;
+        if (!this.reliefMode) {
+          this.selectedPt = null;
+          if (!this.selectedB && this.selAddrEl) this.selAddrEl.style.display = "none";
+        }
+        this._ensureTerrainCache();
+        this._syncReliefUi();
+        sfx.playUiClick("toggle");
+        this.render();
+      }
+
+      _hypsoColor(k) {
+        // Гіпсометрична палітра: низина -> схил -> плато -> височина
+        const stops = [
+          [0.00,  44, 106, 110],
+          [0.24,  67, 140, 103],
+          [0.50, 139, 176,  99],
+          [0.76, 214, 190, 118],
+          [1.00, 201, 126,  82]
+        ];
+        const t = Math.max(0, Math.min(1, k));
+        for (let i = 0; i < stops.length - 1; i++) {
+          const a = stops[i], b = stops[i + 1];
+          if (t <= b[0]) {
+            const f = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+            return [
+              a[1] + (b[1] - a[1]) * f,
+              a[2] + (b[2] - a[2]) * f,
+              a[3] + (b[3] - a[3]) * f
+            ];
+          }
+        }
+        return [201, 126, 82];
+      }
+
       _ensureTerrainCache() {
         const aw = activeWorld();
         if (!aw || !terrain) return;
-        const key = `${currentEra}_${terrain.source}`;
+        const key = `${currentEra}_${terrain.source}_${this.reliefMode ? 1 : 0}`;
         if (this._terrainCache && this._terrainKey === key) return;
         this._terrainKey = key;
 
         const [minX, maxX, minZ, maxZ] = aw.bounds;
-        const tw = 384, th = 384;
+        const tw = this.reliefMode ? 512 : 384;
+        const th = this.reliefMode ? 512 : 384;
         const cv = document.createElement("canvas");
         cv.width = tw;
         cv.height = th;
         const c2 = cv.getContext("2d");
         const img = c2.createImageData(tw, th);
         const data = img.data;
-        const span = Math.max(0.5, terrain.maxASL - terrain.minASL);
         const stepX = (maxX - minX) / tw;
         const stepZ = (maxZ - minZ) / th;
         const is72 = (currentEra === 1972);
 
+        // Попередньо рахуємо сітку висот для ідеально чіткої відмивки схилів і горизонталей
+        const grid = new Float32Array((tw + 2) * (th + 2));
+        let loV = 1e9, hiV = -1e9;
+        let loX = 0, loZ = 0, hiX = 0, hiZ = 0;
+        for (let py = 0; py < th + 2; py++) {
+          const wz = maxZ - (py - 0.5) * stepZ;
+          const rowOff = py * (tw + 2);
+          for (let px = 0; px < tw + 2; px++) {
+            const wx = minX + (px - 0.5) * stepX;
+            const v = terrain.getASL(wx, wz);
+            grid[rowOff + px] = v;
+            if (py >= 6 && py < th - 4 && px >= 6 && px < tw - 4) {
+              if (v < loV) { loV = v; loX = wx; loZ = wz; }
+              if (v > hiV) { hiV = v; hiX = wx; hiZ = wz; }
+            }
+          }
+        }
+        const minASL = Number.isFinite(loV) && loV < 1e8 ? loV : terrain.minASL;
+        const maxASL = Number.isFinite(hiV) && hiV > -1e8 ? hiV : terrain.maxASL;
+        const span = Math.max(0.5, maxASL - minASL);
+        this._reliefExtremes = { minV: minASL, maxV: maxASL, minX: loX, minZ: loZ, maxX: hiX, maxZ: hiZ };
+
+        // Світло з північного заходу для класичної картографічної відмивки схилів
+        const lx = -0.62, ly = 0.52, lz = 0.58;
+        const minorStep = span > 26 ? 2.0 : 1.0;
+        const majorStep = 5.0;
+
         for (let py = 0; py < th; py++) {
-          const wz = maxZ - (py + 0.5) * stepZ;
+          const row = (py + 1) * (tw + 2);
+          const rowU = py * (tw + 2);
+          const rowD = (py + 2) * (tw + 2);
           for (let px = 0; px < tw; px++) {
-            const wx = minX + (px + 0.5) * stepX;
-            const asl = terrain.getASL(wx, wz);
-            const k = Math.max(0, Math.min(1, (asl - terrain.minASL) / span));
-            const band = Math.floor(asl / 2.0);
-            const bandR = Math.floor(terrain.getASL(wx + stepX, wz) / 2.0);
-            const bandD = Math.floor(terrain.getASL(wx, wz - stepZ) / 2.0);
-            const isContour = (band !== bandR || band !== bandD);
+            const i = row + (px + 1);
+            const asl = grid[i];
+            const aslR = grid[i + 1];
+            const aslL = grid[i - 1];
+            const aslU = grid[rowU + (px + 1)];
+            const aslD = grid[rowD + (px + 1)];
+            const k = Math.max(0, Math.min(1, (asl - minASL) / span));
 
             let r, gv, b;
-            if (is72) {
-              r = (34 + k * 38) | 0; gv = (44 + k * 36) | 0; b = (28 + k * 22) | 0;
-              if (isContour) { r = Math.min(255, r + 48); gv = Math.min(255, gv + 44); b = Math.min(255, b + 20); }
+            if (this.reliefMode) {
+              const [hr, hg, hb] = this._hypsoColor(k);
+              // Градієнт рельєфу (підсилення схилів для виразності балок і пагорбів району)
+              const dzdx = ((aslR - aslL) / (2.0 * stepX)) * 4.8;
+              const dzdz = ((aslU - aslD) / (2.0 * stepZ)) * 4.8;
+              const invL = 1.0 / Math.hypot(-dzdx, 1.0, -dzdz);
+              const shadeDot = (-dzdx * lx + ly - dzdz * lz) * invL;
+              const hill = Math.max(0.58, Math.min(1.30, 0.56 + shadeDot * 0.78));
+
+              r = hr * hill;
+              gv = hg * hill;
+              b = hb * hill;
+
+              // Головні (5 м) та другорядні (1–2 м) горизонталі
+              const majC = Math.floor(asl / majorStep);
+              const majR = Math.floor(aslR / majorStep);
+              const majD = Math.floor(aslD / majorStep);
+              const isMajor = (majC !== majR || majC !== majD);
+
+              if (isMajor) {
+                r = r * 0.42 + 22;
+                gv = gv * 0.38 + 16;
+                b = b * 0.34 + 10;
+              } else {
+                const minC = Math.floor(asl / minorStep);
+                const minR = Math.floor(aslR / minorStep);
+                const minD = Math.floor(aslD / minorStep);
+                if (minC !== minR || minC !== minD) {
+                  r = r * 0.78 + 10;
+                  gv = gv * 0.76 + 8;
+                  b = b * 0.74 + 6;
+                }
+              }
             } else {
-              r = (16 + k * 26) | 0; gv = (25 + k * 34) | 0; b = (36 + k * 24) | 0;
-              if (isContour) { r = Math.min(255, r + 28); gv = Math.min(255, gv + 40); b = Math.min(255, b + 48); }
+              const band = Math.floor(asl / 2.0);
+              const bandR = Math.floor(aslR / 2.0);
+              const bandD = Math.floor(aslD / 2.0);
+              const isContour = (band !== bandR || band !== bandD);
+              if (is72) {
+                r = 34 + k * 38; gv = 44 + k * 36; b = 28 + k * 22;
+                if (isContour) { r += 48; gv += 44; b += 20; }
+              } else {
+                r = 16 + k * 26; gv = 25 + k * 34; b = 36 + k * 24;
+                if (isContour) { r += 28; gv += 40; b += 48; }
+              }
             }
             const o = (py * tw + px) * 4;
-            data[o] = r; data[o + 1] = gv; data[o + 2] = b; data[o + 3] = 255;
+            data[o] = Math.max(0, Math.min(255, r | 0));
+            data[o + 1] = Math.max(0, Math.min(255, gv | 0));
+            data[o + 2] = Math.max(0, Math.min(255, b | 0));
+            data[o + 3] = 255;
           }
         }
         c2.putImageData(img, 0, 0);
@@ -13030,10 +13222,12 @@
         mouseBtnHeld = null;
 
         this.selectedB = null;
+        this.selectedPt = null;
         if (this.selAddrEl) this.selAddrEl.style.display = "none";
         this.modal.classList.add("open");
         this._resize();
         this._ensureTerrainCache();
+        this._syncReliefUi();
         this.resetView();
         this.titleEl.textContent = currentEra === 1972
           ? "Карта — 1972 (МТФ і поля)"
@@ -13064,11 +13258,24 @@
           if (d < bestD) { bestD = d; hit = b; }
         }
         this.selectedB = hit;
+        const asl = terrain ? terrain.getASL(wx, wz) : null;
+        let slopeDeg = 0;
+        if (terrain) {
+          const nrm = terrain.getNormal(wx, wz, 2.4);
+          slopeDeg = Math.acos(Math.max(-1, Math.min(1, nrm[1]))) * (180 / Math.PI);
+        }
         if (this.selAddrEl) {
           if (hit && (hit.addrFull || hit.label)) {
-            this.selAddrEl.textContent = `📍 ${hit.label || hit.addrFull}`;
+            this.selectedPt = null;
+            const hTag = (this.reliefMode && asl !== null) ? ` · ${asl.toFixed(1)} м НРМ` : "";
+            this.selAddrEl.textContent = `📍 ${hit.label || hit.addrFull}${hTag}`;
+            this.selAddrEl.style.display = "inline-block";
+          } else if (this.reliefMode && asl !== null) {
+            this.selectedPt = { x: wx, z: wz, asl, slopeDeg };
+            this.selAddrEl.textContent = `⛰ ${asl.toFixed(1)} м НРМ · ухил ${slopeDeg.toFixed(1)}°`;
             this.selAddrEl.style.display = "inline-block";
           } else {
+            this.selectedPt = null;
             this.selAddrEl.style.display = "none";
           }
         }
@@ -13131,7 +13338,7 @@
             else c.lineTo(sx, sy);
           }
           c.closePath();
-          c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},0.52)`;
+          c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${this.reliefMode ? 0.24 : 0.52})`;
           c.fill();
           if (this.zoom >= 2.2) {
             c.strokeStyle = `rgba(${Math.min(255, col[0] + 45)},${Math.min(255, col[1] + 45)},${Math.min(255, col[2] + 45)},0.55)`;
@@ -13263,16 +13470,17 @@
             else c.lineTo(sx, sy);
           }
           c.closePath();
-          if (is72) c.fillStyle = "rgb(228,214,186)";
-          else if (b.kind === "varus") c.fillStyle = "rgb(238,128,44)";
-          else if (b.kind === "atb" || b.kind === "church") c.fillStyle = "rgb(62,146,242)";
-          else if (b.kind === "school" || b.kind === "school_detailed") c.fillStyle = "rgb(240,212,86)";
-          else if (b.kind === "lisovogo_25") c.fillStyle = "rgb(112,182,204)";
-          else if (b.kind === "kinder_detailed" || b.kind === "kindergarten") c.fillStyle = "rgb(232,172,96)";
-          else if (b.kind === "shop_detailed") c.fillStyle = "rgb(166,136,204)";
-          else if (b.kind === "parking_shed") c.fillStyle = "rgb(104,116,134)";
-          else if (b.kind === "tp_booth") c.fillStyle = "rgb(138,144,152)";
-          else c.fillStyle = "rgb(166,178,194)";
+          const bAlpha = this.reliefMode ? 0.68 : 1.0;
+          if (is72) c.fillStyle = `rgba(228,214,186,${bAlpha})`;
+          else if (b.kind === "varus") c.fillStyle = `rgba(238,128,44,${bAlpha})`;
+          else if (b.kind === "atb" || b.kind === "church") c.fillStyle = `rgba(62,146,242,${bAlpha})`;
+          else if (b.kind === "school" || b.kind === "school_detailed") c.fillStyle = `rgba(240,212,86,${bAlpha})`;
+          else if (b.kind === "lisovogo_25") c.fillStyle = `rgba(112,182,204,${bAlpha})`;
+          else if (b.kind === "kinder_detailed" || b.kind === "kindergarten") c.fillStyle = `rgba(232,172,96,${bAlpha})`;
+          else if (b.kind === "shop_detailed") c.fillStyle = `rgba(166,136,204,${bAlpha})`;
+          else if (b.kind === "parking_shed") c.fillStyle = `rgba(104,116,134,${bAlpha})`;
+          else if (b.kind === "tp_booth") c.fillStyle = `rgba(138,144,152,${bAlpha})`;
+          else c.fillStyle = `rgba(166,178,194,${bAlpha})`;
           c.fill();
           const isSel = (this.selectedB === b);
           c.strokeStyle = isSel ? "#62f4ff" : (is72 ? "rgba(62,50,36,0.85)" : "rgba(24,32,46,0.82)");
@@ -13427,6 +13635,53 @@
             c.fillRect(sx - tw * 0.5, sy - 8, tw, 16);
             c.fillStyle = "#d4e6ff";
             c.fillText(r.name, sx, sy);
+          }
+        }
+
+        // 8.5. Сітка висот, найвища/найнижча точки та обрана точка у режимі рельєфу
+        if (this.reliefMode && terrain) {
+          const gridStep = this.zoom >= 5.5 ? 70 : (this.zoom >= 2.5 ? 120 : 210);
+          const gx0 = Math.ceil((minX + 35) / gridStep) * gridStep;
+          const gz0 = Math.ceil((minZ + 35) / gridStep) * gridStep;
+          c.font = "700 10px sans-serif";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.lineWidth = 2.6;
+          for (let gz = gz0; gz <= maxZ - 35; gz += gridStep) {
+            if (!visZ(gz, 28)) continue;
+            for (let gx = gx0; gx <= maxX - 35; gx += gridStep) {
+              if (!visX(gx, 28)) continue;
+              const [sx, sy] = this._worldToScreen(gx, gz);
+              const v = terrain.getASL(gx, gz);
+              const txt = `${Math.round(v)} м`;
+              c.strokeStyle = "rgba(12,18,26,0.82)";
+              c.strokeText(txt, sx, sy);
+              c.fillStyle = "#f4fbe8";
+              c.fillText(txt, sx, sy);
+            }
+          }
+          if (this._reliefExtremes) {
+            const ex = this._reliefExtremes;
+            drawPillLabel(ex.maxX, ex.maxZ, `▲ ${ex.maxV.toFixed(1)} м`, "#ffe6a6", "rgba(92,42,18,0.90)", 11);
+            drawPillLabel(ex.minX, ex.minZ, `▼ ${ex.minV.toFixed(1)} м`, "#a8f7ff", "rgba(16,58,72,0.90)", 11);
+          }
+          if (this.selectedPt) {
+            const [spx, spy] = this._worldToScreen(this.selectedPt.x, this.selectedPt.z);
+            c.strokeStyle = "#7effdf";
+            c.lineWidth = 2;
+            c.beginPath();
+            c.arc(spx, spy, 7, 0, Math.PI * 2);
+            c.moveTo(spx - 11, spy); c.lineTo(spx + 11, spy);
+            c.moveTo(spx, spy - 11); c.lineTo(spx, spy + 11);
+            c.stroke();
+            drawPillLabel(
+              this.selectedPt.x,
+              this.selectedPt.z + 18 / sc,
+              `${this.selectedPt.asl.toFixed(1)} м · ${this.selectedPt.slopeDeg.toFixed(1)}°`,
+              "#a8ffea",
+              "rgba(12,32,36,0.92)",
+              10
+            );
           }
         }
 
@@ -13754,6 +14009,7 @@
         else if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); fullMap.zoomBy(1.35); }
         else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); fullMap.zoomBy(1 / 1.35); }
         else if (e.key === "0" || e.code === "Numpad0") { e.preventDefault(); fullMap.resetView(); }
+        else if (e.code === "KeyR") { e.preventDefault(); fullMap.toggleReliefMode(); }
         return;
       }
       if (chatModal.classList.contains("open")) {
@@ -14404,7 +14660,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v23 | Український інтерфейс + Повний 3D-звук`;
+        zaz.bannerText = `WebGL v24 | Режим рельєфу на карті + Український інтерфейс`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
