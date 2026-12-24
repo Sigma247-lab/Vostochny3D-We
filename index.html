@@ -1047,7 +1047,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (кнопка 🧭 на карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (кнопка 🧭 на карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -4391,7 +4391,7 @@
             x: roundN(zaz.x, 2), y: roundN(zaz.y, 2), z: roundN(zaz.z, 2),
             yaw: roundN(zaz.yaw, 3), spd: roundN(zaz.speed, 2), vy: roundN(zaz.vy, 2),
             st: roundN(zaz.steerAngle, 3), fp: roundN(zaz.flyPitch, 3),
-            hv: zaz.hoverMode ? 1 : 0, hl: zaz.headlights ? 1 : 0, ta: zaz.timeArmed ? 1 : 0,
+            hv: zaz.hoverMode ? 1 : 0, hl: zaz.headlights ? 1 : 0, ta: zaz.timeArmed ? 1 : 0, tsg: zaz.turnSignal,
             era: currentEra, jid: zaz.jumpId,
             cl: zaz.centralLock ? 1 : 0,
             dl: zaz.doorLocks.map(v => v ? 1 : 0),
@@ -5715,6 +5715,80 @@
         o.start(now); o.stop(now + 0.04);
       }
 
+      playTurnRelay(isTick = true, volScale = 1.0) {
+        if (!this._canPlay() || volScale <= 0.01) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const v = Math.max(0.02, Math.min(1.15, volScale));
+
+        // 1. Механічний контакт реле (короткий чіткий імпульс: "ТИК" вищий, "ТАК" трохи глухіший)
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = this.bufWhite;
+        const nFilt = ctx.createBiquadFilter();
+        nFilt.type = "bandpass";
+        nFilt.frequency.setValueAtTime(isTick ? 2250 : 1520, now);
+        nFilt.Q.value = isTick ? 4.4 : 3.8;
+        const nG = ctx.createGain();
+        nG.gain.setValueAtTime(0.001, now);
+        nG.gain.linearRampToValueAtTime((isTick ? 0.25 : 0.20) * v, now + 0.0018);
+        nG.gain.exponentialRampToValueAtTime(0.0008, now + (isTick ? 0.015 : 0.018));
+        nSrc.connect(nFilt).connect(nG).connect(this.masterGain);
+        nSrc.start(now, Math.random() * 1.6, 0.024);
+
+        // 2. Резонанс корпусу електромагнітного реле під торпедо ЗАЗ-968
+        const body = ctx.createOscillator();
+        const bFilt = ctx.createBiquadFilter();
+        const bG = ctx.createGain();
+        body.type = "triangle";
+        body.frequency.setValueAtTime(isTick ? 1160 : 840, now);
+        body.frequency.exponentialRampToValueAtTime(isTick ? 470 : 340, now + 0.018);
+        bFilt.type = "bandpass";
+        bFilt.frequency.value = isTick ? 1050 : 760;
+        bFilt.Q.value = 1.6;
+        bG.gain.setValueAtTime(0.001, now);
+        bG.gain.linearRampToValueAtTime((isTick ? 0.19 : 0.16) * v, now + 0.0015);
+        bG.gain.exponentialRampToValueAtTime(0.0008, now + 0.022);
+        body.connect(bFilt).connect(bG).connect(this.masterGain);
+        body.start(now); body.stop(now + 0.026);
+
+        // 3. Легкий металевий призвук язичка реле
+        const ping = ctx.createOscillator();
+        const pG = ctx.createGain();
+        ping.type = "sine";
+        ping.frequency.setValueAtTime(isTick ? 2850 : 1960, now);
+        ping.frequency.exponentialRampToValueAtTime(isTick ? 1900 : 1280, now + 0.010);
+        pG.gain.setValueAtTime((isTick ? 0.065 : 0.045) * v, now);
+        pG.gain.exponentialRampToValueAtTime(0.0008, now + 0.012);
+        ping.connect(pG).connect(this.masterGain);
+        ping.start(now); ping.stop(now + 0.015);
+      }
+
+      playTurnStalk(engage = true) {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        // Тактильне клацання підкермового перемикача поворотів
+        const o = ctx.createOscillator();
+        const gN = ctx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(engage ? 720 : 540, now);
+        o.frequency.exponentialRampToValueAtTime(engage ? 280 : 220, now + 0.024);
+        gN.gain.setValueAtTime(0.14, now);
+        gN.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+        o.connect(gN).connect(this.masterGain);
+        o.start(now); o.stop(now + 0.032);
+
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = this.bufPink;
+        const nf = ctx.createBiquadFilter();
+        nf.type = "bandpass";
+        nf.frequency.value = engage ? 2600 : 1900;
+        nf.Q.value = 3.0;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.12, now);
+        ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.014);
+        nSrc.connect(nf).connect(ng).connect(this.masterGain);
+        nSrc.start(now, Math.random() * 1.6, 0.02);
+      }
+
       playHoverToggle(on = true) {
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
@@ -6770,8 +6844,9 @@
               { key: "seat",     label: "ЗАЗ: Місце (1–4)" },
               { key: "timeJump", label: "ЗАЗ: Час 1972" },
               { key: "fly",      label: "ЗАЗ: Політ ✈" },
-              { key: "lights",   label: "ЗАЗ: Фари ☀" },
-              { key: "lock",     label: "ЗАЗ: Замок 🔒" }
+              { key: "lights",      label: "ЗАЗ: Фари ☀" },
+              { key: "turnSignals", label: "ЗАЗ: Поворотники ◀▶" },
+              { key: "lock",        label: "ЗАЗ: Замок 🔒" }
             ]
           }
         ];
@@ -10429,6 +10504,14 @@
         this.hoverAnim = 0.0;  // 0 = колёса вертикально, 1 = колёса сложены горизонтально + свечение
         this.flyPitch = 0.0;   // Плавный тангаж носа при наборе/снижении высоты
         this.headlights = false;// Передние фары (реальный 3D-свет в WebGL)
+        this.turnSignal = 0;    // 0 = вимк, -1 = лівий, 1 = правий, 2 = аварійка
+        this.blinkTimer = 0.0;  // Фаза реле поворотів (період 0.74 с ≈ 81 блим/хв)
+        this.blinkOn = false;   // Поточний стан ламп (УВІМК / ВИМК)
+        this.stalkAnim = 0.0;   // Плавний нахил підкермового перемикача (-1..+1)
+        this._turnCommitted = false;
+        this._turnYawAcc = 0.0;
+        this._lastBlinkOn = false;
+        this._lastBlinkSig = 0;
         this.centralLock = false; // Общий предохранитель всех дверей (управляется водителем)
         this.doorLocks = [false, false, false, false]; // Предохранитель на каждой двери (0..3)
         this.myLocalUnlock = false; // Локальное снятие блокировки своей двери пассажиром на стоянке
@@ -10906,6 +10989,109 @@
         net.markCarDirty(1.5);
       }
 
+      setTurnSignal(mode) {
+        if (this.inCar && this.seat !== 0) {
+          this.bannerText = "Поворотниками керує водій (1/4 ВОД.)";
+          this.bannerTimer = 1.8;
+          return;
+        }
+        const m = (mode === -1 || mode === 1 || mode === 2) ? mode : 0;
+        if (this.turnSignal === m || m === 0) {
+          if (this.turnSignal !== 0) {
+            this.turnSignal = 0;
+            this.blinkOn = false;
+            this.blinkTimer = 0.0;
+            this._lastBlinkOn = false;
+            this._lastBlinkSig = 0;
+            this._turnCommitted = false;
+            this._turnYawAcc = 0.0;
+            sfx.playTurnStalk(false);
+            net.markCarDirty(1.5);
+            net.requestImmediateSync();
+          }
+          return;
+        }
+        this.turnSignal = m;
+        this.blinkTimer = 0.0;
+        this.blinkOn = true;
+        this._lastBlinkOn = true;
+        this._lastBlinkSig = m;
+        this._turnCommitted = false;
+        this._turnYawAcc = 0.0;
+        sfx.playTurnStalk(true);
+        sfx.playTurnRelay(true, 1.0);
+        net.markCarDirty(1.8);
+        net.requestImmediateSync();
+      }
+
+      getBlinkerState() {
+        const lit = (this.turnSignal !== 0 && this.blinkOn);
+        return {
+          active: this.turnSignal !== 0,
+          left: lit && (this.turnSignal === -1 || this.turnSignal === 2),
+          right: lit && (this.turnSignal === 1 || this.turnSignal === 2),
+          hazard: this.turnSignal === 2
+        };
+      }
+
+      _updateTurnSignals(dt, yawDelta, isDriver) {
+        // Плавна анімація підкермового перемикача (ліворуч = вниз, праворуч = вгору)
+        const targetStalk = (this.turnSignal === -1) ? -1.0 : (this.turnSignal === 1 ? 1.0 : 0.0);
+        this.stalkAnim += (targetStalk - this.stalkAnim) * Math.min(1.0, dt * 16.0);
+
+        // Автовимкнення поворотника після завершення маневру (як у справжньому авто; аварійка не вимикається!)
+        if (isDriver && !this.hoverMode && (this.turnSignal === -1 || this.turnSignal === 1)) {
+          if (Math.abs(this.speed) > 1.0) {
+            if (this.turnSignal * this.steerAngle > 0.34) {
+              this._turnYawAcc += Math.abs(yawDelta);
+              if (this._turnYawAcc >= 0.42) this._turnCommitted = true;
+            }
+          }
+          if (this._turnCommitted && (Math.abs(this.steerAngle) < 0.14 || this.turnSignal * this.steerAngle < -0.40)) {
+            this.turnSignal = 0;
+            this.blinkOn = false;
+            this.blinkTimer = 0.0;
+            this._lastBlinkOn = false;
+            this._lastBlinkSig = 0;
+            this._turnCommitted = false;
+            this._turnYawAcc = 0.0;
+            sfx.playTurnStalk(false);
+            net.markCarDirty(1.5);
+            return;
+          }
+        }
+
+        if (this.turnSignal !== 0) {
+          const PERIOD = 0.74;
+          const HALF = 0.37;
+          let justStarted = false;
+          if (this._lastBlinkSig === 0) {
+            this.blinkTimer = 0.0;
+            justStarted = true;
+          } else {
+            this.blinkTimer = (this.blinkTimer + dt) % PERIOD;
+          }
+          const nowOn = this.blinkTimer < HALF;
+          if (justStarted || nowOn !== this._lastBlinkOn) {
+            let vol = 0.0;
+            if (this.inCar) {
+              vol = 1.0;
+            } else if (this.getCarEra() === currentEra) {
+              const dCam = Math.hypot(camX - this.x, camZ - this.z);
+              if (dCam < 7.5) vol = 0.24 * (1.0 - dCam / 7.5);
+            }
+            if (vol > 0.01) sfx.playTurnRelay(nowOn, vol);
+          }
+          this.blinkOn = nowOn;
+          this._lastBlinkOn = nowOn;
+        } else {
+          this.blinkOn = false;
+          this._lastBlinkOn = false;
+          this.blinkTimer = 0.0;
+        }
+        this._lastBlinkSig = this.turnSignal;
+      }
+
       getHeadlightData(tIdx) {
         if (!this.inCar && this.getCarEra() !== currentEra) {
           return { on: false, strength: 0.0, pos: [0, 0, 0], dir: [0, 0, 1], right: [1, 0, 0] };
@@ -11030,6 +11216,8 @@
           this.hoverMode = rHv;
           this.headlights = !!rc.hl;
           this.timeArmed = !!rc.ta;
+          const rTsg = Number(rc.tsg || 0);
+          this.turnSignal = (rTsg === -1 || rTsg === 1 || rTsg === 2) ? rTsg : 0;
 
           const targetAnim = (this.hoverMode || this.y > supY + 0.35) ? 1.0 : 0.0;
           this.hoverAnim += (targetAnim - this.hoverAnim) * Math.min(1.0, dt * 4.5);
@@ -11056,6 +11244,8 @@
             this.doorLocks = [true, true, true, true];
           }
         }
+
+        this._updateTurnSignals(dt, 0.0, false);
 
         // Синхронный прыжок во времени (2026 <-> 1972) для ВСЕХ пассажиров вместе с водителем!
         const rDrv = net.getRemoteDriver();
@@ -11154,11 +11344,25 @@
         addTiltedBox(0, -1.92, 1.52, 0.12, 0.30, 0.44, chrome);
         addTiltedBox(-0.79, -0.88, 0.10, 0.56, 0.52, 0.78, [96, 148, 174]);
         addTiltedBox( 0.79, -0.88, 0.10, 0.56, 0.52, 0.78, [96, 148, 174]);
-        // Передние фары (ярко светятся, если включены!) и задние фонари
-        addTiltedBox(-0.54, 1.89, 0.25, 0.08, 0.54, 0.74, hlCol, hlCol, this.headlights ? "always" : true);
-        addTiltedBox( 0.54, 1.89, 0.25, 0.08, 0.54, 0.74, hlCol, hlCol, this.headlights ? "always" : true);
-        addTiltedBox(-0.56, -1.89, 0.26, 0.06, 0.50, 0.66, [224, 46, 42], null, true);
-        addTiltedBox( 0.56, -1.89, 0.26, 0.06, 0.50, 0.66, [224, 46, 42], null, true);
+        // Передние фары, передні поворотники, бічні повторювачі на крилах та задні комбіновані ліхтарі ЗАЗ-968
+        const bl = this.getBlinkerState();
+        const ambOff = [148, 82, 18], ambOn = [255, 184, 18], ambTop = [255, 228, 92];
+        const lAmb = bl.left ? ambOn : ambOff, lTop = bl.left ? ambTop : ambOff;
+        const rAmb = bl.right ? ambOn : ambOff, rTop = bl.right ? ambTop : ambOff;
+        // Головні передні фари
+        addTiltedBox(-0.54, 1.89, 0.25, 0.08, 0.55, 0.75, hlCol, hlCol, this.headlights ? "always" : true);
+        addTiltedBox( 0.54, 1.89, 0.25, 0.08, 0.55, 0.75, hlCol, hlCol, this.headlights ? "always" : true);
+        // Передні бурштинові поворотники під фарами (фірмовий стиль ЗАЗ-968)
+        addTiltedBox(-0.58, 1.895, 0.22, 0.085, 0.44, 0.52, lAmb, lTop, bl.left ? "always" : false);
+        addTiltedBox( 0.58, 1.895, 0.22, 0.085, 0.44, 0.52, rAmb, rTop, bl.right ? "always" : false);
+        // Бічні повторювачі поворотів на передніх крилах
+        addTiltedBox(-0.765, 1.24, 0.055, 0.16, 0.59, 0.66, lAmb, lTop, bl.left ? "always" : false);
+        addTiltedBox( 0.765, 1.24, 0.055, 0.16, 0.59, 0.66, rAmb, rTop, bl.right ? "always" : false);
+        // Задні червоні габарити/стопи (внутрішня секція) + задні бурштинові поворотники (зовнішня секція)
+        addTiltedBox(-0.46, -1.89, 0.21, 0.065, 0.50, 0.66, [224, 46, 42], null, true);
+        addTiltedBox( 0.46, -1.89, 0.21, 0.065, 0.50, 0.66, [224, 46, 42], null, true);
+        addTiltedBox(-0.66, -1.895, 0.16, 0.075, 0.50, 0.66, lAmb, lTop, bl.left ? "always" : false);
+        addTiltedBox( 0.66, -1.895, 0.16, 0.075, 0.50, 0.66, rAmb, rTop, bl.right ? "always" : false);
 
         // 4 колеса: при включённом полёте плавно складываются горизонтально как у Делориана + голубой антиграв!
         const ha = this.hoverAnim;
@@ -11198,6 +11402,7 @@
           return this.applyRemoteState(dt, buildings);
         }
 
+        const prevYaw = this.yaw;
         const gy = terrain ? terrain.getY(this.x, this.z) : 0.0;
         const supY = this.getSupportY(this.x, this.z, this.y, buildings);
         const isDriver = this.inCar && this.seat === 0;
@@ -11365,6 +11570,9 @@
           if (this.vy < 0) this.vy = 0;
         }
 
+        const yawDelta = mod(this.yaw - prevYaw + Math.PI, Math.PI * 2) - Math.PI;
+        this._updateTurnSignals(dt, yawDelta, isDriver);
+
         // Проверка телепортации ровно на 92 км/ч (работает и на дороге, и в полёте!)
         if (isDriver && this.timeArmed && this.cooldown <= 0 && this.getKmh() >= 92.0) {
           this.timeArmed = false;
@@ -11407,8 +11615,12 @@
           bx( 0.79, -0.88, 0.10, 0.56, 0.52, 0.78, [96, 148, 174]),
           bx(-0.54, 1.89, 0.24, 0.06, 0.54, 0.72, [252, 236, 168], null, true),
           bx( 0.54, 1.89, 0.24, 0.06, 0.54, 0.72, [252, 236, 168], null, true),
-          bx(-0.56, -1.89, 0.26, 0.06, 0.50, 0.66, [224, 46, 42], null, true),
-          bx( 0.56, -1.89, 0.26, 0.06, 0.50, 0.66, [224, 46, 42], null, true),
+          bx(-0.58,  1.895, 0.22, 0.08, 0.44, 0.52, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn),
+          bx( 0.58,  1.895, 0.22, 0.08, 0.44, 0.52, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn),
+          bx(-0.46, -1.89,  0.21, 0.06, 0.50, 0.66, [224, 46, 42], null, true),
+          bx( 0.46, -1.89,  0.21, 0.06, 0.50, 0.66, [224, 46, 42], null, true),
+          bx(-0.66, -1.895, 0.16, 0.07, 0.50, 0.66, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn),
+          bx( 0.66, -1.895, 0.16, 0.07, 0.50, 0.66, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn),
           bx(-0.73,  1.15, 0.22, 0.56, 0.0, 0.56, wheel),
           bx( 0.73,  1.15, 0.22, 0.56, 0.0, 0.56, wheel),
           bx(-0.73, -1.15, 0.22, 0.56, 0.0, 0.56, wheel),
@@ -11447,6 +11659,81 @@
         }
       }
 
+      drawExteriorGlows2D(ctx2d, camX, camY, camZ, cosY, sinY, cosP, sinP, nowSec, tIdx) {
+        if (this.inCar || this.getCarEra() !== currentEra) return;
+        const bl = this.getBlinkerState();
+        if (!bl.left && !bl.right) return;
+        const distCar = Math.hypot(this.x - camX, this.z - camZ);
+        if (distCar > 95.0) return;
+
+        // Перевірка, чи не перекриває будівля огляд до машини
+        const aw = activeWorld();
+        if (aw && distCar > 5.0) {
+          const steps = Math.min(8, Math.max(2, Math.floor(distCar / 8.0)));
+          for (let s = 1; s < steps; s++) {
+            const frac = s / steps;
+            const tx = camX + (this.x - camX) * frac;
+            const tz = camZ + (this.z - camZ) * frac;
+            const ty = camY + ((this.yInit ? this.y + 0.7 : camY) - camY) * frac;
+            for (let bi = 0; bi < aw.buildings.length; bi++) {
+              const b = aw.buildings[bi];
+              if (Math.abs(tx - b.cx) > b.rad + 1.0 || Math.abs(tz - b.cz) > b.rad + 1.0) continue;
+              if (ty < (b.yTop || ((b.yFloor || 0) + b.h)) && pointInPoly(tx, tz, b.poly)) return;
+            }
+          }
+        }
+
+        const { baseY, f3, r3, u3 } = this.getCarFrame(nowSec);
+        const pt = (lr, lu, lf) => [
+          this.x + r3[0] * lr + u3[0] * lu + f3[0] * lf,
+          baseY + r3[1] * lr + u3[1] * lu + f3[1] * lf,
+          this.z + r3[2] * lr + u3[2] * lu + f3[2] * lf
+        ];
+        const lamps = [];
+        if (bl.left) {
+          lamps.push({ p: pt(-0.58, 0.48,  1.95), n: f3, radM: 0.42 });
+          lamps.push({ p: pt(-0.80, 0.625, 1.24), n: [-r3[0], -r3[1], -r3[2]], radM: 0.28 });
+          lamps.push({ p: pt(-0.66, 0.58, -1.95), n: [-f3[0], -f3[1], -f3[2]], radM: 0.42 });
+        }
+        if (bl.right) {
+          lamps.push({ p: pt( 0.58, 0.48,  1.95), n: f3, radM: 0.42 });
+          lamps.push({ p: pt( 0.80, 0.625, 1.24), n: r3, radM: 0.28 });
+          lamps.push({ p: pt( 0.66, 0.58, -1.95), n: [-f3[0], -f3[1], -f3[2]], radM: 0.42 });
+        }
+
+        const brightK = (tIdx === 2) ? 1.0 : (tIdx === 0 ? 0.78 : 0.48);
+        ctx2d.save();
+        ctx2d.globalCompositeOperation = "lighter";
+        for (let i = 0; i < lamps.length; i++) {
+          const lm = lamps[i];
+          const toCamX = camX - lm.p[0], toCamY = camY - lm.p[1], toCamZ = camZ - lm.p[2];
+          const dLen = Math.hypot(toCamX, toCamY, toCamZ) || 1.0;
+          const facing = (toCamX * lm.n[0] + toCamY * lm.n[1] + toCamZ * lm.n[2]) / dLen;
+          if (facing < -0.06) continue;
+
+          const dx = lm.p[0] - camX, dy = lm.p[1] - camY, dz = lm.p[2] - camZ;
+          const rx = dx * cosY - dz * sinY, rz0 = dx * sinY + dz * cosY;
+          const ry = dy * cosP - rz0 * sinP, rz = dy * sinP + rz0 * cosP;
+          if (rz < NEAR || rz > 96.0) continue;
+
+          const sx = HALF_W + (rx * FOV) / rz;
+          const sy = HALF_H - (ry * FOV) / rz;
+          const rPx = Math.max(7, Math.min(54, (lm.radM * FOV) / rz));
+          if (sx < -rPx || sx > W + rPx || sy < -rPx || sy > H + rPx) continue;
+
+          const att = Math.max(0.15, 1.0 - rz / 96.0) * (0.45 + 0.55 * Math.max(0, facing)) * brightK;
+          const grad = ctx2d.createRadialGradient(sx, sy, rPx * 0.08, sx, sy, rPx);
+          grad.addColorStop(0.0, `rgba(255, 232, 130, ${(0.88 * att).toFixed(2)})`);
+          grad.addColorStop(0.32, `rgba(255, 166, 22, ${(0.58 * att).toFixed(2)})`);
+          grad.addColorStop(1.0, "rgba(255, 128, 0, 0)");
+          ctx2d.fillStyle = grad;
+          ctx2d.beginPath();
+          ctx2d.arc(sx, sy, rPx, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+        ctx2d.restore();
+      }
+
       drawCockpitAndEffects(ctx2d, W, H, era, nowSec) {
         if (this.inCar) {
           const kmh = this.getKmh();
@@ -11464,6 +11751,27 @@
             grad.addColorStop(1.0, "rgba(255,244,196,0)");
             ctx2d.fillStyle = grad;
             ctx2d.fillRect(0, dashY - H * 0.55, W, H * 0.55);
+          }
+
+          // М’який бурштиновий відблиск поворотників на краю капота та стійках (особливо гарно вночі й на заході!)
+          const blCockpit = this.getBlinkerState();
+          if (blCockpit.left || blCockpit.right) {
+            const bA = (timeIdx === 2) ? 0.22 : (timeIdx === 0 ? 0.13 : 0.05);
+            const rGlow = Math.min(W, H) * 0.30;
+            if (blCockpit.left) {
+              const glL = ctx2d.createRadialGradient(W * 0.14, dashY - H * 0.03, 8, W * 0.14, dashY - H * 0.05, rGlow);
+              glL.addColorStop(0.0, `rgba(255, 174, 24, ${bA.toFixed(2)})`);
+              glL.addColorStop(1.0, "rgba(255, 140, 0, 0)");
+              ctx2d.fillStyle = glL;
+              ctx2d.fillRect(0, Math.max(0, dashY - rGlow), W * 0.5, rGlow + 24);
+            }
+            if (blCockpit.right) {
+              const glR = ctx2d.createRadialGradient(W * 0.86, dashY - H * 0.03, 8, W * 0.86, dashY - H * 0.05, rGlow);
+              glR.addColorStop(0.0, `rgba(255, 174, 24, ${bA.toFixed(2)})`);
+              glR.addColorStop(1.0, "rgba(255, 140, 0, 0)");
+              ctx2d.fillStyle = glR;
+              ctx2d.fillRect(W * 0.5, Math.max(0, dashY - rGlow), W * 0.5, rGlow + 24);
+            }
           }
 
           // Стойки лобового стекла и крыша салона
@@ -11493,6 +11801,37 @@
             const wheelX = this.seat === 0 ? W * 0.34 : W * 0.16;
             const wheelY = dashY + Math.min(72, H * 0.095);
             const wheelR = Math.max(42, Math.min(76, Math.min(W, H) * 0.11));
+
+            // Підкермовий перемикач поворотів (зліва на рульовій колонці: ліворуч — вниз, праворуч — вгору!)
+            {
+              ctx2d.save();
+              ctx2d.translate(wheelX - wheelR * 0.16, wheelY - wheelR * 0.08);
+              // У реальному авто: вмикання лівого поворотника опускає лівий важіль вниз (-0.30 рад), правого — вгору (+0.30 рад)
+              ctx2d.rotate(-this.stalkAnim * 0.30);
+              const stalkLen = wheelR * 1.12;
+              ctx2d.strokeStyle = "#8e99a8";
+              ctx2d.lineWidth = 4;
+              ctx2d.lineCap = "round";
+              ctx2d.beginPath();
+              ctx2d.moveTo(0, 0);
+              ctx2d.lineTo(-stalkLen * 0.56, -2);
+              ctx2d.stroke();
+              // Пластикова ручка перемикача
+              ctx2d.strokeStyle = "#181d26";
+              ctx2d.lineWidth = 9;
+              ctx2d.beginPath();
+              ctx2d.moveTo(-stalkLen * 0.52, -2);
+              ctx2d.lineTo(-stalkLen, -4);
+              ctx2d.stroke();
+              ctx2d.strokeStyle = (this.turnSignal === -1 || this.turnSignal === 1) ? "#ffb830" : "#5e6a7c";
+              ctx2d.lineWidth = 2;
+              ctx2d.beginPath();
+              ctx2d.moveTo(-stalkLen * 0.88, -3.5);
+              ctx2d.lineTo(-stalkLen * 0.96, -3.8);
+              ctx2d.stroke();
+              ctx2d.restore();
+            }
+
             const rot = this.steerAngle * 1.15;
             ctx2d.save();
             ctx2d.translate(wheelX, wheelY);
@@ -11574,6 +11913,58 @@
 
           ctx2d.fillStyle = this.headlights ? "#ffe875" : "#687688";
           ctx2d.fillText(this.headlights ? "☀ ФАРИ" : "ФАРИ ВИМК", px + 84, py + 47);
+
+          // Контрольні лампи поворотників (◀ зелена, ⚠ аварійка, ▶ зелена) по центру приборної панелі
+          {
+            const indCx = px + Math.floor(panelW * 0.565);
+            const indCy = py + 18;
+            const drawDashArrow = (cxA, cyA, dir, isLit) => {
+              ctx2d.save();
+              ctx2d.beginPath();
+              ctx2d.moveTo(cxA + dir * 10, cyA);
+              ctx2d.lineTo(cxA + dir * 1,  cyA - 7);
+              ctx2d.lineTo(cxA + dir * 1,  cyA - 3);
+              ctx2d.lineTo(cxA - dir * 9,  cyA - 3);
+              ctx2d.lineTo(cxA - dir * 9,  cyA + 3);
+              ctx2d.lineTo(cxA + dir * 1,  cyA + 3);
+              ctx2d.lineTo(cxA + dir * 1,  cyA + 7);
+              ctx2d.closePath();
+              if (isLit) {
+                ctx2d.shadowColor = "#32ff6a";
+                ctx2d.shadowBlur = 11;
+                ctx2d.fillStyle = "#3aff74";
+              } else {
+                ctx2d.fillStyle = "rgba(44, 82, 58, 0.45)";
+              }
+              ctx2d.fill();
+              ctx2d.restore();
+            };
+
+            drawDashArrow(indCx - 24, indCy, -1, blCockpit.left);
+            drawDashArrow(indCx + 24, indCy,  1, blCockpit.right);
+
+            // Червона контрольна лампа аварійної сигналізації по центру
+            ctx2d.save();
+            const hazLit = (blCockpit.hazard && this.blinkOn);
+            ctx2d.beginPath();
+            ctx2d.moveTo(indCx,     indCy - 7);
+            ctx2d.lineTo(indCx + 8, indCy + 6);
+            ctx2d.lineTo(indCx - 8, indCy + 6);
+            ctx2d.closePath();
+            if (hazLit) {
+              ctx2d.shadowColor = "#ff3b30";
+              ctx2d.shadowBlur = 10;
+              ctx2d.strokeStyle = "#ff5a52";
+              ctx2d.fillStyle = "rgba(255, 58, 48, 0.32)";
+            } else {
+              ctx2d.strokeStyle = blCockpit.hazard ? "rgba(210, 66, 58, 0.65)" : "rgba(110, 56, 58, 0.38)";
+              ctx2d.fillStyle = "rgba(80, 28, 30, 0.22)";
+            }
+            ctx2d.lineWidth = 1.8;
+            ctx2d.fill();
+            ctx2d.stroke();
+            ctx2d.restore();
+          }
 
           // Табло Цепей Времени (справа внутри панели)
           const targetEra = era === 2026 ? 1972 : 2026;
@@ -13550,6 +13941,19 @@
           DOWN:  { x: W - M - B, y: H - M - B,         w: B, h: B, label: "H-" }
         },
         btnMode: { x: W - M - B * 3 - 12, y: H - M - B,          w: B * 2, h: B },
+        ...(() => {
+          const maxAvail = Math.max(100, (W - M - B - 12) - (M + B * 3 + 8));
+          const totW = Math.min(maxAvail, Math.max(118, B * 2));
+          const gap = 4;
+          const bw = Math.floor((totW - gap * 2) / 3);
+          const x0 = (W - M - B - 12) - (bw * 3 + gap * 2);
+          const y0 = H - M - B;
+          return {
+            btnTurnL: { x: x0,                y: y0, w: bw, h: B },
+            btnTurnH: { x: x0 + bw + gap,     y: y0, w: bw, h: B },
+            btnTurnR: { x: x0 + (bw + gap)*2, y: y0, w: bw, h: B }
+          };
+        })(),
         btnTime: { x: W - M - B * 3 - 12, y: H - M - B * 2 - 8,  w: B * 2, h: B },
         btnHop:  { x: W - M - B * 3 - 12, y: H - M - B * 3 - 16, w: B * 2, h: B },
         btnNet:      { x: 14, y: 66, w: netW, h: netH },
@@ -16082,6 +16486,11 @@
       if (uiVis.isOn("timeJump") && zaz.inCar && zaz.seat === 0 && rectHit(ui.btnTimeJump, px, py)) { zaz.toggleTimeMode(); return true; }
       if (uiVis.isOn("fly") && zaz.inCar && zaz.seat === 0 && rectHit(ui.btnFly, px, py)) { zaz.toggleHoverMode(); return true; }
       if (uiVis.isOn("lights") && zaz.inCar && zaz.seat === 0 && rectHit(ui.btnLights, px, py)) { zaz.toggleHeadlights(); return true; }
+      if (uiVis.isOn("turnSignals") && zaz.inCar && zaz.seat === 0) {
+        if (rectHit(ui.btnTurnL, px, py)) { zaz.setTurnSignal(-1); return true; }
+        if (rectHit(ui.btnTurnH, px, py)) { zaz.setTurnSignal(2); return true; }
+        if (rectHit(ui.btnTurnR, px, py)) { zaz.setTurnSignal(1); return true; }
+      }
       if (uiVis.isOn("lock") && zaz.inCar && rectHit(zaz.seat === 0 ? ui.btnLockDrv : ui.btnLockPass, px, py)) { zaz.toggleDoorLock(); return true; }
       if (uiVis.isOn("gear") && rectHit(ui.btnGear, px, py)) { openSettingsModal(); return true; }
       if (uiVis.isOn("chat") && rectHit(ui.btnChat, px, py)) { chat.open(); return true; }
@@ -16254,6 +16663,12 @@
         zaz.toggleHoverMode();
       } else if (k === "KeyL" && zaz.inCar) {
         zaz.toggleHeadlights();
+      } else if ((k === "Digit1" || k === "BracketLeft" || k === "Comma") && zaz.inCar) {
+        zaz.setTurnSignal(-1);
+      } else if ((k === "Digit2" || k === "KeyZ") && zaz.inCar) {
+        zaz.setTurnSignal(2);
+      } else if ((k === "Digit3" || k === "BracketRight" || k === "Period") && zaz.inCar) {
+        zaz.setTurnSignal(1);
       } else if (k === "KeyK" && zaz.inCar) {
         zaz.toggleDoorLock();
       } else if (k === "KeyX") {
@@ -16504,6 +16919,7 @@
         }
       }
 
+      zaz.drawExteriorGlows2D(g, camX, camY, camZ, cosY, sinY, cosP, sinP, now * 0.001, timeIdx);
       weather.updateAndDraw(g, W, H, dt, timeIdx, yaw, effPitch, zaz.inCar);
       seasons.updateAndDrawWeather(g, W, H, dt, timeIdx, weather.idx <= 1);
       zaz.drawCockpitAndEffects(g, W, H, currentEra, now * 0.001);
@@ -16644,6 +17060,33 @@
               zaz.headlights ? "rgb(255,242,162)" : "rgb(190,205,225)",
               zaz.headlights ? "☀ ФАРИ: УВІМК" : "ФАРИ: ВИМК",
               smFont
+            );
+          }
+          if (uiVis.isOn("turnSignals")) {
+            const blHud = zaz.getBlinkerState();
+            const isLAct = (zaz.turnSignal === -1);
+            const isHAct = (zaz.turnSignal === 2);
+            const isRAct = (zaz.turnSignal === 1);
+            drawRoundRect(
+              ui.btnTurnL,
+              blHud.left ? "rgba(226,148,18,0.95)" : (isLAct ? "rgba(116,80,22,0.88)" : "rgba(28,36,50,0.84)"),
+              blHud.left ? "rgb(255,238,148)" : (isLAct ? "rgb(240,186,86)" : "rgb(185,200,220)"),
+              "◀",
+              btnFont
+            );
+            drawRoundRect(
+              ui.btnTurnH,
+              (isHAct && zaz.blinkOn) ? "rgba(218,46,42,0.96)" : (isHAct ? "rgba(128,36,36,0.90)" : "rgba(28,36,50,0.84)"),
+              (isHAct && zaz.blinkOn) ? "rgb(255,204,194)" : (isHAct ? "rgb(245,126,118)" : "rgb(218,150,150)"),
+              "⚠",
+              btnFont
+            );
+            drawRoundRect(
+              ui.btnTurnR,
+              blHud.right ? "rgba(226,148,18,0.95)" : (isRAct ? "rgba(116,80,22,0.88)" : "rgba(28,36,50,0.84)"),
+              blHud.right ? "rgb(255,238,148)" : (isRAct ? "rgb(240,186,86)" : "rgb(185,200,220)"),
+              "▶",
+              btnFont
             );
           }
         }
@@ -16854,7 +17297,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v26 | 3D-бордюри + Реалістична графіка, тіні та мокрий асфальт`;
+        zaz.bannerText = `WebGL v27 | Поворотники й аварійка ЗАЗ-968 зі звуком реле`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
