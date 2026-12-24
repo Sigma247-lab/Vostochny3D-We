@@ -2234,7 +2234,8 @@
       },
 
       applyAction(win, isDoubleTap) {
-        if (!win) return;
+        if (!win || !isInsideSchool130(camX, camZ)) return;
+        const prevState = win.state;
         if (isDoubleTap) {
           // Подвійний тап — кватирка (режим провітрювання), повторний подвійний тап — зачинити
           win.state = (win.state === 2) ? 0 : 2;
@@ -2242,7 +2243,7 @@
           // Одиночний тап — повністю відчинити вікно, повторний одиночний тап — зачинити
           win.state = (win.state === 1) ? 0 : 1;
         }
-        sfx.playWindowLatch(win.state);
+        sfx.playWindowLatch(prevState, win.state);
         if (typeof zaz !== "undefined" && zaz) {
           zaz.bannerText = win.state === 1
             ? "🪟 Вікно відчинено (1 тап — зачинити · 2 тапи — кватирка)"
@@ -2255,6 +2256,8 @@
 
       handleTap(px, py) {
         if (droneMode || zaz.inCar || (metrotram && metrotram.ridingTram)) return false;
+        // Відчиняти та зачиняти вікна школи №130 можна ЛИШЕ зсередини приміщення (не з вулиці!)
+        if (!isInsideSchool130(camX, camZ)) return false;
         const win = this.raycastWindow(px, py, 7.8);
         if (!win) return false;
 
@@ -6785,48 +6788,233 @@
         });
       }
 
-      playWindowLatch(state = 0) {
+      playWindowLatch(prevState = 0, nextState = 0) {
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
-        // 1. Клацання поворотної ручки металопластикового вікна
-        const fA = state === 2 ? 1280 : (state === 1 ? 940 : 680);
-        const fB = state === 2 ? 1680 : (state === 1 ? 1180 : 460);
-        [[0, fA], [0.055, fB]].forEach(([dt0, freq]) => {
-          const t = now + dt0;
-          const o = ctx.createOscillator();
-          const gN = ctx.createGain();
-          o.type = "triangle";
-          o.frequency.setValueAtTime(freq, t);
-          o.frequency.exponentialRampToValueAtTime(freq * 0.52, t + 0.028);
-          gN.gain.setValueAtTime(0.11, t);
-          gN.gain.exponentialRampToValueAtTime(0.0008, t + 0.036);
-          o.connect(gN).connect(this.masterGain);
-          o.start(t); o.stop(t + 0.04);
-        });
-        // 2. М’який звук руху стулки або прилягання ущільнювача
-        if (state === 0) {
+        const rnd = (a, b) => a + Math.random() * (b - a);
+
+        // Короткий реалістичний механізм повороту ПВХ-ручки + хід металевої тяги замка всередині профілю
+        const handleTurn = (t0, steps = 1, locking = false) => {
+          // Хід сталевої рейки фурнітури (коротке тертя металу всередині рами)
+          const rod = ctx.createBufferSource();
+          rod.buffer = this.bufWhite;
+          const rf = ctx.createBiquadFilter();
+          rf.type = "bandpass";
+          rf.frequency.setValueAtTime(locking ? 2100 : 2550, t0);
+          rf.frequency.linearRampToValueAtTime(locking ? 1550 : 1950, t0 + (steps === 2 ? 0.14 : 0.075));
+          rf.Q.value = 3.2;
+          const rg = ctx.createGain();
+          rg.gain.setValueAtTime(0.0008, t0);
+          rg.gain.linearRampToValueAtTime(0.065, t0 + 0.015);
+          rg.gain.exponentialRampToValueAtTime(0.0008, t0 + (steps === 2 ? 0.15 : 0.085));
+          rod.connect(rf).connect(rg).connect(this.masterGain);
+          rod.start(t0, Math.random() * 1.5, 0.18);
+
+          // Чіткі клацання фіксатора ручки (1 на 90° або 2 на 180°)
+          for (let s = 0; s < steps; s++) {
+            const tc = t0 + s * 0.088 + (locking ? 0.022 : 0.006);
+            // Корпус ручки (глухий пластиково-металевий імпульс)
+            const nC = ctx.createBufferSource();
+            nC.buffer = this.bufPink;
+            const nfC = ctx.createBiquadFilter();
+            nfC.type = "bandpass";
+            nfC.frequency.setValueAtTime((locking ? 1180 : 1480) + s * 220 + rnd(-80, 80), tc);
+            nfC.Q.value = 2.8;
+            const ngC = ctx.createGain();
+            ngC.gain.setValueAtTime(0.001, tc);
+            ngC.gain.linearRampToValueAtTime(locking ? 0.24 : 0.20, tc + 0.003);
+            ngC.gain.exponentialRampToValueAtTime(0.0008, tc + 0.028);
+            nC.connect(nfC).connect(ngC).connect(this.masterGain);
+            nC.start(tc, Math.random() * 1.5, 0.04);
+
+            // Твердий упор механізму (низький тактильний «клац»)
+            const o = ctx.createOscillator();
+            const oG = ctx.createGain();
+            o.type = "triangle";
+            const fBase = (locking ? 360 : 440) + s * 65 + rnd(-20, 20);
+            o.frequency.setValueAtTime(fBase, tc);
+            o.frequency.exponentialRampToValueAtTime(fBase * 0.34, tc + 0.024);
+            oG.gain.setValueAtTime(0.14, tc);
+            oG.gain.exponentialRampToValueAtTime(0.0008, tc + 0.030);
+            o.connect(oG).connect(this.masterGain);
+            o.start(tc); o.stop(tc + 0.034);
+          }
+        };
+
+        // Відлипання гумового ущільнювача по периметру стулки (реальний «чпок» при відкритті)
+        const rubberUnseal = (t0, amp = 1.0) => {
+          const src = ctx.createBufferSource();
+          src.buffer = this.bufPink;
+          const flt = ctx.createBiquadFilter();
+          flt.type = "bandpass";
+          flt.frequency.setValueAtTime(1650, t0);
+          flt.frequency.exponentialRampToValueAtTime(420, t0 + 0.075);
+          flt.Q.value = 1.8;
+          const gn = ctx.createGain();
+          gn.gain.setValueAtTime(0.001, t0);
+          gn.gain.linearRampToValueAtTime(0.13 * amp, t0 + 0.012);
+          gn.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.088);
+          src.connect(flt).connect(gn).connect(this.masterGain);
+          src.start(t0, Math.random() * 1.5, 0.11);
+
+          // Легкий порожнистий відгук склопакета, коли рама відходить від ущільнювача
           const th = ctx.createOscillator();
           const tg = ctx.createGain();
           th.type = "sine";
-          th.frequency.setValueAtTime(118, now + 0.02);
-          th.frequency.exponentialRampToValueAtTime(44, now + 0.11);
-          tg.gain.setValueAtTime(0.15, now + 0.02);
-          tg.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+          th.frequency.setValueAtTime(145, t0);
+          th.frequency.exponentialRampToValueAtTime(68, t0 + 0.065);
+          tg.gain.setValueAtTime(0.085 * amp, t0);
+          tg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.075);
           th.connect(tg).connect(this.masterGain);
-          th.start(now + 0.02); th.stop(now + 0.13);
-        } else {
-          const nSrc = ctx.createBufferSource();
-          nSrc.buffer = this.bufPink;
+          th.start(t0); th.stop(t0 + 0.08);
+        };
+
+        // Плавний рух важкої стулки у повітрі + легке натуральне тертя петель
+        const sashMove = (t0, dur, isWide = true, isClosing = false) => {
+          // Повітряний потік від повороту рами
+          const air = ctx.createBufferSource();
+          air.buffer = this.bufPink;
+          const af = ctx.createBiquadFilter();
+          af.type = "bandpass";
+          af.frequency.setValueAtTime(isClosing ? 240 : 290, t0);
+          af.frequency.linearRampToValueAtTime(isWide ? 410 : 340, t0 + dur * 0.45);
+          af.frequency.linearRampToValueAtTime(185, t0 + dur);
+          af.Q.value = 0.85;
+          const ag = ctx.createGain();
+          ag.gain.setValueAtTime(0.0008, t0);
+          ag.gain.linearRampToValueAtTime(isWide ? 0.105 : 0.070, t0 + dur * 0.35);
+          ag.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+          air.connect(af).connect(ag).connect(this.masterGain);
+          air.start(t0, Math.random() * 1.2, dur + 0.04);
+
+          // Дуже тонке, природне тертя фурнітури й петель (без синтетичного писку)
+          const fr = ctx.createBufferSource();
+          fr.buffer = this.bufBrown;
+          const ff = ctx.createBiquadFilter();
+          ff.type = "bandpass";
+          const fStart = isWide ? rnd(540, 680) : rnd(760, 920);
+          ff.frequency.setValueAtTime(fStart, t0);
+          ff.frequency.linearRampToValueAtTime(fStart * (isClosing ? 0.84 : 1.12), t0 + dur * 0.72);
+          ff.Q.value = 6.5;
+          const fg = ctx.createGain();
+          fg.gain.setValueAtTime(0.0008, t0);
+          fg.gain.linearRampToValueAtTime(isWide ? 0.055 : 0.038, t0 + dur * 0.28);
+          fg.gain.exponentialRampToValueAtTime(0.0008, t0 + dur * 0.92);
+          fr.connect(ff).connect(fg).connect(this.masterGain);
+          fr.start(t0, Math.random() * 1.2, dur);
+        };
+
+        // Легкий металевий упор верхніх ножиць-обмежувача на кватирці
+        const scissorCatch = (t0, soft = false) => {
+          const n = ctx.createBufferSource();
+          n.buffer = this.bufWhite;
           const nf = ctx.createBiquadFilter();
           nf.type = "bandpass";
-          nf.frequency.setValueAtTime(state === 2 ? 1400 : 720, now + 0.04);
-          nf.Q.value = 1.4;
+          nf.frequency.setValueAtTime(2850 + rnd(-150, 150), t0);
+          nf.Q.value = 5.5;
           const ng = ctx.createGain();
-          ng.gain.setValueAtTime(0.001, now + 0.04);
-          ng.gain.linearRampToValueAtTime(0.06, now + 0.09);
-          ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
-          nSrc.connect(nf).connect(ng).connect(this.masterGain);
-          nSrc.start(now + 0.04, Math.random() * 1.4, 0.24);
+          ng.gain.setValueAtTime(0.001, t0);
+          ng.gain.linearRampToValueAtTime(soft ? 0.075 : 0.12, t0 + 0.004);
+          ng.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.042);
+          n.connect(nf).connect(ng).connect(this.masterGain);
+          n.start(t0, Math.random() * 1.5, 0.05);
+
+          const m = ctx.createOscillator();
+          const mg = ctx.createGain();
+          m.type = "triangle";
+          m.frequency.setValueAtTime(1620, t0);
+          m.frequency.exponentialRampToValueAtTime(980, t0 + 0.025);
+          mg.gain.setValueAtTime(soft ? 0.032 : 0.052, t0);
+          mg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.032);
+          m.connect(mg).connect(this.masterGain);
+          m.start(t0); m.stop(t0 + 0.036);
+        };
+
+        // Глухий пружний удар важкої ПВХ-стулки об гумовий ущільнювач при зачиненні
+        const frameShut = (t0, heavy = true) => {
+          const amp = heavy ? 1.0 : 0.72;
+          // 1) Низький корпусний поштовх рами (88 -> 38 Гц)
+          const body = ctx.createOscillator();
+          const bg = ctx.createGain();
+          body.type = "sine";
+          body.frequency.setValueAtTime(heavy ? 92 : 112, t0);
+          body.frequency.exponentialRampToValueAtTime(36, t0 + 0.11);
+          bg.gain.setValueAtTime(0.28 * amp, t0);
+          bg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.13);
+          body.connect(bg).connect(this.masterGain);
+          body.start(t0); body.stop(t0 + 0.14);
+
+          // 2) Порожнистий відзвук профілю й подвійного склопакета
+          const hollow = ctx.createOscillator();
+          const hg = ctx.createGain();
+          hollow.type = "triangle";
+          hollow.frequency.setValueAtTime(248, t0);
+          hollow.frequency.exponentialRampToValueAtTime(142, t0 + 0.055);
+          hg.gain.setValueAtTime(0.11 * amp, t0);
+          hg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.065);
+          hollow.connect(hg).connect(this.masterGain);
+          hollow.start(t0); hollow.stop(t0 + 0.07);
+
+          // 3) Приглушений ляскіт гумового ущільнювача по периметру
+          const slap = ctx.createBufferSource();
+          slap.buffer = this.bufPink;
+          const sf = ctx.createBiquadFilter();
+          sf.type = "lowpass";
+          sf.frequency.setValueAtTime(heavy ? 760 : 920, t0);
+          const sg = ctx.createGain();
+          sg.gain.setValueAtTime(0.001, t0);
+          sg.gain.linearRampToValueAtTime(0.24 * amp, t0 + 0.006);
+          sg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.072);
+          slap.connect(sf).connect(sg).connect(this.masterGain);
+          slap.start(t0, Math.random() * 1.4, 0.09);
+        };
+
+        // Повні сценарії дій людини з вікном:
+        if (nextState === 1) {
+          // ВІДЧИНЕННЯ НАВСТІЖ (1 тап)
+          if (prevState === 2) {
+            // З кватирки -> притиснути верх -> повернути ручку вниз на 90° -> відчинити
+            sashMove(now, 0.13, false, true);
+            frameShut(now + 0.12, false);
+            handleTurn(now + 0.19, 1, false);
+            rubberUnseal(now + 0.28, 0.85);
+            sashMove(now + 0.30, 0.36, true, false);
+          } else {
+            // Із зачиненого -> поворот ручки на 90° -> відлипання резинки -> плавне відчинення стулки
+            handleTurn(now, 1, false);
+            rubberUnseal(now + 0.10, 1.0);
+            sashMove(now + 0.13, 0.42, true, false);
+          }
+        } else if (nextState === 2) {
+          // КВАТИРКА / ПРОВІТРЮВАННЯ (2 тапи)
+          if (prevState === 1) {
+            // З відкритого -> підтягнути стулку -> повернути ручку вгору -> відкинути верх на ножиці
+            sashMove(now, 0.22, true, true);
+            frameShut(now + 0.21, true);
+            handleTurn(now + 0.30, 1, false);
+            sashMove(now + 0.39, 0.19, false, false);
+            scissorCatch(now + 0.56, false);
+          } else {
+            // Із зачиненого -> поворот ручки на 180° (2 клацання) -> відлипання верху -> відкидання на ножиці
+            handleTurn(now, 2, false);
+            rubberUnseal(now + 0.18, 0.72);
+            sashMove(now + 0.20, 0.22, false, false);
+            scissorCatch(now + 0.40, false);
+          }
+        } else {
+          // ЗАЧИНЕННЯ ВІКНА
+          if (prevState === 2) {
+            // З кватирки -> скласти ножиці -> притиснути верх у раму -> провернути ручку на 180° вниз
+            scissorCatch(now, true);
+            sashMove(now + 0.02, 0.14, false, true);
+            frameShut(now + 0.15, false);
+            handleTurn(now + 0.24, 2, true);
+          } else {
+            // З відкритого -> потягнути стулку -> щільний глухий притиск у раму -> поворот ручки вниз на замок
+            sashMove(now, 0.26, true, true);
+            frameShut(now + 0.25, true);
+            handleTurn(now + 0.37, 1, true);
+          }
         }
       }
 
@@ -11810,8 +11998,7 @@
             if (!hasRemote) this.jumpId = Math.max(this.jumpId + 1, Date.now());
             net.markCarDirty(2.5);
             net.requestImmediateSync();
-            // Ночью автоматически включаем фары при посадке водителя (можно выключить кнопкой ФАРЫ / L)
-            if (timeIdx === 2 && !this.headlights) this.headlights = true;
+            // Фари автоматично не вмикаються ввечері чи вночі — водій вмикає їх сам кнопкою ФАРИ / L
           }
           if (net.mode === "inet") {
             const rDrv = net.getRemoteDriver();
@@ -12639,7 +12826,7 @@
           const rRim = 0.118, rLens = 0.094, depthH = 0.055;
           const segsH = 10;
           const lensCenter = pt(cxH, cyH, czH + depthH + 0.018);
-          const lensEm = this.headlights ? hlCol : (isEvening ? [220, 212, 168] : null);
+          const lensEm = this.headlights ? hlCol : null;
           const lensMat = MAT.glass;
           for (let s = 0; s < segsH; s++) {
             const a0 = (s / segsH) * Math.PI * 2, a1 = ((s + 1) / segsH) * Math.PI * 2;
@@ -12674,8 +12861,8 @@
           const isLitTurn = (sSide < 0 ? bl.left : bl.right);
           // Хромована оправа ліхтаря
           addMatBox(sSide * 0.50, -1.855, 0.36, 0.052, 0.495, 0.640, MAT.chrome, MAT.chrome);
-          // Червона секція (габарит / стоп)
-          addMatBox(sSide * 0.43, -1.868, 0.16, 0.040, 0.512, 0.622, MAT.redEmblem, MAT.redEmblem, (isEvening || this.headlights) ? [242, 42, 38] : [188, 32, 30]);
+          // Червона секція (габарит / стоп — світиться лише коли увімкнені фари або при гальмуванні)
+          addMatBox(sSide * 0.43, -1.868, 0.16, 0.040, 0.512, 0.622, MAT.redEmblem, MAT.redEmblem, this.headlights ? [242, 42, 38] : null);
           // Зовнішня бурштинова секція (поворотник)
           addMatBox(sSide * 0.59, -1.868, 0.13, 0.042, 0.512, 0.622, MAT.chrome, MAT.chrome, isLitTurn ? ambOn : ambOff);
           // Маленький білий ліхтар заднього ходу
@@ -13049,12 +13236,12 @@
           bx(0, -1.92, 1.52, 0.12, 0.30, 0.44, chrome),
           bx(-0.79, -0.88, 0.10, 0.56, 0.52, 0.78, [96, 148, 174]),
           bx( 0.79, -0.88, 0.10, 0.56, 0.52, 0.78, [96, 148, 174]),
-          bx(-0.54, 1.89, 0.24, 0.06, 0.54, 0.72, [252, 236, 168], null, true),
-          bx( 0.54, 1.89, 0.24, 0.06, 0.54, 0.72, [252, 236, 168], null, true),
+          bx(-0.54, 1.89, 0.24, 0.06, 0.54, 0.72, this.headlights ? [252, 236, 168] : [202, 200, 178], null, this.headlights),
+          bx( 0.54, 1.89, 0.24, 0.06, 0.54, 0.72, this.headlights ? [252, 236, 168] : [202, 200, 178], null, this.headlights),
           bx(-0.58,  1.895, 0.22, 0.08, 0.44, 0.52, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn),
           bx( 0.58,  1.895, 0.22, 0.08, 0.44, 0.52, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn),
-          bx(-0.46, -1.89,  0.21, 0.06, 0.50, 0.66, [224, 46, 42], null, true),
-          bx( 0.46, -1.89,  0.21, 0.06, 0.50, 0.66, [224, 46, 42], null, true),
+          bx(-0.46, -1.89,  0.21, 0.06, 0.50, 0.66, [224, 46, 42], null, this.headlights),
+          bx( 0.46, -1.89,  0.21, 0.06, 0.50, 0.66, [224, 46, 42], null, this.headlights),
           bx(-0.66, -1.895, 0.16, 0.07, 0.50, 0.66, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === -1 || this.turnSignal === 2) && this.blinkOn),
           bx( 0.66, -1.895, 0.16, 0.07, 0.50, 0.66, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn ? [255, 184, 18] : [148, 82, 18], null, (this.turnSignal === 1 || this.turnSignal === 2) && this.blinkOn),
           bx(-0.73,  1.15, 0.22, 0.56, 0.0, 0.56, wheel),
@@ -18829,7 +19016,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v30 | Школа №130: вивіска, прозорі вікна (1 тап — відчинити, 2 — кватирка)`;
+        zaz.bannerText = `WebGL v31 | Вікна школи лише зсередини + живий звук + ручні фари ЗАЗ`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
