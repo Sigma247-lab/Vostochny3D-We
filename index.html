@@ -754,6 +754,17 @@
     .fm-nav-go:active {
       background: #127061;
     }
+    .fm-nav-go:disabled {
+      opacity: 0.48;
+      cursor: default;
+      background: #2b4452;
+      border-color: rgba(165, 198, 224, 0.25);
+    }
+    .fm-badge.nav-on {
+      background: rgba(20, 118, 152, 0.45);
+      border-color: rgba(94, 240, 255, 0.72);
+      color: #a8f8ff;
+    }
     .fm-nav-clear {
       flex: 1;
       padding: 10px 10px;
@@ -1027,7 +1038,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (клік по карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (кнопка 🧭 на карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -1070,6 +1081,7 @@
       <button class="fm-ctrl-btn" id="btnFmZoomIn" type="button" title="Наблизити">+</button>
       <button class="fm-ctrl-btn" id="btnFmZoomOut" type="button" title="Віддалити">&minus;</button>
       <button class="fm-ctrl-btn" id="btnFmRelief" type="button" title="Режим рельєфу (висоти і горизонталі)">⛰</button>
+      <button class="fm-ctrl-btn" id="btnFmNavMode" type="button" title="Режим маршруту (прокласти шлях)">🧭</button>
       <button class="fm-ctrl-btn" id="btnFmCenter" type="button" title="Показати мене">&#9678;</button>
       <button class="fm-ctrl-btn small-txt" id="btnFmReset" type="button" title="Уся карта">1:1</button>
     </div>
@@ -13934,6 +13946,7 @@
         this.reliefBarEl = document.getElementById("fmReliefBar");
         this.reliefMinEl = document.getElementById("fmReliefMin");
         this.reliefMaxEl = document.getElementById("fmReliefMax");
+        this.navModeBtnEl = document.getElementById("btnFmNavMode");
         this.navPanelEl = document.getElementById("fmNavPanel");
         this.navDestEl = document.getElementById("fmNavDest");
         this.navWalkMetaEl = document.getElementById("fmWalkMeta");
@@ -13947,6 +13960,8 @@
 
         this.selectedB = null;
         this.selectedPt = null;
+        this._lastInspected = null;
+        this.routePickMode = false;
         this.navTarget = null;    // { x, z, label }
         this.navMode = "walk";    // "walk" | "car"
         this.navPreview = null;   // { walk, car }
@@ -13996,14 +14011,20 @@
         document.getElementById("btnFmRelief").addEventListener("click", () => {
           this.toggleReliefMode();
         });
+        document.getElementById("btnFmNavMode").addEventListener("click", () => {
+          this.toggleRoutePickMode();
+        });
         document.getElementById("btnFmReset").addEventListener("click", () => {
           this.resetView();
           this.render();
         });
         document.getElementById("btnFmNavDismiss").addEventListener("click", () => {
+          this.routePickMode = false;
           this.navTarget = null;
           this.navPreview = null;
+          this._syncReliefUi();
           this._syncNavPanel();
+          sfx.playUiClick("close");
           this.render();
         });
         this.btnNavWalkEl.addEventListener("click", () => {
@@ -14040,11 +14061,14 @@
         });
         this.btnNavClearEl.addEventListener("click", () => {
           navigator3d.clearRoute(true);
+          this.routePickMode = false;
           this.navTarget = null;
           this.navPreview = null;
+          this._lastInspected = null;
           this.selectedB = null;
           this.selectedPt = null;
           if (this.selAddrEl) this.selAddrEl.style.display = "none";
+          this._syncReliefUi();
           this._syncNavPanel();
           this.render();
         });
@@ -14244,14 +14268,26 @@
             ? "Вимкнути режим рельєфу (звичайна карта)"
             : "Увімкнути режим рельєфу (висоти і горизонталі)";
         }
+        if (this.navModeBtnEl) {
+          this.navModeBtnEl.classList.toggle("active", this.routePickMode);
+          this.navModeBtnEl.title = this.routePickMode
+            ? "Вимкнути режим прокладання маршруту"
+            : "Режим маршруту (прокласти шлях)";
+        }
         if (this.modeBadgeEl) {
-          if (this.reliefMode) {
+          this.modeBadgeEl.classList.remove("relief-on", "nav-on");
+          if (this.routePickMode && this.reliefMode) {
+            this.modeBadgeEl.textContent = "🧭 Маршрут · ⛰ Рельєф";
+            this.modeBadgeEl.classList.add("nav-on");
+          } else if (this.routePickMode) {
+            this.modeBadgeEl.textContent = "🧭 Режим маршруту";
+            this.modeBadgeEl.classList.add("nav-on");
+          } else if (this.reliefMode) {
             const src = terrain ? terrain.source : "SRTM";
             this.modeBadgeEl.textContent = `⛰ Рельєф · ${src}`;
             this.modeBadgeEl.classList.add("relief-on");
           } else {
             this.modeBadgeEl.textContent = "Лише перегляд";
-            this.modeBadgeEl.classList.remove("relief-on");
           }
         }
         if (this.reliefBarEl) {
@@ -14263,6 +14299,32 @@
             if (this.reliefMaxEl) this.reliefMaxEl.textContent = `${Math.round(hi)} м НРМ`;
           }
         }
+      }
+
+      toggleRoutePickMode() {
+        this.routePickMode = !this.routePickMode;
+        if (this.routePickMode) {
+          if (this._lastInspected) {
+            this.navTarget = { ...this._lastInspected };
+            if (!navigator3d.active) this.navMode = zaz.inCar ? "car" : "walk";
+            this._recomputeNavPreview();
+          } else if (navigator3d.active && navigator3d.era === currentEra) {
+            this.navTarget = { x: navigator3d.goalX, z: navigator3d.goalZ, label: navigator3d.goalLabel };
+            this.navMode = navigator3d.mode;
+            this._recomputeNavPreview();
+          } else {
+            this.navTarget = null;
+            this.navPreview = null;
+            this.navMode = zaz.inCar ? "car" : "walk";
+          }
+        } else {
+          this.navTarget = null;
+          this.navPreview = null;
+        }
+        this._syncReliefUi();
+        this._syncNavPanel();
+        sfx.playUiClick("toggle");
+        this.render();
       }
 
       toggleReliefMode() {
@@ -14432,17 +14494,33 @@
 
       _syncNavPanel() {
         if (!this.navPanelEl) return;
-        const show = !!(this.navTarget || navigator3d.active);
+        const show = this.routePickMode;
         this.navPanelEl.classList.toggle("open", show);
         this.modal.classList.toggle("nav-open", show);
         if (!show) return;
 
-        if (!this.navTarget && navigator3d.active) {
+        if (!this.navTarget && navigator3d.active && navigator3d.era === currentEra) {
           this.navTarget = { x: navigator3d.goalX, z: navigator3d.goalZ, label: navigator3d.goalLabel };
           this.navMode = navigator3d.mode;
           this._recomputeNavPreview();
         }
-        if (!this.navPreview && this.navTarget) this._recomputeNavPreview();
+
+        this.btnNavWalkEl.classList.toggle("active", this.navMode === "walk");
+        this.btnNavCarEl.classList.toggle("active", this.navMode === "car");
+
+        if (!this.navTarget) {
+          this.navDestEl.textContent = "🧭 Торкніться точки на карті для маршруту";
+          this.navWalkMetaEl.textContent = "Пішки";
+          this.navCarMetaEl.textContent  = "На авто";
+          this.navEtaMainEl.textContent = "Оберіть ціль на карті";
+          this.navEtaMetaEl.textContent = "Натисніть на будинок або вулицю";
+          this.btnNavGoEl.textContent = "🧭 Прокласти маршрут";
+          this.btnNavGoEl.disabled = true;
+          this.btnNavClearEl.style.display = navigator3d.active ? "inline-block" : "none";
+          return;
+        }
+
+        if (!this.navPreview) this._recomputeNavPreview();
 
         const useLive = this._isTargetSameAsActive();
         const wDist = (useLive && navigator3d.mode === "walk") ? navigator3d.remDistM : (this.navPreview ? this.navPreview.walk.distM : 0);
@@ -14450,11 +14528,9 @@
         const wEst = navigator3d.estimateEta(wDist, "walk", useLive && navigator3d.mode === "walk");
         const cEst = navigator3d.estimateEta(cDist, "car", useLive && navigator3d.mode === "car");
 
-        this.navDestEl.textContent = `📍 ${this.navTarget ? this.navTarget.label : navigator3d.goalLabel}`;
+        this.navDestEl.textContent = `📍 ${this.navTarget.label}`;
         this.navWalkMetaEl.textContent = `~${wEst.durStr} · ${wEst.distStr}`;
         this.navCarMetaEl.textContent  = `~${cEst.durStr} · ${cEst.distStr}`;
-        this.btnNavWalkEl.classList.toggle("active", this.navMode === "walk");
-        this.btnNavCarEl.classList.toggle("active", this.navMode === "car");
 
         const curEst = this.navMode === "car" ? cEst : wEst;
         const spdTxt = (useLive && navigator3d.liveSpeedKmh > 1)
@@ -14464,6 +14540,7 @@
         this.navEtaMetaEl.textContent = `⏱ ~${curEst.durStr} · 📏 ${curEst.distStr} · ⚡ ${spdTxt}`;
 
         const sameActive = this._isTargetSameAsActive() && navigator3d.mode === this.navMode;
+        this.btnNavGoEl.disabled = false;
         this.btnNavGoEl.textContent = sameActive ? "▶ В дорогу" : "🧭 Прокласти маршрут";
         this.btnNavClearEl.style.display = navigator3d.active ? "inline-block" : "none";
       }
@@ -14480,15 +14557,13 @@
 
         this.selectedB = null;
         this.selectedPt = null;
-        if (navigator3d.active && navigator3d.era === currentEra) {
-          this.navTarget = { x: navigator3d.goalX, z: navigator3d.goalZ, label: navigator3d.goalLabel };
-          this.navMode = navigator3d.mode;
-          this._recomputeNavPreview();
-        } else {
-          this.navTarget = null;
-          this.navPreview = null;
-          this.navMode = zaz.inCar ? "car" : "walk";
-        }
+        this._lastInspected = null;
+        this.routePickMode = false;
+        this.navTarget = null;
+        this.navPreview = null;
+        this.navMode = (navigator3d.active && navigator3d.era === currentEra)
+          ? navigator3d.mode
+          : (zaz.inCar ? "car" : "walk");
         if (this.selAddrEl) this.selAddrEl.style.display = "none";
         this.modal.classList.add("open");
         this._resize();
@@ -14575,13 +14650,16 @@
           }
         }
 
-        this.navTarget = { x: targetX, z: targetZ, label: targetLabel };
-        if (!navigator3d.active) {
-          this.navMode = zaz.inCar ? "car" : "walk";
+        this._lastInspected = { x: targetX, z: targetZ, label: targetLabel };
+        if (this.routePickMode) {
+          this.navTarget = { x: targetX, z: targetZ, label: targetLabel };
+          if (!navigator3d.active) {
+            this.navMode = zaz.inCar ? "car" : "walk";
+          }
+          this._recomputeNavPreview();
+          this._syncNavPanel();
+          sfx.playUiClick("tap");
         }
-        this._recomputeNavPreview();
-        this._syncNavPanel();
-        sfx.playUiClick("tap");
         this.render();
       }
 
@@ -14992,7 +15070,7 @@
         {
           let rPts = null, rMode = this.navMode, isPreview = false;
           let pinX = null, pinZ = null, pinLbl = "";
-          if (this.navTarget && this.navPreview && (!navigator3d.active || !this._isTargetSameAsActive() || navigator3d.mode !== this.navMode)) {
+          if (this.routePickMode && this.navTarget && this.navPreview && (!navigator3d.active || !this._isTargetSameAsActive() || navigator3d.mode !== this.navMode)) {
             const pObj = this.navMode === "car" ? this.navPreview.car : this.navPreview.walk;
             rPts = pObj ? pObj.pts : null;
             isPreview = true;
@@ -15376,6 +15454,7 @@
         else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); fullMap.zoomBy(1 / 1.35); }
         else if (e.key === "0" || e.code === "Numpad0") { e.preventDefault(); fullMap.resetView(); }
         else if (e.code === "KeyR") { e.preventDefault(); fullMap.toggleReliefMode(); }
+        else if (e.code === "KeyN") { e.preventDefault(); fullMap.toggleRoutePickMode(); }
         else if ((e.key === "Delete" || e.key === "Backspace") && navigator3d.active) { e.preventDefault(); navigator3d.clearRoute(true); fullMap.navTarget = null; fullMap.navPreview = null; fullMap._syncNavPanel(); fullMap.render(); }
         return;
       }
@@ -15602,7 +15681,7 @@
         : seasonTheme.tint;
 
       if (fullMap.isOpen) {
-        if (navigator3d.active || fullMap.navTarget) fullMap._syncNavPanel();
+        if (fullMap.routePickMode) fullMap._syncNavPanel();
         fullMap.render();
         chat.updateToast(now);
         return;
