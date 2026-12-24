@@ -1954,6 +1954,171 @@
     // ПОЛНЫЙ ПОРТ details_pack.py (ВСЕ ГЕРОЙ-ОБЪЕКТЫ, МАГАЗИНЫ, ТП, СТОЯНКИ)
     // ========================================================================
     const PROPS = [];
+    let school130Building = null;
+
+    function computeInsetPoly2D(poly, thick = 0.18) {
+      const n = poly.length;
+      if (n < 3) return poly.map(p => [p[0], p[1]]);
+      const inNorms = [];
+      for (let i = 0; i < n; i++) {
+        const p0 = poly[i], p1 = poly[(i + 1) % n];
+        const ex = p1[0] - p0[0], ez = p1[1] - p0[1];
+        const l = Math.hypot(ex, ez) || 1.0;
+        // poly is CCW -> outward normal is (ez/l, -ex/l), inward normal is (-ez/l, ex/l)
+        inNorms.push([-ez / l, ex / l]);
+      }
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const n0 = inNorms[(i + n - 1) % n];
+        const n1 = inNorms[i];
+        const det = n0[0] * n1[1] - n0[1] * n1[0];
+        let dx, dz;
+        if (Math.abs(det) > 0.12) {
+          dx = thick * (n1[1] - n0[1]) / det;
+          dz = thick * (n0[0] - n1[0]) / det;
+        } else {
+          const bx = n0[0] + n1[0], bz = n0[1] + n1[1];
+          const bl = Math.hypot(bx, bz) || 1.0;
+          dx = (bx / bl) * thick;
+          dz = (bz / bl) * thick;
+        }
+        const ml = Math.hypot(dx, dz);
+        const maxL = thick * 2.15;
+        if (ml > maxL) { dx *= maxL / ml; dz *= maxL / ml; }
+        let px = poly[i][0] + dx, pz = poly[i][1] + dz;
+        if (!pointInPoly(px, pz, poly)) {
+          px = poly[i][0] + dx * 0.42;
+          pz = poly[i][1] + dz * 0.42;
+        }
+        out.push([px, pz]);
+      }
+      return out;
+    }
+
+    function distPtToSeg2D(px, pz, ax, az, bx, bz) {
+      const dx = bx - ax, dz = bz - az;
+      const l2 = dx * dx + dz * dz;
+      if (l2 < 1e-9) return Math.hypot(px - ax, pz - az);
+      const t = Math.max(0.0, Math.min(1.0, ((px - ax) * dx + (pz - az) * dz) / l2));
+      return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+    }
+
+    function segsIntersect2D(ax, az, bx, bz, cx, cz, dx, dz) {
+      const rX = bx - ax, rZ = bz - az;
+      const sX = dx - cx, sZ = dz - cz;
+      const denom = rX * sZ - rZ * sX;
+      if (Math.abs(denom) < 1e-9) return false;
+      const qpx = cx - ax, qpz = cz - az;
+      const t = (qpx * sZ - qpz * sX) / denom;
+      const u = (qpx * rZ - qpz * rX) / denom;
+      return t >= -1e-4 && t <= 1.0001 && u >= -1e-4 && u <= 1.0001;
+    }
+
+    function isInsideSchool130(x, z) {
+      if (currentEra !== 2026 || !school130Building || !school130Building.enterableSchool) return false;
+      const b = school130Building;
+      if (Math.abs(x - b.cx) > b.rad + 1.0 || Math.abs(z - b.cz) > b.rad + 1.0) return false;
+      return pointInPoly(x, z, b.poly);
+    }
+
+    function getSchool130FloorY(x, z, curFootY, baseY) {
+      if (currentEra !== 2026 || !school130Building || !school130Building.schoolInterior) return null;
+      const b = school130Building;
+      if (Math.abs(x - b.cx) > b.rad + 14.0 || Math.abs(z - b.cz) > b.rad + 14.0) return null;
+      const si = b.schoolInterior;
+      const yInFloor = (b.yFloor || 0.0) + si.floorRelY;
+
+      if (pointInPoly(x, z, b.poly)) {
+        return yInFloor;
+      }
+
+      // Головні сходи та ґанок школи №130
+      const rx = x - si.mx, rz = z - si.mz;
+      const side = rx * si.tx + rz * si.tz;
+      const out  = rx * si.nx + rz * si.nz;
+      const maxStairOut = si.landingD + si.numSteps * si.treadD;
+      if (Math.abs(side) <= si.stairHalfW + 0.25 && out >= -0.35 && out <= maxStairOut + 0.5) {
+        const stairY = (out <= si.landingD)
+          ? yInFloor
+          : (yInFloor - (out - si.landingD) * (si.stepH / si.treadD));
+        if (stairY > baseY - 0.05 && stairY <= curFootY + 1.15) {
+          return Math.max(baseY, stairY);
+        }
+      }
+      return null;
+    }
+
+    function getPlayerWalkFloorY(x, z, curFootY) {
+      const baseY = terrain ? terrain.getY(x, z) : 0.0;
+      let y = (currentEra === 2026 && typeof metrotram !== "undefined" && metrotram && metrotram.ready)
+        ? metrotram.getWalkFloorY(x, z, curFootY)
+        : baseY;
+      const schY = getSchool130FloorY(x, z, curFootY, baseY);
+      if (schY !== null && schY > y) y = schY;
+      return y;
+    }
+
+    function isSchool130Blocked(prevX, prevZ, nx, nz, curFootY) {
+      if (currentEra !== 2026 || !school130Building || !school130Building.schoolInterior) return false;
+      const b = school130Building;
+      if (Math.abs(nx - b.cx) > b.rad + 12.0 && Math.abs(prevX - b.cx) > b.rad + 12.0) return false;
+      if (Math.abs(nz - b.cz) > b.rad + 12.0 && Math.abs(prevZ - b.cz) > b.rad + 12.0) return false;
+
+      const si = b.schoolInterior;
+      const yInFloor = (b.yFloor || 0.0) + si.floorRelY;
+      const wasIn = pointInPoly(prevX, prevZ, b.poly);
+      const nowIn = pointInPoly(nx, nz, b.poly);
+      const pad = 0.42;
+
+      // 1. Суцільні зовнішні стіни школи №130 (з відкритим дверним прорізом головного входу)
+      for (let i = 0; i < si.solidSegs.length; i++) {
+        const s = si.solidSegs[i];
+        if (segsIntersect2D(prevX, prevZ, nx, nz, s[0], s[1], s[2], s[3])) return true;
+        const dNew = distPtToSeg2D(nx, nz, s[0], s[1], s[2], s[3]);
+        if (dNew < pad) {
+          const dOld = distPtToSeg2D(prevX, prevZ, s[0], s[1], s[2], s[3]);
+          if (dNew < dOld - 1e-4 || wasIn !== nowIn) return true;
+        }
+      }
+
+      // 2. Вхід / вихід дозволено лише через відкритий головний вхід
+      const rx = nx - si.mx, rz = nz - si.mz;
+      const side = rx * si.tx + rz * si.tz;
+      const out  = rx * si.nx + rz * si.nz;
+      if (!wasIn && nowIn) {
+        if (Math.abs(side) > si.openHalfW - 0.30 || out < -1.2 || curFootY < yInFloor - 0.85) return true;
+      }
+      if (wasIn && !nowIn) {
+        if (Math.abs(side) > si.openHalfW - 0.30 || out > 1.5) return true;
+      }
+
+      // 3. Колони ганку (ліворуч і праворуч від входу) + високі бокові парапети сходів
+      if (!wasIn && !nowIn && out >= -0.2 && out <= 7.5 && Math.abs(side) <= si.stairHalfW + 1.4) {
+        for (const sgn of [-1, 1]) {
+          const colSide = sgn * (si.stairHalfW + 0.12);
+          const dColS = Math.abs(side - colSide);
+          const dColO = Math.abs(out - 0.475);
+          if (dColS < 0.52 && dColO < 0.72) {
+            const prx = prevX - si.mx, prz = prevZ - si.mz;
+            const pSide = prx * si.tx + prz * si.tz;
+            const pOut  = prx * si.nx + prz * si.nz;
+            if (Math.hypot(side - colSide, out - 0.475) < Math.hypot(pSide - colSide, pOut - 0.475)) return true;
+          }
+        }
+        const prx = prevX - si.mx, prz = prevZ - si.mz;
+        const pSide = prx * si.tx + prz * si.tz;
+        const stairYHere = (out <= si.landingD)
+          ? yInFloor
+          : (yInFloor - (out - si.landingD) * (si.stepH / si.treadD));
+        if (curFootY < stairYHere - 0.55) {
+          for (const sgn of [-1, 1]) {
+            const parS = sgn * (si.stairHalfW + 0.22);
+            if ((pSide - parS) * (side - parS) <= 0.0) return true;
+          }
+        }
+      }
+      return false;
+    }
     let _nextPropGroup = 1;
     function newPropGroup(opts = {}) {
       return { id: _nextPropGroup++, tilt: opts.tilt !== undefined ? opts.tilt : 1.0, attachB: opts.attachB || null, noDrop: !!opts.noDrop };
@@ -2243,15 +2408,74 @@
         if ((w.nx * mw.nx + w.nz * mw.nz) < -0.5 && w.len >= 10.0 && sideDoorIdxs.size < 2) sideDoorIdxs.add(idx);
       });
 
-      b.ext = { type: "school_130", main_wall: mainIdx, wing_walls: wingIdxs, side_doors: sideDoorIdxs, sign_text: "ШКОЛА №130" };
-
-      _curPropGroup = newPropGroup({ attachB: b });
       const h = b.h;
       const [tx, tz] = wallTangent(mw);
       const nx = mw.nx, nz = mw.nz;
       const stairW = Math.min(mw.len * 0.36, 7.2);
       const landingY = 1.20, stepH = 0.20, numSteps = 28;
       const landingD = 1.15, treadD = 0.36;
+
+      // Відкритий дверний проріз головного входу школи №130 (строго між колонами ганку!)
+      const dwt = Math.min(0.42, 7.2 / Math.max(8.0, mw.len));
+      const openHalfW = Math.max(1.35, Math.min((dwt * mw.len * 0.84) * 0.5, stairW * 0.5 - 0.36));
+      const openT0 = 0.5 - openHalfW / Math.max(1.0, mw.len);
+      const openT1 = 0.5 + openHalfW / Math.max(1.0, mw.len);
+
+      b.ext = {
+        type: "school_130",
+        main_wall: mainIdx,
+        wing_walls: wingIdxs,
+        side_doors: sideDoorIdxs,
+        sign_text: "ШКОЛА №130",
+        enterable: true,
+        openT0,
+        openT1
+      };
+
+      // Знаходимо індекс ребра головного входу в b.poly та будуємо суцільні сегменти колізії
+      const poly = b.poly;
+      const pLen = poly.length;
+      let mainPolyIdx = -1;
+      let bestMatchD = 1e9;
+      for (let pi = 0; pi < pLen; pi++) {
+        const p0 = poly[pi], p1 = poly[(pi + 1) % pLen];
+        const md = Math.hypot(p0[0] - mw.x0, p0[1] - mw.z0) + Math.hypot(p1[0] - mw.x1, p1[1] - mw.z1);
+        if (md < bestMatchD) { bestMatchD = md; mainPolyIdx = pi; }
+      }
+      const solidSegs = [];
+      for (let pi = 0; pi < pLen; pi++) {
+        const p0 = poly[pi], p1 = poly[(pi + 1) % pLen];
+        if (pi === mainPolyIdx) {
+          const dlx = p0[0] + (p1[0] - p0[0]) * openT0, dlz = p0[1] + (p1[1] - p0[1]) * openT0;
+          const drx = p0[0] + (p1[0] - p0[0]) * openT1, drz = p0[1] + (p1[1] - p0[1]) * openT1;
+          solidSegs.push([p0[0], p0[1], dlx, dlz]);
+          solidSegs.push([drx, drz, p1[0], p1[1]]);
+        } else {
+          solidSegs.push([p0[0], p0[1], p1[0], p1[1]]);
+        }
+      }
+
+      b.enterableSchool = true;
+      b.schoolInterior = {
+        mainIdx,
+        mainPolyIdx,
+        mx: mw.mx, mz: mw.mz,
+        tx, tz, nx, nz,
+        wLen: mw.len,
+        openT0, openT1,
+        openHalfW,
+        stairHalfW: stairW * 0.5,
+        landingY, landingD, stepH, treadD, numSteps,
+        floorRelY: landingY,
+        doorTopRelY: 3.62,
+        ceilRelY: 4.15,
+        wallThick: 0.18,
+        inPoly: computeInsetPoly2D(poly, 0.18),
+        solidSegs
+      };
+      school130Building = b;
+
+      _curPropGroup = newPropGroup({ attachB: b });
 
       PROPS.push(makeOrientedBox(mw.mx + nx * (landingD * 0.5), mw.mz + nz * (landingD * 0.5), tx, tz, nx, nz, stairW, landingD, -14.0, landingY, [114, 118, 124], [154, 158, 162], false, 175));
       for (let s = 1; s <= numSteps; s++) {
@@ -3920,7 +4144,13 @@
         const seam = mulRgb([88, 92, 82], sh, tint);
         const frameCol = [234, 238, 242], glassDay = [102, 136, 172], glassEve = [122, 142, 162], glassNight = [26, 34, 48], glassLit = [248, 218, 134];
 
-        drawQuad(0, 1, 0, plinthY, [94, 52, 46], [62, 34, 30]);
+        if (ext.enterable && isMain) {
+          drawQuad(0, ext.openT0, 0, plinthY, [94, 52, 46], [62, 34, 30]);
+          drawQuad(ext.openT1, 1, 0, plinthY, [94, 52, 46], [62, 34, 30]);
+          drawQuad(ext.openT0, ext.openT1, 0, 1.19, [94, 52, 46], [62, 34, 30]);
+        } else {
+          drawQuad(0, 1, 0, plinthY, [94, 52, 46], [62, 34, 30]);
+        }
         drawQuad(0, 1, friezeY, h, [84, 54, 54], [58, 38, 38]);
         if (wdistSq < 145 * 145) {
           const lw = wdistSq < 55 * 55 ? 2 : 1;
@@ -3974,17 +4204,28 @@
         if (isMain && wdistSq < 180 * 180) {
           const dwt = Math.min(0.42, 7.2 / Math.max(8.0, w.len));
           const d0 = 0.5 - dwt * 0.5, d1 = 0.5 + dwt * 0.5;
-          drawQuad(d0, d1, 1.20, 3.85, [64, 58, 48], [44, 40, 34]);
-          const dd0 = d0 + dwt * 0.08, dd1 = d1 - dwt * 0.08;
-          drawQuad(dd0, dd1, 1.22, 3.62, [96, 50, 28], [52, 26, 14]);
-          if (wdistSq < 95 * 95) {
-            const sp = dd1 - dd0;
-            for (let pi = 0; pi < 4; pi++) {
-              const pt0 = dd0 + sp * (pi / 4) + sp * 0.025, pt1 = dd0 + sp * ((pi + 1) / 4) - sp * 0.025;
-              drawQuad(pt0, pt1, 2.52, 3.44, [68, 34, 18], [52, 26, 14]);
-              drawQuad(pt0, pt1, 1.42, 2.32, [68, 34, 18], [52, 26, 14]);
+          if (ext.enterable) {
+            const o0 = ext.openT0, o1 = ext.openT1;
+            // Лише бокові стійки та верхня рама відкритого входу (сам проріз порожній — можна зайти!)
+            if (o0 > d0) drawQuad(d0, o0, 1.20, 3.85, [64, 58, 48], [44, 40, 34]);
+            if (d1 > o1) drawQuad(o1, d1, 1.20, 3.85, [64, 58, 48], [44, 40, 34]);
+            drawQuad(d0, d1, 3.62, 3.85, [64, 58, 48], [44, 40, 34]);
+            if (wdistSq < 95 * 95) {
+              drawQuad(0.5 - dwt * 0.14, 0.5 + dwt * 0.14, 3.65, 3.80, [250, 238, 194], null, isEvening);
             }
-            drawQuad(0.5 - dwt * 0.14, 0.5 + dwt * 0.14, 3.65, 3.80, [250, 238, 194], null, isEvening);
+          } else {
+            drawQuad(d0, d1, 1.20, 3.85, [64, 58, 48], [44, 40, 34]);
+            const dd0 = d0 + dwt * 0.08, dd1 = d1 - dwt * 0.08;
+            drawQuad(dd0, dd1, 1.22, 3.62, [96, 50, 28], [52, 26, 14]);
+            if (wdistSq < 95 * 95) {
+              const sp = dd1 - dd0;
+              for (let pi = 0; pi < 4; pi++) {
+                const pt0 = dd0 + sp * (pi / 4) + sp * 0.025, pt1 = dd0 + sp * ((pi + 1) / 4) - sp * 0.025;
+                drawQuad(pt0, pt1, 2.52, 3.44, [68, 34, 18], [52, 26, 14]);
+                drawQuad(pt0, pt1, 1.42, 2.32, [68, 34, 18], [52, 26, 14]);
+              }
+              drawQuad(0.5 - dwt * 0.14, 0.5 + dwt * 0.14, 3.65, 3.80, [250, 238, 194], null, isEvening);
+            }
           }
           drawQuad(d0 - dwt * 0.04, d1 + dwt * 0.04, 3.82, 4.38, [232, 236, 240], [54, 72, 118], isNight, 0.14);
           if (wdistSq < 120 * 120) draw3DText(ctx, w, 0.5, 3.92, 0.34, 0.36, ext.sign_text || "ШКОЛА №130", [28, 62, 142], 0.18);
@@ -5211,24 +5452,25 @@
         const sIdx = seasons ? seasons.idx : 0; // 0 summer, 1 autumn, 2 winter, 3 spring
         const inCar = !!(zaz && zaz.inCar);
         const inTram = !!(currentEra === 2026 && metrotram && metrotram.ridingTram);
+        const inSchool = (!droneMode && !inCar && !inTram && isInsideSchool130(camX, camZ));
 
         // 1. ВЕТЕР И ПОГОДА
-        const altWind = Math.min(1.0, agl / 45.0) * 0.22;
+        const altWind = inSchool ? 0.0 : (Math.min(1.0, agl / 45.0) * 0.22);
         const spdWind = inCar ? Math.min(0.20, zaz.getKmh() / 160.0) : (droneMode ? 0.10 : 0.0);
         const wxWind = (wIdx === 4) ? 0.24 : (wIdx === 3 ? 0.11 : (wIdx === 5 ? 0.14 : (sIdx === 1 ? 0.08 : 0.035)));
         const eraWind = (currentEra === 1972) ? 0.04 : 0.0;
-        const cabinDamp = (inCar || inTram) ? 0.42 : 1.0;
+        const cabinDamp = inSchool ? 0.18 : ((inCar || inTram) ? 0.42 : 1.0);
         const targetWind = Math.min(0.42, (wxWind + altWind + spdWind + eraWind) * cabinDamp);
         L.windGain.gain.setTargetAtTime(targetWind, now, 0.18);
         L.windFilt.frequency.setTargetAtTime(240 + Math.min(520, agl * 7 + (wIdx === 4 ? 220 : 0)), now, 0.25);
 
         // Дождь и ливень
         const isRain = (wIdx === 3 || wIdx === 4);
-        const rainBodyTarget = isRain ? ((wIdx === 4 ? 0.30 : 0.18) * (inCar ? 0.65 : (inTram ? 0.50 : 1.0))) : 0.0;
-        const rainTopTarget  = isRain ? ((wIdx === 4 ? 0.16 : 0.10) * (inCar ? 0.38 : (inTram ? 0.30 : 1.0))) : 0.0;
+        const rainBodyTarget = isRain ? ((wIdx === 4 ? 0.30 : 0.18) * (inSchool ? 0.25 : (inCar ? 0.65 : (inTram ? 0.50 : 1.0)))) : 0.0;
+        const rainTopTarget  = isRain ? ((wIdx === 4 ? 0.16 : 0.10) * (inSchool ? 0.12 : (inCar ? 0.38 : (inTram ? 0.30 : 1.0)))) : 0.0;
         L.rainBodyGain.gain.setTargetAtTime(rainBodyTarget, now, 0.25);
         L.rainTopGain.gain.setTargetAtTime(rainTopTarget, now, 0.25);
-        L.rainCabFilt.frequency.setTargetAtTime((inCar || inTram) ? 2400 : 11500, now, 0.15);
+        L.rainCabFilt.frequency.setTargetAtTime((inCar || inTram || inSchool) ? 2000 : 11500, now, 0.15);
 
         // 2. ЗАЗ-968 (МОТОР, ПЕРЕДАЧИ, ШИНЫ, ТОРМОЗА, ПОЛЁТ, ЗАРЯД МАШИНЫ ВРЕМЕНИ)
         const carInMyEra = !!(zaz && (zaz.inCar || zaz.getCarEra() === currentEra));
@@ -5418,9 +5660,11 @@
 
         // 6. ШАГИ ПЕШКОМ И ПРИЗЕМЛЕНИЕ ПРИ СКАЧКАХ
         if (!inCar && !inTram && !droneMode) {
-          const onGroundWalk = (agl <= 1.72);
+          const walkFloor = getPlayerWalkFloorY(camX, camZ, camY - hop.eyeY);
+          const onGroundWalk = ((camY - walkFloor) <= hop.eyeY + 0.16);
+          const surf = inSchool ? "asphalt" : (sIdx === 2 ? "snow" : (currentEra === 1972 ? "dirt" : "asphalt"));
           if (this._wasInAir && onGroundWalk) {
-            this.playLand(sIdx === 2 ? "snow" : (currentEra === 1972 ? "dirt" : "asphalt"));
+            this.playLand(surf);
           }
           this._wasInAir = !onGroundWalk;
 
@@ -5428,7 +5672,6 @@
             this._stepTimer -= dt;
             if (this._stepTimer <= 0) {
               this._stepTimer = 0.44;
-              const surf = (sIdx === 2) ? "snow" : (currentEra === 1972 ? "dirt" : "asphalt");
               this.playFootstep(surf);
             }
           } else {
@@ -5439,7 +5682,7 @@
         }
 
         // 7. ЖИВАЯ ПРИРОДА (птицы днём / сверчки ночью в ясную и облачную погоду, если не зима)
-        if (sIdx !== 2 && wIdx <= 1 && agl < 28.0 && !inCar && !inTram) {
+        if (sIdx !== 2 && wIdx <= 1 && agl < 28.0 && !inCar && !inTram && !inSchool) {
           this._natureTimer -= dt;
           if (this._natureTimer <= 0) {
             if (timeIdx === 2) {
@@ -9523,7 +9766,29 @@
             } else {
               const pcol = c01(mulCol(plinthBase, w.shade, tint));
               mWorld.addQuadGrad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yFloor + 0.04, w.z1], [w.x0, yFloor + 0.04, w.z0], sc01(pcol, 0.78), pcol);
-              mWorld.addQuadGrad([w.x0, yFloor, w.z0], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fBot, fTop);
+              if (b.enterableSchool && b.schoolInterior && w.idx === b.schoolInterior.mainIdx) {
+                const si = b.schoolInterior;
+                const yD0 = yFloor + si.floorRelY;
+                const yD1 = yFloor + si.doorTopRelY;
+                const lerpC = (yVal) => {
+                  const k = Math.max(0, Math.min(1, (yVal - yFloor) / Math.max(0.1, yTop - yFloor)));
+                  return [
+                    fBot[0] + (fTop[0] - fBot[0]) * k,
+                    fBot[1] + (fTop[1] - fBot[1]) * k,
+                    fBot[2] + (fTop[2] - fBot[2]) * k
+                  ];
+                };
+                const cD0 = lerpC(yD0), cD1 = lerpC(yD1);
+                const dLx = w.x0 + (w.x1 - w.x0) * si.openT0, dLz = w.z0 + (w.z1 - w.z0) * si.openT0;
+                const dRx = w.x0 + (w.x1 - w.x0) * si.openT1, dRz = w.z0 + (w.z1 - w.z0) * si.openT1;
+                // 4 сегменти зовнішньої стіни навколо відкритого дверного прорізу школи №130
+                mWorld.addQuadGrad([w.x0, yFloor, w.z0], [dLx, yFloor, dLz], [dLx, yTop, dLz], [w.x0, yTop, w.z0], fBot, fTop);
+                mWorld.addQuadGrad([dRx, yFloor, dRz], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [dRx, yTop, dRz], fBot, fTop);
+                mWorld.addQuadGrad([dLx, yFloor, dLz], [dRx, yFloor, dRz], [dRx, yD0, dRz], [dLx, yD0, dLz], fBot, cD0);
+                mWorld.addQuadGrad([dLx, yD1, dLz], [dRx, yD1, dRz], [dRx, yTop, dRz], [dLx, yTop, dLz], cD1, fTop);
+              } else {
+                mWorld.addQuadGrad([w.x0, yFloor, w.z0], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fBot, fTop);
+              }
               if (addParapet && w.len >= 3.2) {
                 const parH = 0.34, parOut = 0.08, parIn = -0.24;
                 const pTopC = c01(seasons.roofCol([132, 136, 142], tint));
@@ -9571,6 +9836,72 @@
                   const q = wallQuad(w, t0, t1, wy0, wy1, 0.022);
                   mDet.addQuad(q[0], q[1], q[2], q[3], isLit ? winLit : winDark);
                 }
+              }
+            }
+          }
+
+          // Порожній 1-й поверх школи №130 (лише рівна підлога, стеля 1-го поверху та чисті зовнішні стіни по периметру — без кабінетів, перегородок і сходів)
+          if (b.enterableSchool && b.schoolInterior) {
+            const si = b.schoolInterior;
+            const yInFloor = yFloor + si.floorRelY;
+            const yInCeil  = yFloor + si.ceilRelY;
+            const yDoor1   = yFloor + si.doorTopRelY;
+            const inTint   = isNight ? [0.76, 0.78, 0.85] : (timeIdx === 0 ? [0.98, 0.94, 0.88] : [0.97, 0.97, 0.96]);
+
+            // 1. Підлога та стеля 1-го поверху (на всю площу периметра школи)
+            const inTris = triangulatePoly2D(b.poly);
+            const floorC = c01(mulCol([204, 194, 174], 0.98, inTint));
+            const ceilC  = c01(mulCol([234, 236, 238], 0.94, inTint));
+            for (let ti = 0; ti < inTris.length; ti++) {
+              const rt = inTris[ti];
+              mWorld.addTri([rt[0][0], yInFloor, rt[0][1]], [rt[1][0], yInFloor, rt[1][1]], [rt[2][0], yInFloor, rt[2][1]], floorC);
+              mWorld.addTri([rt[0][0], yInCeil,  rt[0][1]], [rt[2][0], yInCeil,  rt[2][1]], [rt[1][0], yInCeil,  rt[1][1]], ceilC);
+            }
+
+            // 2. Внутрішня поверхня зовнішніх стін (зміщена на 18 см всередину, щоб не просвічували фасадні вікна)
+            const inPoly = si.inPoly;
+            const pLen = inPoly.length;
+            const baseColWall = [226, 222, 210];
+            const plinthInCol = [128, 120, 110];
+            const jambCol     = c01(mulCol([82, 58, 42], 0.92, inTint));
+            const sillCol     = c01(mulCol([158, 160, 164], 0.96, inTint));
+
+            for (let pi = 0; pi < pLen; pi++) {
+              const a = inPoly[pi], c = inPoly[(pi + 1) % pLen];
+              const ex = c[0] - a[0], ez = c[1] - a[1];
+              const el = Math.hypot(ex, ez);
+              if (el < 0.05) continue;
+              const inNx = -ez / el, inNz = ex / el;
+              const wShade = 0.84 + 0.14 * (inNx * 0.62 + inNz * 0.54);
+              const wc = c01(mulCol(baseColWall, wShade, inTint));
+              const wcBot = sc01(wc, 0.90);
+              const wcTop = sc01(wc, 0.95);
+              const pcIn  = c01(mulCol(plinthInCol, wShade, inTint));
+
+              if (pi === si.mainPolyIdx) {
+                const o0 = b.poly[pi], o1 = b.poly[(pi + 1) % pLen];
+                const dLOutX = o0[0] + (o1[0] - o0[0]) * si.openT0, dLOutZ = o0[1] + (o1[1] - o0[1]) * si.openT0;
+                const dROutX = o0[0] + (o1[0] - o0[0]) * si.openT1, dROutZ = o0[1] + (o1[1] - o0[1]) * si.openT1;
+                const dLInX = dLOutX - si.nx * si.wallThick, dLInZ = dLOutZ - si.nz * si.wallThick;
+                const dRInX = dROutX - si.nx * si.wallThick, dRInZ = dROutZ - si.nz * si.wallThick;
+
+                // Ліва, права та верхня внутрішні частини стіни навколо входу
+                mWorld.addQuadGrad([a[0], yInFloor, a[1]], [dLInX, yInFloor, dLInZ], [dLInX, yInCeil, dLInZ], [a[0], yInCeil, a[1]], wcBot, wcTop);
+                mWorld.addQuadGrad([dRInX, yInFloor, dRInZ], [c[0], yInFloor, c[1]], [c[0], yInCeil, c[1]], [dRInX, yInCeil, dRInZ], wcBot, wcTop);
+                mWorld.addQuadGrad([dLInX, yDoor1, dLInZ], [dRInX, yDoor1, dRInZ], [dRInX, yInCeil, dRInZ], [dLInX, yInCeil, dLInZ], wc, wcTop);
+
+                // Акуратний плінтус ліворуч і праворуч від дверей
+                mWorld.addQuad([a[0], yInFloor, a[1]], [dLInX, yInFloor, dLInZ], [dLInX, yInFloor + 0.11, dLInZ], [a[0], yInFloor + 0.11, a[1]], pcIn);
+                mWorld.addQuad([dRInX, yInFloor, dRInZ], [c[0], yInFloor, c[1]], [c[0], yInFloor + 0.11, c[1]], [dRInX, yInFloor + 0.11, dRInZ], pcIn);
+
+                // Укоси, верхня перемичка та поріг дверного прорізу (товщина стіни)
+                mWorld.addQuad([dLOutX, yInFloor, dLOutZ], [dLInX, yInFloor, dLInZ], [dLInX, yDoor1, dLInZ], [dLOutX, yDoor1, dLOutZ], jambCol);
+                mWorld.addQuad([dRInX, yInFloor, dRInZ], [dROutX, yInFloor, dROutZ], [dROutX, yDoor1, dROutZ], [dRInX, yDoor1, dRInZ], jambCol);
+                mWorld.addQuad([dLOutX, yDoor1, dLOutZ], [dROutX, yDoor1, dROutZ], [dRInX, yDoor1, dRInZ], [dLInX, yDoor1, dLInZ], jambCol);
+                mWorld.addQuad([dLOutX, yInFloor + 0.008, dLOutZ], [dROutX, yInFloor + 0.008, dROutZ], [dRInX, yInFloor + 0.008, dRInZ], [dLInX, yInFloor + 0.008, dLInZ], sillCol);
+              } else {
+                mWorld.addQuadGrad([a[0], yInFloor, a[1]], [c[0], yInFloor, c[1]], [c[0], yInCeil, c[1]], [a[0], yInCeil, a[1]], wcBot, wcTop);
+                mWorld.addQuad([a[0], yInFloor, a[1]], [c[0], yInFloor, c[1]], [c[0], yInFloor + 0.11, c[1]], [a[0], yInFloor + 0.11, a[1]], pcIn);
               }
             }
           }
@@ -17052,8 +17383,13 @@
         sfx.playUiClick("toggle");
         droneMode = !droneMode;
         const gy = terrain ? terrain.getY(camX, camZ) : 0.0;
-        if (!droneMode) { camY = gy + 1.58; pitch = Math.max(-0.45, Math.min(0.85, pitch)); }
-        else { camY = Math.max(camY, gy + 18.0); }
+        if (!droneMode) {
+          const walkY = getPlayerWalkFloorY(camX, camZ, camY - hop.eyeY);
+          camY = walkY + hop.eyeY;
+          pitch = Math.max(-0.45, Math.min(0.85, pitch));
+        } else {
+          camY = Math.max(camY, gy + 18.0);
+        }
         return true;
       }
       if (uiVis.isOn("time") && rectHit(ui.btnTime, px, py)) { sfx.playUiClick("tap"); weather.onManualOverride(true); timeIdx = (timeIdx + 1) % TIME_THEMES.length; return true; }
@@ -17225,7 +17561,7 @@
       else if (k === "KeyM" && !zaz.inCar && !metrotram.ridingTram) {
         droneMode = !droneMode;
         const gy = terrain ? terrain.getY(camX, camZ) : 0.0;
-        camY = droneMode ? Math.max(camY, gy + 18.0) : (gy + 1.58);
+        camY = droneMode ? Math.max(camY, gy + 18.0) : (getPlayerWalkFloorY(camX, camZ, camY - hop.eyeY) + hop.eyeY);
       } else if (k === "KeyT") {
         weather.onManualOverride(true);
         timeIdx = (timeIdx + 1) % TIME_THEMES.length;
@@ -17273,12 +17609,17 @@
       nx = Math.max(minX + 4, Math.min(maxX - 4, nx));
       nz = Math.max(minZ + 4, Math.min(maxZ - 4, nz));
       if (droneMode) return [nx, nz];
+      const footY = camY - hop.eyeY;
       for (const b of aw.buildings) {
+        if (b.enterableSchool && currentEra === 2026) continue;
         if (Math.abs(nx - b.cx) < b.rad + 1.5 && Math.abs(nz - b.cz) < b.rad + 1.5) {
           if (pointInPoly(nx, nz, b.poly)) return [camX, camZ];
         }
       }
-      if (currentEra === 2026 && metrotram.isBlocked(nx, nz, camY - hop.eyeY, camX, camZ, 0.54)) {
+      if (currentEra === 2026 && isSchool130Blocked(camX, camZ, nx, nz, footY)) {
+        return [camX, camZ];
+      }
+      if (currentEra === 2026 && metrotram.isBlocked(nx, nz, footY, camX, camZ, 0.54)) {
         return [camX, camZ];
       }
       return [nx, nz];
@@ -17347,8 +17688,8 @@
           [camX] = tryMove(camX + dxM, camZ);
           [, camZ] = tryMove(camX, camZ + dzM);
         }
-        const gyNow = (currentEra === 2026 && metrotram.ready && !droneMode)
-          ? metrotram.getWalkFloorY(camX, camZ, camY - hop.eyeY)
+        const gyNow = (!droneMode)
+          ? getPlayerWalkFloorY(camX, camZ, camY - hop.eyeY)
           : (terrain ? terrain.getY(camX, camZ) : 0.0);
         const targetEye = gyNow + hop.eyeY;
         if (droneMode) {
@@ -17365,6 +17706,11 @@
           } else {
             camY = targetEye;
             hop.vy = 0;
+          }
+          // Не дозволяємо голові пройти крізь стелю 1-го поверху школи №130 при стрибку
+          if (isInsideSchool130(camX, camZ)) {
+            const ceilMaxY = (school130Building.yFloor || 0.0) + school130Building.schoolInterior.ceilRelY - 0.28;
+            if (camY > ceilMaxY) { camY = ceilMaxY; if (hop.vy > 0) hop.vy = 0; }
           }
         }
       }
@@ -17505,8 +17851,11 @@
       }
 
       zaz.drawExteriorGlows2D(g, camX, camY, camZ, cosY, sinY, cosP, sinP, now * 0.001, timeIdx);
-      weather.updateAndDraw(g, W, H, dt, timeIdx, yaw, effPitch, zaz.inCar);
-      seasons.updateAndDrawWeather(g, W, H, dt, timeIdx, weather.idx <= 1);
+      const indoorsNow = (!droneMode && !zaz.inCar && isInsideSchool130(camX, camZ));
+      if (!indoorsNow) {
+        weather.updateAndDraw(g, W, H, dt, timeIdx, yaw, effPitch, zaz.inCar);
+        seasons.updateAndDrawWeather(g, W, H, dt, timeIdx, weather.idx <= 1);
+      }
       zaz.drawCockpitAndEffects(g, W, H, currentEra, now * 0.001);
       if (currentEra === 2026 && metrotram.ready) metrotram.drawRideHUD(g, W, H);
       chrono.updateTelemetry(camX, camY, camZ, yaw, sinY, cosY, sinP, cosP, dt, isMoving, now);
@@ -17882,7 +18231,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v28 | Реалістичний 3D ЗАЗ-968 «Вухастий» (кузов, хром, колеса)`;
+        zaz.bannerText = `WebGL v29 | Відкритий вхід і порожній 1-й поверх школи №130`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
