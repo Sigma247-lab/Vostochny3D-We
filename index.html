@@ -1031,6 +1031,15 @@
           <span id="lblSoundVol" style="min-width:36px;text-align:right;font-weight:700;color:#8cf2ce">78%</span>
         </div>
       </div>
+      <div class="sound-box" style="border-color:rgba(128,194,255,0.32)">
+        <div class="climate-head">
+          <span>Графіка та Бордюри</span>
+        </div>
+        <div class="sound-row" style="margin-bottom:4px">
+          <button class="btn-sound-toggle on" id="btnGfxToggleModal" type="button">✨ Графіка: РЕАЛІСТИЧНА</button>
+        </div>
+        <div class="climate-live-info" id="gfxModeInfo" style="margin-bottom:0">Тіні будівель і дерев, 3D-бордюри, текстури асфальту, мокрі калюжі в дощ та об’ємне небо.</div>
+      </div>
       <div class="modal-btns">
         <button class="btn-save" id="btnSaveSettings" type="button">Зберегти</button>
         <button class="btn-connect" id="btnToggleNetModal" type="button">Увімкнути Інтернет</button>
@@ -6195,6 +6204,39 @@
       });
     }
 
+    const GFX_PREFS_KEY = "vostochny_3d_gfx_v1";
+    let realisticGfx = true;
+    try {
+      const savedGfx = localStorage.getItem(GFX_PREFS_KEY);
+      if (savedGfx === "0") realisticGfx = false;
+    } catch (_) {}
+
+    const btnGfxToggleModal = document.getElementById("btnGfxToggleModal");
+    const gfxModeInfo = document.getElementById("gfxModeInfo");
+    function renderGfxModal() {
+      if (!btnGfxToggleModal) return;
+      btnGfxToggleModal.textContent = realisticGfx ? "✨ Графіка: РЕАЛІСТИЧНА" : "✨ Графіка: СТАНДАРТ";
+      btnGfxToggleModal.classList.toggle("on", realisticGfx);
+      if (gfxModeInfo) {
+        gfxModeInfo.textContent = realisticGfx
+          ? "Тіні будівель і дерев, 3D-бордюри, текстури асфальту, мокрі калюжі в дощ та об’ємне небо."
+          : "Полегшений режим для слабких пристроїв (без мікротекстур і тіней).";
+      }
+    }
+    if (btnGfxToggleModal) {
+      btnGfxToggleModal.addEventListener("click", () => {
+        realisticGfx = !realisticGfx;
+        try { localStorage.setItem(GFX_PREFS_KEY, realisticGfx ? "1" : "0"); } catch (_) {}
+        if (typeof glRenderer !== "undefined" && glRenderer) glRenderer.bakedKey = "";
+        renderGfxModal();
+        sfx.playUiClick("toggle");
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = realisticGfx ? "✨ РЕАЛІСТИЧНА ГРАФІКА УВІМКНЕНА" : "⚡ СТАНДАРТНА ГРАФІКА";
+          zaz.bannerTimer = 2.0;
+        }
+      });
+    }
+
     function openSettingsModal() {
       inpNick.value = net.name;
       inpFbUrl.value = net.firebaseUrl;
@@ -6204,6 +6246,7 @@
       btnToggleNetModal.textContent = net.mode === "inet" ? "Вимкнути Інтернет" : "Увімкнути Інтернет";
       renderClimateModal();
       renderSoundModal();
+      renderGfxModal();
       settingsModal.classList.add("open");
       sfx.playUiClick("open");
     }
@@ -8448,6 +8491,19 @@
         this.addTri(p0, p1, p2, c);
         this.addTri(p0, p2, p3, c);
       }
+      addTriGrad(p0, c0, p1, c1, p2, c2) {
+        this._ensure(18);
+        const b = this.buf;
+        let o = this.len;
+        b[o] = p0[0]; b[o + 1] = p0[1]; b[o + 2] = p0[2]; b[o + 3] = c0[0]; b[o + 4] = c0[1]; b[o + 5] = c0[2];
+        b[o + 6] = p1[0]; b[o + 7] = p1[1]; b[o + 8] = p1[2]; b[o + 9] = c1[0]; b[o + 10] = c1[1]; b[o + 11] = c1[2];
+        b[o + 12] = p2[0]; b[o + 13] = p2[1]; b[o + 14] = p2[2]; b[o + 15] = c2[0]; b[o + 16] = c2[1]; b[o + 17] = c2[2];
+        this.len = o + 18;
+      }
+      addQuadGrad(p0, p1, p2, p3, cBot, cTop) {
+        this.addTriGrad(p0, cBot, p1, cBot, p2, cTop);
+        this.addTriGrad(p0, cBot, p2, cTop, p3, cTop);
+      }
       addPolyFan(pts, c) {
         for (let i = 1; i < pts.length - 1; i++) {
           this.addTri(pts[0], pts[i], pts[i + 1], c);
@@ -8513,7 +8569,7 @@
 
       _initShaders() {
         const gl = this.gl;
-        // 1. Шейдер 3D-мира с точным аппаратным Z-буфером и атмосферным туманом
+        // 1. Шейдер 3D-мира с процедурными PBR-текстурами, мокрыми отражениями, туманом и светом фар
         const vsWorld = `
           attribute vec3 aPos;
           attribute vec3 aCol;
@@ -8523,6 +8579,7 @@
           varying vec3 vCol;
           varying float vDist;
           varying vec3 vWorldPos;
+          varying vec3 vToCam;
           void main() {
             vec3 d = aPos - uCam;
             float rx  = d.x * uTrig.x - d.z * uTrig.y;
@@ -8533,6 +8590,7 @@
             vCol = aCol;
             vDist = length(d);
             vWorldPos = aPos;
+            vToCam = d;
           }
         `;
         const fsWorld = `
@@ -8548,11 +8606,122 @@
           uniform vec3 uScanDir;
           uniform vec3 uScanCol;
           uniform float uWorldTime;
+          uniform float uLayerId;
+          uniform float uRealism;
+          uniform float uWetness;
+          uniform float uSeasonIdx;
+          uniform float uTimeIdx;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunGlowCol;
+          uniform vec3 uSkyTop;
           varying vec3 vCol;
           varying float vDist;
           varying vec3 vWorldPos;
+          varying vec3 vToCam;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+          }
+
+          float vnoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            float a = hash21(i);
+            float b = hash21(i + vec2(1.0, 0.0));
+            float c = hash21(i + vec2(0.0, 1.0));
+            float d = hash21(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+          }
+
           void main() {
             vec3 baseCol = vCol;
+            vec3 viewDir = normalize(vToCam);
+            float wetSpotBoost = 0.0;
+
+            if (uRealism > 0.5) {
+              float nearFade = 1.0 - smoothstep(22.0, 145.0, vDist);
+              float midFade  = 1.0 - smoothstep(55.0, 260.0, vDist);
+
+              // 0 = рельєф (трава / ґрунт / сніг), 1 = зони/парки
+              if (uLayerId < 1.5) {
+                float macro = vnoise(vWorldPos.xz * 0.14);
+                float med   = vnoise(vWorldPos.xz * 0.85);
+                float fine  = hash21(floor(vWorldPos.xz * 5.2));
+                float varM  = (macro - 0.5) * 0.14 * midFade + (med - 0.5) * 0.11 * nearFade + (fine - 0.5) * 0.065 * nearFade;
+                baseCol *= (1.0 + varM);
+                if (uSeasonIdx > 1.5 && uSeasonIdx < 2.5) {
+                  float sp = smoothstep(0.955, 0.998, hash21(floor(vWorldPos.xz * 7.5 + viewDir.xz * 1.4)));
+                  baseCol += vec3(0.24, 0.28, 0.34) * sp * nearFade * (1.0 - step(1.5, uTimeIdx));
+                } else {
+                  baseCol += vec3(0.018, 0.026, -0.010) * (macro - 0.5) * midFade;
+                }
+                if (uWetness > 0.05) {
+                  baseCol *= (1.0 - 0.14 * uWetness);
+                }
+              }
+              // 2 = асфальт доріг і тротуарів (зерно, латки, мокрі калюжі та відблиски)
+              else if (uLayerId > 1.5 && uLayerId < 2.5) {
+                float patchN = vnoise(vWorldPos.xz * 0.18);
+                float wearN  = vnoise(vWorldPos.xz * 0.95);
+                float grain  = hash21(floor(vWorldPos.xz * 7.5));
+                float aVar   = (patchN - 0.5) * 0.15 * midFade + (wearN - 0.5) * 0.09 * nearFade + (grain - 0.5) * 0.085 * nearFade;
+                baseCol *= (1.0 + aVar);
+                if (uWetness > 0.05) {
+                  float puddle = smoothstep(0.45, 0.72, vnoise(vWorldPos.xz * 0.11 + vec2(3.1, 7.4)));
+                  float fres = pow(1.0 - clamp(-viewDir.y, 0.0, 1.0), 3.0);
+                  float ripple = 0.015 * sin(vWorldPos.x * 18.0 + uWorldTime * 9.0) * sin(vWorldPos.z * 18.0 - uWorldTime * 8.0);
+                  vec3 skyRefl = mix(uFogCol, uSkyTop, clamp(-viewDir.y * 1.4, 0.0, 1.0));
+                  baseCol *= (1.0 - 0.24 * uWetness * (0.45 + 0.55 * puddle));
+                  float reflAmt = uWetness * (0.10 + 0.46 * puddle) * (0.28 + 0.72 * fres) * midFade;
+                  baseCol = mix(baseCol, skyRefl + vec3(ripple), clamp(reflAmt, 0.0, 0.62));
+                  if (uTimeIdx < 1.5) {
+                    vec3 reflDir = vec3(viewDir.x, -viewDir.y, viewDir.z);
+                    float sunSpec = pow(max(0.0, dot(normalize(reflDir), uSunDir)), 28.0);
+                    baseCol += uSunGlowCol * sunSpec * uWetness * (0.25 + 0.75 * puddle) * 0.55;
+                  }
+                  wetSpotBoost = uWetness * (0.35 + 0.65 * puddle);
+                }
+              }
+              // 7 = бетонні 3D-бордюри (фактура бетону + стики бордюрних каменів)
+              else if (uLayerId > 6.5) {
+                float cGrain = hash21(floor(vWorldPos.xz * 9.0 + vWorldPos.y * 6.0));
+                float cPatch = vnoise(vWorldPos.xz * 0.75);
+                float jointA = abs(fract((vWorldPos.x + vWorldPos.z) * 0.78) - 0.5);
+                float jointB = abs(fract((vWorldPos.x - vWorldPos.z) * 0.78) - 0.5);
+                float seam   = 1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.045, min(jointA, jointB))) * nearFade;
+                baseCol *= (1.0 + (cGrain - 0.5) * 0.11 * nearFade + (cPatch - 0.5) * 0.10 * nearFade) * seam;
+                if (uWetness > 0.05) {
+                  baseCol *= (1.0 - 0.16 * uWetness);
+                }
+              }
+              // 3 = будівлі / стіни / дахи / дерева, 4 = метротрам
+              else if (uLayerId > 2.5 && uLayerId < 4.5) {
+                vec2 wUV = vec2(vWorldPos.x + vWorldPos.z, vWorldPos.y);
+                float stucco = vnoise(wUV * 1.45);
+                float micro  = hash21(floor(wUV * 6.0));
+                float grime  = vnoise(vWorldPos.xz * 0.22 + vec2(0.0, vWorldPos.y * 0.15));
+                baseCol *= (1.0 + (stucco - 0.5) * 0.075 * nearFade + (micro - 0.5) * 0.045 * nearFade + (grime - 0.5) * 0.07 * midFade);
+              }
+              // 5 = деталі фасадів, вікна, вивіски (скляний відблиск неба на темних вікнах)
+              else if (uLayerId > 4.5 && uLayerId < 5.5) {
+                float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
+                float isBlueGlass = step(baseCol.r + 0.04, baseCol.b) * step(lum, 0.52);
+                if (isBlueGlass > 0.5 && uTimeIdx < 1.5) {
+                  float glassWave = 0.5 + 0.5 * sin((vWorldPos.x - vWorldPos.z) * 0.7 + vWorldPos.y * 0.4);
+                  vec3 skyTint = mix(uFogCol, uSkyTop, 0.45 + 0.35 * glassWave);
+                  baseCol = mix(baseCol, skyTint, 0.26 * midFade);
+                }
+              }
+              // 6 = динамічні об'єкти (ЗАЗ-968, трамваї 2М, гравці — легкий глянець фарби)
+              else if (uLayerId > 5.5 && uLayerId < 6.5) {
+                float sheen = 0.04 * (0.5 + 0.5 * sin(vWorldPos.y * 4.5 + (vWorldPos.x + vWorldPos.z) * 0.8));
+                baseCol += uSkyTop * sheen * nearFade;
+              }
+            }
+
             float beamFogCut = 0.0;
             if (uHlStrength > 0.001) {
               vec3 pL = uHlPos - uHlRight * 0.54;
@@ -8583,9 +8752,9 @@
                 float nearG = clamp(1.0 - distC / 18.0, 0.0, 1.0);
                 spot += nearG * nearG * 0.42 * smoothstep(-0.2, 0.4, alongC / max(distC, 0.001));
               }
-              float light = min(1.85, spot * 0.68) * uHlStrength;
+              float light = min(1.95, spot * (0.68 + wetSpotBoost * 0.36)) * uHlStrength;
               vec3 hlTint = vec3(1.0, 0.94, 0.78);
-              baseCol = min(vec3(1.0), baseCol * (1.0 + light * 2.15) + hlTint * light * 0.24);
+              baseCol = min(vec3(1.0), baseCol * (1.0 + light * 2.15) + hlTint * light * (0.24 + wetSpotBoost * 0.18));
               beamFogCut = clamp(light * 0.55, 0.0, 0.65);
             }
             if (uScanStrength > 0.001) {
@@ -8603,8 +8772,24 @@
                 beamFogCut = max(beamFogCut, clamp(scanL * 0.6, 0.0, 0.45));
               }
             }
+
+            // Атмосферна повітряна перспектива з теплим розсіюванням у бік сонця
             float f = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
-            vec3 col = mix(baseCol, uFogCol, f * f * (1.0 - beamFogCut));
+            vec3 effFogCol = uFogCol;
+            if (uRealism > 0.5 && uTimeIdx < 1.5) {
+              float sunAlign = max(0.0, dot(viewDir, uSunDir));
+              float mie = pow(sunAlign, 5.0) * (uTimeIdx < 0.5 ? 0.42 : 0.22);
+              effFogCol = mix(uFogCol, uSunGlowCol, mie);
+            }
+            vec3 col = mix(baseCol, effFogCol, f * f * (1.0 - beamFogCut));
+
+            // М’який кінематографічний тон-мапінг і природний контраст
+            if (uRealism > 0.5) {
+              col = clamp(col, 0.0, 1.0);
+              col = mix(col, col * col * (3.0 - 2.0 * col), 0.16);
+              float luma = dot(col, vec3(0.299, 0.587, 0.114));
+              col = clamp(mix(vec3(luma), col, 1.08), 0.0, 1.0);
+            }
             gl_FragColor = vec4(col, 1.0);
           }
         `;
@@ -8629,14 +8814,68 @@
         this.uScanDir = gl.getUniformLocation(pW, "uScanDir");
         this.uScanCol = gl.getUniformLocation(pW, "uScanCol");
         this.uWorldTime = gl.getUniformLocation(pW, "uWorldTime");
+        this.uLayerId = gl.getUniformLocation(pW, "uLayerId");
+        this.uRealism = gl.getUniformLocation(pW, "uRealism");
+        this.uWetness = gl.getUniformLocation(pW, "uWetness");
+        this.uSeasonIdx = gl.getUniformLocation(pW, "uSeasonIdx");
+        this.uTimeIdx = gl.getUniformLocation(pW, "uTimeIdx");
+        this.uSunDir = gl.getUniformLocation(pW, "uSunDir");
+        this.uSunGlowCol = gl.getUniformLocation(pW, "uSunGlowCol");
+        this.uSkyTopWorld = gl.getUniformLocation(pW, "uSkyTop");
 
-        // 2. Шейдер неба (плавный градиент от зенита к горизонту)
+        // 1.5. Шейдер напівпрозорих тіней будівель, дерев, авто та контактного AO на землі
+        const vsSh = `
+          attribute vec3 aPos;
+          attribute vec3 aCol;
+          uniform vec3 uCam;
+          uniform vec4 uTrig;
+          uniform vec4 uProj;
+          varying float vAlpha;
+          varying float vDist;
+          void main() {
+            vec3 d = aPos - uCam;
+            float rx  = d.x * uTrig.x - d.z * uTrig.y;
+            float rz0 = d.x * uTrig.y + d.z * uTrig.x;
+            float ry  = d.y * uTrig.z - rz0 * uTrig.w;
+            float rz  = d.y * uTrig.w + rz0 * uTrig.z;
+            gl_Position = vec4(rx * uProj.x, ry * uProj.y, rz * uProj.z + uProj.w, rz);
+            vAlpha = aCol.r;
+            vDist = length(d);
+          }
+        `;
+        const fsSh = `
+          precision mediump float;
+          uniform vec3 uShCol;
+          uniform vec2 uFogRange;
+          varying float vAlpha;
+          varying float vDist;
+          void main() {
+            float f = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
+            float a = vAlpha * (1.0 - f * f);
+            if (a < 0.008) discard;
+            gl_FragColor = vec4(uShCol, clamp(a, 0.0, 0.58));
+          }
+        `;
+        const pSh = gl.createProgram();
+        gl.attachShader(pSh, this._compile(gl.VERTEX_SHADER, vsSh));
+        gl.attachShader(pSh, this._compile(gl.FRAGMENT_SHADER, fsSh));
+        gl.linkProgram(pSh);
+        this.progShadow = pSh;
+        this.aShPos = gl.getAttribLocation(pSh, "aPos");
+        this.aShCol = gl.getAttribLocation(pSh, "aCol");
+        this.uShCam = gl.getUniformLocation(pSh, "uCam");
+        this.uShTrig = gl.getUniformLocation(pSh, "uTrig");
+        this.uShProj = gl.getUniformLocation(pSh, "uProj");
+        this.uShCol = gl.getUniformLocation(pSh, "uShCol");
+        this.uShFogRange = gl.getUniformLocation(pSh, "uFogRange");
+
+        // 2. Шейдер реалістичного неба (Релєївський градієнт + сонячне гало + легкі перисті хмари)
         const vsSky = `
           attribute vec2 aXY;
-          varying float vY;
+          varying vec2 vXY;
           void main() {
             gl_Position = vec4(aXY, 0.9999, 1.0);
-            vY = aXY.y * 0.5 + 0.5;
+            vXY = aXY;
           }
         `;
         const fsSky = `
@@ -8644,11 +8883,64 @@
           uniform vec3 uSkyTop;
           uniform vec3 uSkyHor;
           uniform float uHorFrac;
-          varying float vY;
+          uniform vec4 uTrig;
+          uniform vec2 uInvProj;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunGlowCol;
+          uniform float uSkyTime;
+          uniform float uRealism;
+          uniform float uTimeIdx;
+          uniform float uWeatherIdx;
+          varying vec2 vXY;
+
+          float sHash(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.2);
+            return fract(p.x * p.y);
+          }
+          float sNoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(sHash(i), sHash(i + vec2(1.0, 0.0)), u.x),
+                       mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), u.x), u.y);
+          }
+
           void main() {
+            float vY = vXY.y * 0.5 + 0.5;
             float t = clamp((vY - uHorFrac) / max(0.08, 0.52), 0.0, 1.0);
-            vec3 c = mix(uSkyHor, uSkyTop, pow(t, 0.72));
-            gl_FragColor = vec4(c, 1.0);
+            vec3 c = mix(uSkyHor, uSkyTop, pow(t, 0.70));
+
+            if (uRealism > 0.5) {
+              vec3 vCam = normalize(vec3(vXY.x * uInvProj.x, vXY.y * uInvProj.y, 1.0));
+              float ry0 = vCam.y * uTrig.z + vCam.z * uTrig.w;
+              float rz0 = -vCam.y * uTrig.w + vCam.z * uTrig.z;
+              vec3 rd = normalize(vec3(vCam.x * uTrig.x + rz0 * uTrig.y, ry0, -vCam.x * uTrig.y + rz0 * uTrig.x));
+
+              float sunDot = max(0.0, dot(rd, uSunDir));
+              float clearFactor = (uWeatherIdx < 1.5) ? (1.0 - uWeatherIdx * 0.45) : 0.14;
+              if (uTimeIdx < 1.5) {
+                float halo = pow(sunDot, 5.0) * (uTimeIdx < 0.5 ? 0.45 : 0.24) * clearFactor;
+                float core = pow(sunDot, 64.0) * 0.55 * clearFactor;
+                float horGlow = exp(-abs(rd.y) * 9.0) * (0.14 + 0.22 * pow(sunDot, 2.0)) * clearFactor;
+                c += uSunGlowCol * (halo + core + horGlow);
+              } else {
+                float moonH = pow(sunDot, 24.0) * 0.16 * clearFactor;
+                c += vec3(0.55, 0.68, 0.92) * moonH;
+              }
+
+              if (rd.y > 0.035 && uWeatherIdx < 2.5) {
+                vec2 uv = (rd.xz / (rd.y + 0.14)) * 1.15 + vec2(uSkyTime * 0.008, uSkyTime * 0.003);
+                float n1 = sNoise(uv);
+                float n2 = sNoise(uv * 2.3 + vec2(4.1, 1.7));
+                float wisp = smoothstep(0.52, 0.84, n1 * 0.68 + n2 * 0.32);
+                float elevFade = smoothstep(0.035, 0.22, rd.y) * (1.0 - smoothstep(0.65, 0.96, rd.y));
+                vec3 cloudCol = (uTimeIdx > 1.5) ? vec3(0.18, 0.23, 0.34) : ((uTimeIdx < 0.5) ? vec3(1.0, 0.80, 0.64) : vec3(0.96, 0.98, 1.0));
+                float cAmt = (uWeatherIdx > 0.5 ? 0.34 : 0.20) * wisp * elevFade;
+                c = mix(c, cloudCol, cAmt);
+              }
+            }
+            gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
           }
         `;
         const pS = gl.createProgram();
@@ -8660,6 +8952,14 @@
         this.uSkyTop = gl.getUniformLocation(pS, "uSkyTop");
         this.uSkyHor = gl.getUniformLocation(pS, "uSkyHor");
         this.uHorFrac = gl.getUniformLocation(pS, "uHorFrac");
+        this.uSkyTrig = gl.getUniformLocation(pS, "uTrig");
+        this.uSkyInvProj = gl.getUniformLocation(pS, "uInvProj");
+        this.uSkySunDir = gl.getUniformLocation(pS, "uSunDir");
+        this.uSkySunGlow = gl.getUniformLocation(pS, "uSunGlowCol");
+        this.uSkyTime = gl.getUniformLocation(pS, "uSkyTime");
+        this.uSkyRealism = gl.getUniformLocation(pS, "uRealism");
+        this.uSkyTimeIdx = gl.getUniformLocation(pS, "uTimeIdx");
+        this.uSkyWeatherIdx = gl.getUniformLocation(pS, "uWeatherIdx");
 
         this.vboSky = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSky);
@@ -8744,7 +9044,8 @@
         this.holoDynFillMesh = new MeshBuilder(16384);
         this.holoDynWireMesh = new MeshBuilder(16384);
 
-        for (const k of ["terrain", "zones", "roads", "world", "details", "metro", "dynamic",
+        this.dynShadowMesh = new MeshBuilder(2048);
+        for (const k of ["terrain", "zones", "roads", "curbs", "shadows", "dynShadows", "world", "details", "metro", "dynamic",
                          "holoFill1972", "holoWire1972", "holoFill2026", "holoWire2026",
                          "holoDynFill", "holoDynWire", "holoBeam"]) {
           this.layers[k] = { buf: gl.createBuffer(), count: 0 };
@@ -8770,7 +9071,8 @@
 
       bakeStatic(aw, propList, terr, era, timeIdx, seasonIdx, theme, seasonTheme, weatherIdx = 0) {
         if (!this.ready || !aw || !terr) return;
-        const key = `${era}_${timeIdx}_${seasonIdx}_${weatherIdx}`;
+        const hiGfx = (typeof realisticGfx === "undefined" || realisticGfx) ? 1 : 0;
+        const key = `${era}_${timeIdx}_${seasonIdx}_${weatherIdx}_${hiGfx}`;
         if (this.bakedKey === key) return;
         this.bakedKey = key;
 
@@ -8779,6 +9081,7 @@
           : seasonTheme.tint;
         const isEvening = (timeIdx === 0 || timeIdx === 2);
         const c01 = (rgbArr) => [rgbArr[0] / 255, rgbArr[1] / 255, rgbArr[2] / 255];
+        const sc01 = (c, f) => [Math.min(1, c[0] * f), Math.min(1, c[1] * f), Math.min(1, c[2] * f)];
 
         // 1. Рельеф (3D-треугольники с точным освещением склонов)
         const mTerr = new MeshBuilder(terr.tris.length * 18);
@@ -8801,7 +9104,7 @@
         }
         this._upload("zones", mZones.view(), this.gl.STATIC_DRAW);
 
-        // 3. Дороги (нарезаны по треугольникам рельефа -> 0 мм зазора!)
+        // 3. Дороги + 3D-бордюри (БР-100.30.15) + дорожня розмітка (2026)
         const mRoads = new MeshBuilder(65536);
         for (const [, , rquad, rcol] of aw.roadQuads) {
           const p2 = rquad.map(p => [p[0], p[2]]);
@@ -8814,9 +9117,280 @@
             terr.drapePoly2DToMesh(mPoly, 0.044, mc, mRoads);
           }
         }
-        this._upload("roads", mRoads.view(), this.gl.STATIC_DRAW);
 
-        // 4. Основной 3D-мир: дома с глубоким цоколем, крыши, купола, надстройки, пропы, 3D-деревья
+        // 3.5. Реальні бетонні 3D-бордюри вздовж доріг і дворів (з чистими розривами на перехрестях!)
+        const mCurbs = new MeshBuilder(65536);
+        if (era === 2026 && aw.rawRoads && aw.rawRoads.length) {
+          const CELL = 26.0;
+          const roadGrid = new Map();
+          const allPavedSegs = [];
+          for (let ri = 0; ri < aw.rawRoads.length; ri++) {
+            const r = aw.rawRoads[ri];
+            if (!r.pts || r.pts.length < 2 || r.w < 3.5) continue;
+            const hw = r.w * 0.5;
+            for (let j = 0; j < r.pts.length - 1; j++) {
+              const a = r.pts[j], bPt = r.pts[j + 1];
+              const dx = bPt[0] - a[0], dz = bPt[1] - a[1];
+              const l2 = dx * dx + dz * dz;
+              if (l2 < 0.25) continue;
+              const seg = { ax: a[0], az: a[1], bx: bPt[0], bz: bPt[1], dx, dz, l2, hw, ri };
+              const idx = allPavedSegs.length;
+              allPavedSegs.push(seg);
+              const x0 = Math.floor((Math.min(a[0], bPt[0]) - hw - 1.5) / CELL);
+              const x1 = Math.floor((Math.max(a[0], bPt[0]) + hw + 1.5) / CELL);
+              const z0 = Math.floor((Math.min(a[1], bPt[1]) - hw - 1.5) / CELL);
+              const z1 = Math.floor((Math.max(a[1], bPt[1]) + hw + 1.5) / CELL);
+              for (let cx = x0; cx <= x1; cx++) {
+                for (let cz = z0; cz <= z1; cz++) {
+                  const gk = `${cx}_${cz}`;
+                  let arr = roadGrid.get(gk);
+                  if (!arr) { arr = []; roadGrid.set(gk, arr); }
+                  arr.push(idx);
+                }
+              }
+            }
+          }
+
+          const inOtherPavedRoad = (px, pz, myRi, extraPad = 0.24) => {
+            const gk = `${Math.floor(px / CELL)}_${Math.floor(pz / CELL)}`;
+            const arr = roadGrid.get(gk);
+            if (!arr) return false;
+            for (let i = 0; i < arr.length; i++) {
+              const s = allPavedSegs[arr[i]];
+              if (s.ri === myRi) continue;
+              const t = Math.max(0, Math.min(1, ((px - s.ax) * s.dx + (pz - s.az) * s.dz) / s.l2));
+              const qx = s.ax + t * s.dx, qz = s.az + t * s.dz;
+              const lim = s.hw + extraPad;
+              if ((px - qx) * (px - qx) + (pz - qz) * (pz - qz) < lim * lim) return true;
+            }
+            return false;
+          };
+
+          const inMetroCorridor = (px, pz) => {
+            if (!metrotram || !metrotram.ready) return false;
+            const [s, v] = metrotram.xzToSV(px, pz);
+            return (s >= metrotram.S_MIN - 14 && s <= metrotram.S_MAX + 14 && Math.abs(v) < 7.6);
+          };
+
+          const sunX = -0.78, sunZ = -0.62;
+          const isWinter = (seasonIdx === 2);
+          const gutterCol = c01(mulCol(isWinter ? [118, 126, 138] : [36, 39, 44], 1.0, tint));
+          const laneCol   = c01(mulCol(isWinter ? [216, 224, 232] : [224, 226, 222], 0.96, tint));
+
+          for (let ri = 0; ri < aw.rawRoads.length; ri++) {
+            const r = aw.rawRoads[ri];
+            if (!r.pts || r.pts.length < 2) continue;
+            const isPaved = (r.w >= 3.5);
+            const isMain  = (r.w >= 6.0);
+            if (!isPaved && !hiGfx) continue;
+
+            const hw    = r.w * 0.5;
+            const curbW = isMain ? 0.24 : (isPaved ? 0.18 : 0.10);
+            const curbH = isMain ? 0.19 : (isPaved ? 0.14 : 0.065);
+            const subY  = -0.22;
+            const stepM = isPaved ? 3.4 : 4.2;
+
+            let dashAcc = 0.0;
+            for (let j = 0; j < r.pts.length - 1; j++) {
+              const p0 = r.pts[j], p1 = r.pts[j + 1];
+              const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+              const segLen = Math.hypot(dx, dz);
+              if (segLen < 1.2) continue;
+              const ux = dx / segLen, uz = dz / segLen;
+              const nx = -uz, nz = ux;
+
+              // 1) Пунктирна осьова розмітка на головних дорогах (w >= 6 м)
+              if (isMain) {
+                const dashLen = 3.4, gapLen = 5.6, cycle = dashLen + gapLen;
+                let sPos = 0.0;
+                while (sPos < segLen) {
+                  const ph = (dashAcc + sPos) % cycle;
+                  if (ph < dashLen) {
+                    const take = Math.min(dashLen - ph, segLen - sPos);
+                    if (take >= 1.0) {
+                      const mx = p0[0] + ux * (sPos + take * 0.5);
+                      const mz = p0[1] + uz * (sPos + take * 0.5);
+                      if (!inOtherPavedRoad(mx, mz, ri, 1.5) && !inMetroCorridor(mx, mz)) {
+                        const ax = p0[0] + ux * sPos, az = p0[1] + uz * sPos;
+                        const bx = p0[0] + ux * (sPos + take), bz = p0[1] + uz * (sPos + take);
+                        const lw = 0.075;
+                        const ya = terr.getY(ax, az) + 0.046;
+                        const yb = terr.getY(bx, bz) + 0.046;
+                        mRoads.addQuad(
+                          [ax - nx * lw, ya, az - nz * lw],
+                          [ax + nx * lw, ya, az + nz * lw],
+                          [bx + nx * lw, yb, bz + nz * lw],
+                          [bx - nx * lw, yb, bz - nz * lw],
+                          laneCol
+                        );
+                      }
+                    }
+                    sPos += Math.max(0.2, take);
+                  } else {
+                    sPos += (cycle - ph);
+                  }
+                }
+                dashAcc += segLen;
+              }
+
+              // 2) Об’ємні 3D-бордюри з обох боків дороги (лівий side=-1, правий side=+1)
+              const nSub = Math.max(1, Math.ceil(segLen / stepM));
+              const subLen = segLen / nSub;
+              for (const side of [-1, 1]) {
+                const inOff  = hw - 0.02;
+                const outOff = hw + curbW;
+                const sNx = nx * side, sNz = nz * side;
+                const shadeOut = 0.72 + 0.28 * (sNx * sunX + sNz * sunZ);
+                const shadeIn  = 0.72 + 0.28 * (-sNx * sunX - sNz * sunZ);
+                let prevBuilt = false;
+
+                for (let k = 0; k < nSub; k++) {
+                  const s0 = k * subLen, s1 = (k + 1) * subLen;
+                  const sm = (s0 + s1) * 0.5;
+                  const cMidOff = (inOff + outOff) * 0.5;
+                  const mx = p0[0] + ux * sm + sNx * cMidOff;
+                  const mz = p0[1] + uz * sm + sNz * cMidOff;
+
+                  if (inOtherPavedRoad(mx, mz, ri, isPaved ? 0.32 : 0.65) || inMetroCorridor(mx, mz) || pointHitsAnyBuilding(mx, mz, aw.buildings)) {
+                    prevBuilt = false;
+                    continue;
+                  }
+
+                  const axIn  = p0[0] + ux * s0 + sNx * inOff,  azIn  = p0[1] + uz * s0 + sNz * inOff;
+                  const bxIn  = p0[0] + ux * s1 + sNx * inOff,  bzIn  = p0[1] + uz * s1 + sNz * inOff;
+                  const axOut = p0[0] + ux * s0 + sNx * outOff, azOut = p0[1] + uz * s0 + sNz * outOff;
+                  const bxOut = p0[0] + ux * s1 + sNx * outOff, bzOut = p0[1] + uz * s1 + sNz * outOff;
+
+                  const yA0 = terr.getY(axIn, azIn),   yB0 = terr.getY(bxIn, bzIn);
+                  const yA1 = terr.getY(axOut, azOut), yB1 = terr.getY(bxOut, bzOut);
+                  const yTopA = Math.max(yA0, yA1) + curbH;
+                  const yTopB = Math.max(yB0, yB1) + curbH;
+                  const yBotA = Math.min(yA0, yA1) + subY;
+                  const yBotB = Math.min(yB0, yB1) + subY;
+
+                  const vSeed = ((ri * 17 + j * 11 + k * 7 + (side > 0 ? 3 : 0)) & 7);
+                  const baseTone = (isPaved ? 162 : 146) + (vSeed - 3) * 4;
+                  const concrete = [baseTone + 2, baseTone + 3, baseTone];
+                  const topRgb = isWinter ? blendCol(concrete, [224, 232, 242], 0.62) : [Math.min(255, concrete[0] + 18), Math.min(255, concrete[1] + 18), Math.min(255, concrete[2] + 16)];
+                  const colTop    = c01(mulCol(topRgb, 1.02, tint));
+                  const colInTop  = c01(mulCol(concrete, shadeIn * 0.94, tint));
+                  const colInBot  = c01(mulCol(concrete, shadeIn * 0.66, tint));
+                  const colOutTop = c01(mulCol(concrete, shadeOut * 0.90, tint));
+                  const colOutBot = c01(mulCol(concrete, shadeOut * 0.68, tint));
+
+                  const aInB  = [axIn,  yBotA, azIn],  bInB  = [bxIn,  yBotB, bzIn];
+                  const aInT  = [axIn,  yTopA, azIn],  bInT  = [bxIn,  yTopB, bzIn];
+                  const aOutB = [axOut, yBotA, azOut], bOutB = [bxOut, yBotB, bzOut];
+                  const aOutT = [axOut, yTopA, azOut], bOutT = [bxOut, yTopB, bzOut];
+
+                  mCurbs.addQuad(aInT, bInT, bOutT, aOutT, colTop);
+                  mCurbs.addQuadGrad(aInB, bInB, bInT, aInT, colInBot, colInTop);
+                  mCurbs.addQuadGrad(bOutB, aOutB, aOutT, bOutT, colOutBot, colOutTop);
+
+                  if (!prevBuilt) {
+                    mCurbs.addQuad(aOutB, aInB, aInT, aOutT, colOutTop);
+                  }
+                  if (k === nSub - 1) {
+                    mCurbs.addQuad(bInB, bOutB, bOutT, bInT, colOutTop);
+                  }
+
+                  // Вузька тіньова канавка (водовідвід) вздовж внутрішнього краю бордюру на асфальті
+                  if (isPaved) {
+                    const gOff = Math.max(0.2, hw - 0.22);
+                    const gAx = p0[0] + ux * s0 + sNx * gOff, gAz = p0[1] + uz * s0 + sNz * gOff;
+                    const gBx = p0[0] + ux * s1 + sNx * gOff, gBz = p0[1] + uz * s1 + sNz * gOff;
+                    mRoads.addQuad(
+                      [gAx, terr.getY(gAx, gAz) + 0.038, gAz],
+                      [axIn, yA0 + 0.038, azIn],
+                      [bxIn, yB0 + 0.038, bzIn],
+                      [gBx, terr.getY(gBx, gBz) + 0.038, gBz],
+                      gutterCol
+                    );
+                  }
+                  prevBuilt = true;
+                }
+              }
+            }
+          }
+        }
+        this._upload("roads", mRoads.view(), this.gl.STATIC_DRAW);
+        this._upload("curbs", mCurbs.view(), this.gl.STATIC_DRAW);
+
+        // 3.8. Реалістичні напівпрозорі тіні будівель, контактний AO фундаментів і тіні дерев!
+        const mShadows = new MeshBuilder(65536);
+        if (hiGfx) {
+          const sunShActive = (timeIdx !== 2 && weatherIdx <= 1);
+          const shDirX = 0.78, shDirZ = 0.62;
+          const shLenMul = (timeIdx === 0) ? 1.12 : 0.62;
+          const shBaseA  = (timeIdx === 0) ? 0.34 : (weatherIdx === 1 ? 0.16 : 0.27);
+          const aoBaseA  = (timeIdx === 2) ? 0.24 : 0.30;
+          const sY = 0.052;
+
+          for (const b of aw.buildings) {
+            const shLen = Math.min(24.0, b.h * shLenMul);
+            for (const w of b.walls) {
+              const aoW = Math.min(1.85, 0.75 + b.h * 0.05);
+              const ax0 = w.x0, az0 = w.z0, ax1 = w.x1, az1 = w.z1;
+              const ox0 = ax0 + w.nx * aoW, oz0 = az0 + w.nz * aoW;
+              const ox1 = ax1 + w.nx * aoW, oz1 = az1 + w.nz * aoW;
+              mShadows.addQuadGrad(
+                [ax0, terr.getY(ax0, az0) + sY, az0],
+                [ax1, terr.getY(ax1, az1) + sY, az1],
+                [ox1, terr.getY(ox1, oz1) + sY, oz1],
+                [ox0, terr.getY(ox0, oz0) + sY, oz0],
+                [aoBaseA, 0, 0],
+                [0.0, 0, 0]
+              );
+
+              if (sunShActive && (w.nx * shDirX + w.nz * shDirZ) > 0.08 && shLen >= 1.6) {
+                const slices = Math.max(1, Math.min(3, Math.ceil(shLen / 9.0)));
+                for (let sl = 0; sl < slices; sl++) {
+                  const f0 = sl / slices, f1 = (sl + 1) / slices;
+                  const p0x = ax0 + shDirX * shLen * f0, p0z = az0 + shDirZ * shLen * f0;
+                  const p1x = ax1 + shDirX * shLen * f0, p1z = az1 + shDirZ * shLen * f0;
+                  const q0x = ax0 + shDirX * shLen * f1, q0z = az0 + shDirZ * shLen * f1;
+                  const q1x = ax1 + shDirX * shLen * f1, q1z = az1 + shDirZ * shLen * f1;
+                  const a0 = shBaseA * (1.0 - f0 * 0.35);
+                  const a1 = shBaseA * (1.0 - f1 * 0.45);
+                  mShadows.addQuadGrad(
+                    [p0x, terr.getY(p0x, p0z) + sY, p0z],
+                    [p1x, terr.getY(p1x, p1z) + sY, p1z],
+                    [q1x, terr.getY(q1x, q1z) + sY, q1z],
+                    [q0x, terr.getY(q0x, q0z) + sY, q0z],
+                    [a0, 0, 0],
+                    [a1, 0, 0]
+                  );
+                }
+              }
+            }
+          }
+
+          const trShA = sunShActive ? (shBaseA * 1.05) : (aoBaseA * 0.72);
+          const tShift = sunShActive ? (timeIdx === 0 ? 2.6 : 1.5) : 0.0;
+          for (let i = 0; i < aw.trees.length; i++) {
+            const [tx, tz] = aw.trees[i];
+            const hVar = 0.88 + ((Math.abs(Math.trunc(tx * 7 + tz * 13)) % 5) * 0.07);
+            const sxC = tx + shDirX * tShift * hVar;
+            const szC = tz + shDirZ * tShift * hVar;
+            const syC = terr.getY(sxC, szC) + sY + 0.008;
+            const rad = 2.35 * hVar;
+            const segs = 7;
+            const cCenter = [trShA, 0, 0], cEdge = [0.0, 0, 0];
+            for (let k = 0; k < segs; k++) {
+              const a0 = (k / segs) * Math.PI * 2, a1 = ((k + 1) / segs) * Math.PI * 2;
+              const x0 = sxC + Math.cos(a0) * rad, z0 = szC + Math.sin(a0) * rad;
+              const x1 = sxC + Math.cos(a1) * rad, z1 = szC + Math.sin(a1) * rad;
+              mShadows.addTriGrad(
+                [sxC, syC, szC], cCenter,
+                [x0, terr.getY(x0, z0) + sY + 0.008, z0], cEdge,
+                [x1, terr.getY(x1, z1) + sY + 0.008, z1], cEdge
+              );
+            }
+          }
+        }
+        this._upload("shadows", mShadows.view(), this.gl.STATIC_DRAW);
+
+        // 4. Основной 3D-мир: дома с глубоким цоколем, AO-градиентом стен, парапетами, пропами и органическими 3D-деревьями
         const mWorld = new MeshBuilder(131072);
         const mDet = new MeshBuilder(262144);
         const winDark = c01(theme.win_dark), winLit = c01(theme.win_lit);
@@ -8828,7 +9402,6 @@
           const yFloor = b.yFloor || 0.0;
           const yTop = b.yTop || (yFloor + h);
 
-          // Крыша (точная ear-clipping триангуляция даже для сложных Г- и П-образных домов)
           if (!b.gable_roof) {
             const rc = c01(seasons.roofCol(b.roof, tint));
             const rTris = triangulatePoly2D(b.poly);
@@ -8836,12 +9409,10 @@
               mWorld.addTri([rt[0][0], yTop, rt[0][1]], [rt[1][0], yTop, rt[1][1]], [rt[2][0], yTop, rt[2][1]], rc);
             }
           }
-          // Лифтовая надстройка на крыше
           if (b.rooftop_box) {
             const [bx, bz, bw, bd, y0, y1] = b.rooftop_box;
             mWorld.addBox3D(bx, bz, 1, 0, 0, 1, bw, bd, y0, y1, c01(mulCol([176, 178, 182], 0.9, tint)));
           }
-          // Купол Храма
           if (b.has_dome) {
             const rD = 3.2, topY = yTop + 7.5, tipY = yTop + 11.0;
             const blueDome = c01(mulCol([38, 110, 212], 1.0, tint));
@@ -8858,12 +9429,13 @@
             mWorld.addBox3D(b.cx, b.cz, 1, 0, 0, 1, 0.42, 0.42, topY - 0.3, tipY, gold, gold);
           }
 
-          // Стены, подземный цоколь-фундамент и все фасадные детали
+          const addParapet = (hiGfx && era === 2026 && !b.gable_roof && !b.has_dome && b.levels >= 2);
           for (const w of b.walls) {
             const fcol = c01(mulCol(w.col, w.shade, tint));
+            const fBot = hiGfx ? sc01(fcol, 0.87) : fcol;
+            const fTop = hiGfx ? sc01(fcol, 1.04) : fcol;
             if (b.kind === "farm_1972") {
-              // Постройки 1972: основная стена уходит прямо в землю до yBot, а завалинка (цоколь) повторяет линию грунта!
-              mWorld.addQuad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fcol);
+              mWorld.addQuadGrad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fBot, fTop);
               const g0 = terr.getY(w.x0, w.z0), g1 = terr.getY(w.x1, w.z1);
               const zCol = c01(mulCol([118, 108, 94], w.shade, tint));
               const qZ = wallQuad(w, 0, 1, 0, 1, 0.014);
@@ -8871,14 +9443,21 @@
               qZ[2][1] = g1 + 0.42; qZ[3][1] = g0 + 0.42;
               mDet.addQuad(qZ[0], qZ[1], qZ[2], qZ[3], zCol);
             } else {
-              // Современные дома 2026: глубокий бетонный цоколь от yBot (-12м ниже земли) до yFloor: Z-буфер режет идеально по склону!
               const pcol = c01(mulCol(plinthBase, w.shade, tint));
-              mWorld.addQuad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yFloor + 0.04, w.z1], [w.x0, yFloor + 0.04, w.z0], pcol);
-              // Основная стена от yFloor до yTop
-              mWorld.addQuad([w.x0, yFloor, w.z0], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fcol);
+              mWorld.addQuadGrad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yFloor + 0.04, w.z1], [w.x0, yFloor + 0.04, w.z0], sc01(pcol, 0.78), pcol);
+              mWorld.addQuadGrad([w.x0, yFloor, w.z0], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fBot, fTop);
+              if (addParapet && w.len >= 3.2) {
+                const parH = 0.34, parOut = 0.08, parIn = -0.24;
+                const pTopC = c01(seasons.roofCol([132, 136, 142], tint));
+                const pSideC = sc01(fTop, 0.92);
+                const qOut = wallQuad(w, 0, 1, yTop - 0.04, yTop + parH, parOut);
+                mWorld.addQuad(qOut[0], qOut[1], qOut[2], qOut[3], pSideC);
+                const qCap0 = wallPt(w, 0, yTop + parH, parOut), qCap1 = wallPt(w, 1, yTop + parH, parOut);
+                const qCap2 = wallPt(w, 1, yTop + parH, parIn),  qCap3 = wallPt(w, 0, yTop + parH, parIn);
+                mWorld.addQuad(qCap0, qCap1, qCap2, qCap3, pTopC);
+              }
             }
 
-            // Фасадные детали (вывески, окна, двери, балконы, 3D-буквы)
             if (b.ext) {
               const g0W = terr.getY(w.x0, w.z0), g1W = terr.getY(w.x1, w.z1), gmW = terr.getY(w.mx, w.mz);
               const ctxBake = {
@@ -8919,7 +9498,6 @@
           }
         }
 
-        // Статические 3D-пропы (козырьки, подъезды, лавочки, скатные крыши фермы, тракторы, силос, заборы)
         if (propList) {
           for (let i = 0; i < propList.length; i++) {
             const prop = propList[i];
@@ -8930,19 +9508,60 @@
           }
         }
 
-        // Реальные объёмные 3D-деревья (ствол с корнями -1.5м в землю + 2-ярусная крона)
+        // Органічні багатогранні 3D-дерева (конічний 6-гранний стовбур + 3 багатоярусні крони з підсвіткою)
+        const addFacetCanopy = (cx, cy, cz, rx, ry, colBase, seedAng) => {
+          const segs = 6;
+          const cTop = sc01(colBase, 1.15);
+          const cMid = colBase;
+          const cBot = sc01(colBase, 0.66);
+          const topP = [cx, cy + ry, cz];
+          const botP = [cx, cy - ry * 0.72, cz];
+          for (let s = 0; s < segs; s++) {
+            const a0 = seedAng + (s / segs) * Math.PI * 2;
+            const a1 = seedAng + ((s + 1) / segs) * Math.PI * 2;
+            const sh = 0.84 + 0.22 * (Math.cos(a0) * -0.78 + Math.sin(a0) * -0.62);
+            const p0 = [cx + Math.cos(a0) * rx, cy, cz + Math.sin(a0) * rx];
+            const p1 = [cx + Math.cos(a1) * rx, cy, cz + Math.sin(a1) * rx];
+            const cSideTop = sc01(cMid, sh * 1.05);
+            const cSideBot = sc01(cBot, sh);
+            mWorld.addTriGrad(p0, cSideTop, p1, cSideTop, topP, cTop);
+            mWorld.addTriGrad(p1, cSideBot, p0, cSideBot, botP, sc01(cBot, 0.85));
+          }
+        };
+
         for (let i = 0; i < aw.trees.length; i++) {
           const [tx, tz] = aw.trees[i];
           const ty0 = terr.getY(tx, tz);
           const [trStr, crStr] = seasons.treeColors(tx, tz, tint);
           const trC = parseRgbStr01(trStr), crC = parseRgbStr01(crStr);
-          const crTop = [Math.min(1, crC[0] * 1.12), Math.min(1, crC[1] * 1.12), Math.min(1, crC[2] * 1.12)];
-          const hVar = 0.88 + ((Math.abs(Math.trunc(tx * 7 + tz * 13)) % 5) * 0.07);
-          // Ствол уходит на -1.5м под землю — Z-буфер обрезает ровно по рельефу!
-          mWorld.addBox3D(tx, tz, 1, 0, 0, 1, 0.56, 0.56, ty0 - 1.5, ty0 + 3.2 * hVar, trC, trC);
-          // Объёмная 2-ярусная 3D-крона
-          mWorld.addBox3D(tx, tz, 1, 0, 0, 1, 3.6 * hVar, 3.6 * hVar, ty0 + 2.7 * hVar, ty0 + 5.6 * hVar, crC, crTop);
-          mWorld.addBox3D(tx, tz, 0.707, 0.707, -0.707, 0.707, 2.5 * hVar, 2.5 * hVar, ty0 + 5.3 * hVar, ty0 + 7.5 * hVar, crTop, crTop);
+          const seedT = Math.abs(Math.trunc(tx * 7 + tz * 13));
+          const hVar = 0.86 + ((seedT % 5) * 0.08);
+          if (hiGfx) {
+            const rB = 0.34 * hVar, rT = 0.17 * hVar;
+            const yT0 = ty0 - 1.4, yT1 = ty0 + 3.4 * hVar;
+            for (let s = 0; s < 6; s++) {
+              const a0 = (s / 6) * Math.PI * 2, a1 = ((s + 1) / 6) * Math.PI * 2;
+              const sh = 0.78 + 0.24 * (Math.cos(a0) * -0.78 + Math.sin(a0) * -0.62);
+              const colTr = sc01(trC, sh);
+              mWorld.addQuadGrad(
+                [tx + Math.cos(a0) * rB, yT0, tz + Math.sin(a0) * rB],
+                [tx + Math.cos(a1) * rB, yT0, tz + Math.sin(a1) * rB],
+                [tx + Math.cos(a1) * rT, yT1, tz + Math.sin(a1) * rT],
+                [tx + Math.cos(a0) * rT, yT1, tz + Math.sin(a0) * rT],
+                sc01(colTr, 0.75),
+                colTr
+              );
+            }
+            const ang0 = (seedT % 6) * 0.52;
+            addFacetCanopy(tx, ty0 + 4.35 * hVar, tz, 2.35 * hVar, 1.85 * hVar, crC, ang0);
+            addFacetCanopy(tx + Math.cos(ang0) * 0.65 * hVar, ty0 + 5.75 * hVar, tz + Math.sin(ang0) * 0.65 * hVar, 1.80 * hVar, 1.65 * hVar, sc01(crC, 1.07), ang0 + 0.45);
+            addFacetCanopy(tx - Math.cos(ang0) * 0.55 * hVar, ty0 + 4.95 * hVar, tz - Math.sin(ang0) * 0.55 * hVar, 1.65 * hVar, 1.45 * hVar, sc01(crC, 0.94), ang0 + 1.05);
+          } else {
+            const crTop = sc01(crC, 1.12);
+            mWorld.addBox3D(tx, tz, 1, 0, 0, 1, 0.56, 0.56, ty0 - 1.5, ty0 + 3.2 * hVar, trC, trC);
+            mWorld.addBox3D(tx, tz, 1, 0, 0, 1, 3.6 * hVar, 3.6 * hVar, ty0 + 2.7 * hVar, ty0 + 5.6 * hVar, crC, crTop);
+            mWorld.addBox3D(tx, tz, 0.707, 0.707, -0.707, 0.707, 2.5 * hVar, 2.5 * hVar, ty0 + 5.3 * hVar, ty0 + 7.5 * hVar, crTop, crTop);
+          }
         }
 
         this._upload("world", mWorld.view(), this.gl.STATIC_DRAW);
@@ -9185,7 +9804,18 @@
         gl.clearDepth(1.0);
         gl.clear(gl.DEPTH_BUFFER_BIT);
 
-        // 1. Небо (полноэкранный градиент без записи в Z-буфер)
+        const hiGfxF = (typeof realisticGfx === "undefined" || realisticGfx) ? 1.0 : 0.0;
+        const wIdxNow = (typeof weather !== "undefined" && weather) ? weather.idx : 0;
+        const sIdxNow = (typeof seasons !== "undefined" && seasons) ? seasons.idx : 0;
+        const wetness = (wIdxNow === 4) ? 1.0 : (wIdxNow === 3 ? 0.84 : 0.0);
+        const sunAz = (timeIdx === 2) ? 2.35 : ((timeIdx === 0 && weather && weather.goldenLabel === "СВІТАНОК") ? 1.45 : -2.25);
+        const sunEl = (timeIdx === 2) ? 0.36 : ((timeIdx === 0) ? 0.14 : 0.44);
+        const sunDx = Math.sin(sunAz) * Math.cos(sunEl);
+        const sunDy = Math.sin(sunEl);
+        const sunDz = Math.cos(sunAz) * Math.cos(sunEl);
+        const sunGlow = (timeIdx === 0) ? [1.0, 0.72, 0.42] : ((timeIdx === 1) ? [1.0, 0.96, 0.84] : [0.58, 0.70, 0.92]);
+
+        // 1. Реалістичне небо (Релєй + гало сонця + перисті хмари)
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
         gl.useProgram(this.progSky);
@@ -9196,6 +9826,14 @@
         gl.uniform3f(this.uSkyHor, skyHor[0] / 255, skyHor[1] / 255, skyHor[2] / 255);
         const horFrac = 0.5 - (Math.tan(effPitch) * fov) / Math.max(1, h);
         gl.uniform1f(this.uHorFrac, Math.max(-0.5, Math.min(1.5, horFrac)));
+        gl.uniform4f(this.uSkyTrig, cosY, sinY, cosP, sinP);
+        gl.uniform2f(this.uSkyInvProj, (w * 0.5) / Math.max(1.0, fov), (h * 0.5) / Math.max(1.0, fov));
+        gl.uniform3f(this.uSkySunDir, sunDx, sunDy, sunDz);
+        gl.uniform3f(this.uSkySunGlow, sunGlow[0], sunGlow[1], sunGlow[2]);
+        gl.uniform1f(this.uSkyTime, nowSec);
+        gl.uniform1f(this.uSkyRealism, hiGfxF);
+        gl.uniform1f(this.uSkyTimeIdx, timeIdx);
+        gl.uniform1f(this.uSkyWeatherIdx, wIdxNow);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.disableVertexAttribArray(this.aSkyXY);
 
@@ -9205,20 +9843,30 @@
         gl.depthFunc(gl.LEQUAL);
         gl.disable(gl.CULL_FACE);
 
-        gl.useProgram(this.progWorld);
-        gl.uniform3f(this.uCam, camX, camY, camZ);
-        gl.uniform4f(this.uTrig, cosY, sinY, cosP, sinP);
-        gl.uniform4f(this.uProj, fov / (w * 0.5), fov / (h * 0.5), A, B);
-        gl.uniform3f(this.uFogCol, skyHor[0] / 255, skyHor[1] / 255, skyHor[2] / 255);
         const fogEnd = Math.max(drawDist * 1.45, 540.0);
         const fNear = (fogRange && fogRange.length === 2) ? fogRange[0] : (fogEnd * 0.58);
         const fFar  = (fogRange && fogRange.length === 2) ? fogRange[1] : fogEnd;
+        const projX = fov / (w * 0.5), projY = fov / (h * 0.5);
+
+        gl.useProgram(this.progWorld);
+        gl.uniform3f(this.uCam, camX, camY, camZ);
+        gl.uniform4f(this.uTrig, cosY, sinY, cosP, sinP);
+        gl.uniform4f(this.uProj, projX, projY, A, B);
+        gl.uniform3f(this.uFogCol, skyHor[0] / 255, skyHor[1] / 255, skyHor[2] / 255);
         gl.uniform2f(this.uFogRange, fNear, fFar);
         const hl = zazObj.getHeadlightData(timeIdx);
         gl.uniform1f(this.uHlStrength, hl.strength);
         gl.uniform3f(this.uHlPos, hl.pos[0], hl.pos[1], hl.pos[2]);
         gl.uniform3f(this.uHlDir, hl.dir[0], hl.dir[1], hl.dir[2]);
         gl.uniform3f(this.uHlRight, hl.right[0], hl.right[1], hl.right[2]);
+        gl.uniform1f(this.uRealism, hiGfxF);
+        gl.uniform1f(this.uWetness, wetness);
+        gl.uniform1f(this.uSeasonIdx, sIdxNow);
+        gl.uniform1f(this.uTimeIdx, timeIdx);
+        gl.uniform3f(this.uSunDir, sunDx, sunDy, sunDz);
+        gl.uniform3f(this.uSunGlowCol, sunGlow[0], sunGlow[1], sunGlow[2]);
+        gl.uniform3f(this.uSkyTopWorld, skyTop[0] / 255, skyTop[1] / 255, skyTop[2] / 255);
+
         const scData = (typeof chrono !== "undefined" && chrono) ? chrono.getBeamData(camX, camY, camZ, sinY, cosY, sinP, cosP, currentEra) : null;
         if (scData && scData.active) {
           gl.uniform1f(this.uScanStrength, scData.worldLight);
@@ -9234,9 +9882,10 @@
           gl.uniform1f(this.uWorldTime, nowSec);
         }
 
-        const drawLayer = (name, poFactor = 0, poUnits = 0) => {
+        const drawLayer = (name, layerId, poFactor = 0, poUnits = 0) => {
           const l = this.layers[name];
           if (!l || l.count <= 0) return;
+          gl.uniform1f(this.uLayerId, layerId);
           if (poFactor !== 0 || poUnits !== 0) {
             gl.enable(gl.POLYGON_OFFSET_FILL);
             gl.polygonOffset(poFactor, poUnits);
@@ -9251,12 +9900,105 @@
           gl.drawArrays(gl.TRIANGLES, 0, l.count);
         };
 
-        drawLayer("terrain", 0, 0);
-        drawLayer("zones", -1.2, -2.0);
-        drawLayer("roads", -2.5, -4.0);
-        drawLayer("world", 0, 0);
-        drawLayer("metro", 0, 0);
-        drawLayer("details", -1.0, -2.0);
+        drawLayer("terrain", 0.0, 0, 0);
+        drawLayer("zones",   1.0, -1.2, -2.0);
+        drawLayer("roads",   2.0, -2.5, -4.0);
+
+        // 2.5. М’які напівпрозорі тіні будівель, дерев, ЗАЗ-968, трамваїв 2М та друзів на землі!
+        if (hiGfxF > 0.5 && terrain) {
+          this.dynShadowMesh.reset();
+          const sOffY = 0.056;
+          if (zazObj && (zazObj.inCar || zazObj.getCarEra() === currentEra)) {
+            const aglCar = zazObj.getAgl();
+            const cA = Math.max(0.06, 0.40 / (1.0 + aglCar * 0.13));
+            const sScale = 1.0 + Math.min(0.65, aglCar * 0.035);
+            const cfx = Math.sin(zazObj.yaw), cfz = Math.cos(zazObj.yaw);
+            const crx = Math.cos(zazObj.yaw), crz = -Math.sin(zazObj.yaw);
+            const hw = 0.96 * sScale, hl = 2.08 * sScale;
+            const cPts = [
+              [zazObj.x - crx * hw - cfx * hl, zazObj.z - crz * hw - cfz * hl],
+              [zazObj.x + crx * hw - cfx * hl, zazObj.z + crz * hw - cfz * hl],
+              [zazObj.x + crx * hw + cfx * hl, zazObj.z + crz * hw + cfz * hl],
+              [zazObj.x - crx * hw + cfx * hl, zazObj.z - crz * hw + cfz * hl]
+            ];
+            const cyC = terrain.getY(zazObj.x, zazObj.z) + sOffY;
+            for (let k = 0; k < 4; k++) {
+              const p0 = cPts[k], p1 = cPts[(k + 1) % 4];
+              this.dynShadowMesh.addTriGrad(
+                [zazObj.x, cyC, zazObj.z], [cA, 0, 0],
+                [p0[0], terrain.getY(p0[0], p0[1]) + sOffY, p0[1]], [cA * 0.18, 0, 0],
+                [p1[0], terrain.getY(p1[0], p1[1]) + sOffY, p1[1]], [cA * 0.18, 0, 0]
+              );
+            }
+          }
+          if (currentEra === 2026 && metrotram && metrotram.ready) {
+            for (const tr of metrotram.trams) {
+              const [tx, tz] = metrotram.svToXZ(tr.s, tr.v);
+              const tyS = metrotram.getTrackY(tr.s) + 0.10;
+              const hw = 1.38, hl = 7.4;
+              const ux = metrotram.ux, uz = metrotram.uz, rx = metrotram.rx, rz = metrotram.rz;
+              const p0 = [tx - rx * hw - ux * hl, tyS, tz - rz * hw - uz * hl];
+              const p1 = [tx + rx * hw - ux * hl, tyS, tz + rz * hw - uz * hl];
+              const p2 = [tx + rx * hw + ux * hl, tyS, tz + rz * hw + uz * hl];
+              const p3 = [tx - rx * hw + ux * hl, tyS, tz - rz * hw + uz * hl];
+              this.dynShadowMesh.addQuad(p0, p1, p2, p3, [0.34, 0, 0]);
+            }
+          }
+          if (netObj && netObj.mode === "inet") {
+            for (const p of netObj.peers.values()) {
+              if (netObj.getPeerEra(p) !== currentEra || p.carSeat >= 0) continue;
+              const gyP = terrain.getY(p.x, p.z) + sOffY;
+              const rP = 0.55;
+              for (let k = 0; k < 6; k++) {
+                const a0 = (k / 6) * Math.PI * 2, a1 = ((k + 1) / 6) * Math.PI * 2;
+                this.dynShadowMesh.addTriGrad(
+                  [p.x, gyP, p.z], [0.34, 0, 0],
+                  [p.x + Math.cos(a0) * rP, gyP, p.z + Math.sin(a0) * rP], [0.0, 0, 0],
+                  [p.x + Math.cos(a1) * rP, gyP, p.z + Math.sin(a1) * rP], [0.0, 0, 0]
+                );
+              }
+            }
+          }
+          if (this.dynShadowMesh.len > 0) this._upload("dynShadows", this.dynShadowMesh.view(), gl.DYNAMIC_DRAW);
+          else this.layers.dynShadows.count = 0;
+
+          gl.useProgram(this.progShadow);
+          gl.uniform3f(this.uShCam, camX, camY, camZ);
+          gl.uniform4f(this.uShTrig, cosY, sinY, cosP, sinP);
+          gl.uniform4f(this.uShProj, projX, projY, A, B);
+          const shTint = (timeIdx === 0) ? [0.10, 0.08, 0.16] : ((timeIdx === 1) ? [0.07, 0.10, 0.16] : [0.02, 0.03, 0.06]);
+          gl.uniform3f(this.uShCol, shTint[0], shTint[1], shTint[2]);
+          gl.uniform2f(this.uShFogRange, fNear, fFar);
+
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          gl.enable(gl.POLYGON_OFFSET_FILL);
+          gl.polygonOffset(-3.2, -5.0);
+
+          for (const sk of ["shadows", "dynShadows"]) {
+            const sl = this.layers[sk];
+            if (!sl || sl.count <= 0) continue;
+            gl.bindBuffer(gl.ARRAY_BUFFER, sl.buf);
+            gl.enableVertexAttribArray(this.aShPos);
+            gl.vertexAttribPointer(this.aShPos, 3, gl.FLOAT, false, 24, 0);
+            gl.enableVertexAttribArray(this.aShCol);
+            gl.vertexAttribPointer(this.aShCol, 3, gl.FLOAT, false, 24, 12);
+            gl.drawArrays(gl.TRIANGLES, 0, sl.count);
+          }
+
+          if (this.aShPos !== this.aPos && this.aShPos !== this.aCol) gl.disableVertexAttribArray(this.aShPos);
+          if (this.aShCol !== this.aPos && this.aShCol !== this.aCol) gl.disableVertexAttribArray(this.aShCol);
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+          gl.disable(gl.POLYGON_OFFSET_FILL);
+          gl.useProgram(this.progWorld);
+        }
+
+        drawLayer("curbs",   7.0, 0, 0);
+        drawLayer("world",   3.0, 0, 0);
+        drawLayer("metro",   4.0, 0, 0);
+        drawLayer("details", 5.0, -1.0, -2.0);
 
         // 3. Динамические объекты (ЗАЗ-968, 2 красных трамвая 2М, огненные полосы, 3D-игроки мультиплеера)
         this.dynMesh.reset();
@@ -9270,7 +10012,7 @@
         }
         if (this.dynMesh.len > 0) {
           this._upload("dynamic", this.dynMesh.view(), gl.DYNAMIC_DRAW);
-          drawLayer("dynamic", -0.5, -1.0);
+          drawLayer("dynamic", 6.0, -0.5, -1.0);
         }
         gl.disable(gl.POLYGON_OFFSET_FILL);
 
@@ -16112,7 +16854,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v25 | Навігатор маршрутів (Пішки/Авто + час прибуття)`;
+        zaz.bannerText = `WebGL v26 | 3D-бордюри + Реалістична графіка, тіні та мокрий асфальт`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
