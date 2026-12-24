@@ -1178,6 +1178,8 @@
 
     const SPAWN_LAT = DATA.SPAWN_LAT;
     const SPAWN_LON = DATA.SPAWN_LON;
+    const NEW_POWER_LAT = 47.947539;
+    const NEW_POWER_LON = 33.453428;
     const COS_LAT = Math.cos(SPAWN_LAT * Math.PI / 180);
 
     const ORIG_BBOX_S = 47.9442, ORIG_BBOX_W = 33.4475;
@@ -2014,11 +2016,83 @@
       return t >= -1e-4 && t <= 1.0001 && u >= -1e-4 && u <= 1.0001;
     }
 
+    function getNewPower() {
+      if (currentEra !== 2026 || !school130Building || !school130Building.newPower) return null;
+      return school130Building.newPower;
+    }
+
+    function newPowerLocalUV(np, x, z) {
+      const dx = x - np.ox, dz = z - np.oz;
+      return [dx * np.tx + dz * np.tz, dx * np.ix + dz * np.iz];
+    }
+
+    function isInsideNewPowerRoom(x, z, footY = null) {
+      const np = getNewPower();
+      if (!np || !np.readyHeights) return false;
+      const [u, v] = newPowerLocalUV(np, x, z);
+      if (u < -0.15 || u > np.roomLen + 0.15 || v < -0.22 || v > np.roomDepth + 0.15) return false;
+      if (footY !== null && footY > np.yCeil - 0.10) return false;
+      return true;
+    }
+
+    function isInsideNewPowerPit(x, z, pad = 0.0) {
+      const np = getNewPower();
+      if (!np) return false;
+      const [u, v] = newPowerLocalUV(np, x, z);
+      const uMin = Math.min(np.pitU0, np.pitU1) - pad;
+      const uMax = Math.max(np.pitU0, np.pitU1) + pad;
+      return u >= uMin && u <= uMax && v >= -(np.pitWidth + pad) && v <= 0.18 + pad;
+    }
+
+    function isInsideNewPower(x, z, footY = null) {
+      const np = getNewPower();
+      if (!np || !np.readyHeights) return false;
+      const effY = (footY !== null) ? footY : (typeof camY !== "undefined" ? (camY - 1.58) : np.yFloorGym);
+      if (effY > np.yCeil - 0.05) return false;
+      return isInsideNewPowerRoom(x, z, effY);
+    }
+
+    function isInsideNewPowerOrStairs(x, z) {
+      const np = getNewPower();
+      if (!np) return false;
+      return isInsideNewPowerRoom(x, z, null) || isInsideNewPowerPit(x, z, 0.35);
+    }
+
     function isInsideSchool130(x, z) {
       if (currentEra !== 2026 || !school130Building || !school130Building.enterableSchool) return false;
       const b = school130Building;
       if (Math.abs(x - b.cx) > b.rad + 1.0 || Math.abs(z - b.cz) > b.rad + 1.0) return false;
-      return pointInPoly(x, z, b.poly);
+      if (!pointInPoly(x, z, b.poly)) return false;
+      // Якщо гравець знаходиться у підвальному спортзалі New Power — він НЕ на 1-му поверсі школи
+      const np = b.newPower;
+      if (np && np.readyHeights && typeof camY !== "undefined" && (camY - 1.58) < np.yCeil - 0.05) return false;
+      return true;
+    }
+
+    function getNewPowerFloorY(x, z, curFootY) {
+      const np = getNewPower();
+      if (!np || !np.readyHeights) return null;
+      const [u, v] = newPowerLocalUV(np, x, z);
+
+      // 1. Всередині підвального приміщення спортзалу New Power (та в дверному прорізі)
+      if (u >= -0.20 && u <= np.roomLen + 0.20 && v >= -0.28 && v <= np.roomDepth + 0.20) {
+        if (curFootY <= np.yCeil - 0.05) {
+          return np.yFloorGym;
+        }
+      }
+
+      // 2. Зовнішній приямок і бетонні сходи вниз до входу New Power
+      const uMin = Math.min(np.pitU0, np.pitU1);
+      const uMax = Math.max(np.pitU0, np.pitU1);
+      if (u >= uMin - 0.35 && u <= uMax + 0.35 && v >= -(np.pitWidth + 0.15) && v <= 0.10) {
+        // Відстань уздовж сходів від верхньої сходинки (0) до нижнього майданчика (1)
+        const sTop = np.stairTopU;
+        const sBot = np.stairBotU;
+        const t = (sBot !== sTop) ? ((u - sTop) / (sBot - sTop)) : 1.0;
+        const tc = Math.max(0.0, Math.min(1.0, t));
+        return np.yGroundTop + (np.yFloorGym - np.yGroundTop) * tc;
+      }
+      return null;
     }
 
     function getSchool130FloorY(x, z, curFootY, baseY) {
@@ -2027,6 +2101,10 @@
       if (Math.abs(x - b.cx) > b.rad + 14.0 || Math.abs(z - b.cz) > b.rad + 14.0) return null;
       const si = b.schoolInterior;
       const yInFloor = (b.yFloor || 0.0) + si.floorRelY;
+
+      // Якщо гравець внизу (у підвалі New Power) — 1-й поверх школи над ним не перехоплює підлогу
+      const np = b.newPower;
+      if (np && np.readyHeights && curFootY < np.yCeil - 0.05) return null;
 
       if (pointInPoly(x, z, b.poly)) {
         return yInFloor;
@@ -2050,6 +2128,8 @@
 
     function getPlayerWalkFloorY(x, z, curFootY) {
       const baseY = terrain ? terrain.getY(x, z) : 0.0;
+      const npY = getNewPowerFloorY(x, z, curFootY);
+      if (npY !== null) return npY;
       let y = (currentEra === 2026 && typeof metrotram !== "undefined" && metrotram && metrotram.ready)
         ? metrotram.getWalkFloorY(x, z, curFootY)
         : baseY;
@@ -2058,11 +2138,133 @@
       return y;
     }
 
+    function isNewPowerBlocked(prevX, prevZ, nx, nz, curFootY) {
+      const np = getNewPower();
+      if (!np || !np.readyHeights) return false;
+      const [pu, pv] = newPowerLocalUV(np, prevX, prevZ);
+      const [nu, nv] = newPowerLocalUV(np, nx, nz);
+
+      const inNearZone = (
+        (nu >= -2.5 && nu <= np.roomLen + 2.5 && nv >= -(np.pitWidth + 2.5) && nv <= np.roomDepth + 2.5) ||
+        (pu >= -2.5 && pu <= np.roomLen + 2.5 && pv >= -(np.pitWidth + 2.5) && pv <= np.roomDepth + 2.5)
+      );
+      if (!inNearZone) return false;
+
+      // Якщо гравець на 1-му поверсі школи над спортзалом — підвальні стіни не заважають
+      const onFirstFloor = (curFootY >= np.yCeil - 0.05 && pointInPoly(prevX, prevZ, school130Building.poly));
+      if (onFirstFloor) return false;
+
+      const uMinPit = Math.min(np.pitU0, np.pitU1);
+      const uMaxPit = Math.max(np.pitU0, np.pitU1);
+      const wasInRoom = (pu >= -0.05 && pu <= np.roomLen + 0.05 && pv >= 0.0 && pv <= np.roomDepth + 0.05 && curFootY < np.yCeil);
+      const nowInRoom = (nu >= -0.05 && nu <= np.roomLen + 0.05 && nv >= 0.0 && nv <= np.roomDepth + 0.05);
+
+      const pad = 0.34;
+      const doorHalf = np.doorW * 0.5 - 0.24;
+
+      // 1. Внутрішній периметр спортзалу New Power + стіна з дверима до фітнес-залу
+      if (wasInRoom || nowInRoom) {
+        if (wasInRoom) {
+          if (nu < pad || nu > np.roomLen - pad || nv > np.roomDepth - pad) return true;
+          if (nv < pad) {
+            // Вихід у приямок дозволено лише через відчинені двері!
+            if (Math.abs(nu - np.uDoor) > doorHalf) return true;
+          }
+          // Перегородка між основним залом і фітнес-студією (з широким відкритим проходом!)
+          const splitU = np.fitSplitU;
+          const archV0 = np.fitArchV0, archV1 = np.fitArchV1;
+          if ((pu - splitU) * (nu - splitU) <= 0 || Math.abs(nu - splitU) < 0.28) {
+            if (nv < archV0 + 0.25 || nv > archV1 - 0.25) {
+              if (Math.abs(nu - splitU) < Math.abs(pu - splitU) || (pu - splitU) * (nu - splitU) <= 0) return true;
+            }
+          }
+          // Персикові опорні колони (0.42x0.42 м)
+          for (let i = 0; i < np.collBoxes.length; i++) {
+            const cb = np.collBoxes[i];
+            if (nu >= cb[0] - pad && nu <= cb[1] + pad && nv >= cb[2] - pad && nv <= cb[3] + pad) {
+              const wasInB = (pu >= cb[0] - pad && pu <= cb[1] + pad && pv >= cb[2] - pad && pv <= cb[3] + pad);
+              if (!wasInB) return true;
+            }
+          }
+        } else if (nowInRoom) {
+          // Вхід у приміщення лише з нижнього майданчика приямка через двері!
+          if (Math.abs(nu - np.uDoor) > doorHalf || pv > 0.05 || pv < -(np.pitWidth + 0.2) || curFootY > np.yDoorTop - 0.45) {
+            return true;
+          }
+        }
+      }
+
+      // 2. Бетонний парапет приямка (щоб не провалитися збоку в яму і не пройти крізь торцеву стінку!)
+      const pitWallV = -np.pitWidth;
+      const inPitU = (nu >= uMinPit - 0.25 && nu <= uMaxPit + 0.25);
+      const wasInPit = (pu >= uMinPit - 0.15 && pu <= uMaxPit + 0.15 && pv >= pitWallV - 0.05 && pv <= 0.08);
+      const nowInPit = (nu >= uMinPit - 0.15 && nu <= uMaxPit + 0.15 && nv >= pitWallV - 0.05 && nv <= 0.08);
+
+      // Боковий зовнішній бетонний парапет вздовж сходів (v ≈ -pitWidth)
+      if (inPitU && ((pv - pitWallV) * (nv - pitWallV) <= 0 || (wasInPit && nv < pitWallV + 0.28))) {
+        return true;
+      }
+      // Глухий нижній торець приямка (за дверним майданчиком)
+      const closedEndU = np.stairDir > 0 ? uMinPit : uMaxPit;
+      if (nv >= pitWallV - 0.30 && nv <= 0.12) {
+        if ((pu - closedEndU) * (nu - closedEndU) <= 0 || (wasInPit && ((np.stairDir > 0 && nu < uMinPit + 0.28) || (np.stairDir < 0 && nu > uMaxPit - 0.28)))) {
+          return true;
+        }
+      }
+      // Внутрішня стіна школи вздовж приямка (крім дверного прорізу!)
+      if (wasInPit && nv > -0.24 && Math.abs(nu - np.uDoor) > doorHalf) {
+        return true;
+      }
+      // Не даємо піднятися збоку через парапет назад на землю, якщо ми глибоко у приямку
+      if (!wasInPit && nowInPit) {
+        const openEndU = np.stairDir > 0 ? uMaxPit : uMinPit;
+        if (Math.abs(pu - openEndU) > 1.35 && pv < pitWallV) return true;
+      }
+
+      return false;
+    }
+
+    function finalizeNewPowerHeights(b, terr) {
+      if (!b || !b.newPower || !terr) return;
+      const np = b.newPower;
+      const uv2xz = (u, v) => [np.ox + np.tx * u + np.ix * v, np.oz + np.tz * u + np.iz * v];
+      const [topX, topZ] = uv2xz(np.stairTopU, -np.pitWidth * 0.5);
+      const [botX, botZ] = uv2xz(np.uDoor, -np.pitWidth * 0.5);
+      const yGroundTop = terr.getY(topX, topZ);
+      const yGroundDoor = terr.getY(botX, botZ);
+      const yCeil = b.yFloor + 1.06; // 14 см під плитою 1-го поверху школи №130 (yFloor + 1.20)
+      const yFloorGym = Math.max(yCeil - 3.20, Math.min(yCeil - 2.80, Math.min(yGroundTop, yGroundDoor) - 1.68));
+      const yDoorTop = Math.min(yCeil - 0.22, yFloorGym + 2.16);
+      const yPitRim = Math.max(yGroundTop, yGroundDoor) + 0.16;
+      const yCanopyLow = Math.max(yPitRim + 1.72, b.yFloor + 1.15);
+      const yCanopyHigh = Math.min(b.yFloor + 1.74, yCanopyLow + 0.44);
+
+      np.yGroundTop = yGroundTop;
+      np.yGroundDoor = yGroundDoor;
+      np.yCeil = yCeil;
+      np.yFloorGym = yFloorGym;
+      np.yDoorTop = yDoorTop;
+      np.yPitRim = yPitRim;
+      np.yCanopyLow = yCanopyLow;
+      np.yCanopyHigh = yCanopyHigh;
+      np.numSteps = Math.max(7, Math.min(11, Math.round(Math.max(1.2, yGroundTop - yFloorGym) / 0.195)));
+      np.readyHeights = true;
+    }
+
     function isSchool130Blocked(prevX, prevZ, nx, nz, curFootY) {
       if (currentEra !== 2026 || !school130Building || !school130Building.schoolInterior) return false;
       const b = school130Building;
       if (Math.abs(nx - b.cx) > b.rad + 12.0 && Math.abs(prevX - b.cx) > b.rad + 12.0) return false;
       if (Math.abs(nz - b.cz) > b.rad + 12.0 && Math.abs(prevZ - b.cz) > b.rad + 12.0) return false;
+
+      // Якщо гравець спускається або знаходиться у підвальному спортзалі New Power — працюють колізії New Power
+      const np = b.newPower;
+      if (np && np.readyHeights) {
+        if (isNewPowerBlocked(prevX, prevZ, nx, nz, curFootY)) return true;
+        if (curFootY < np.yCeil - 0.05 && (isInsideNewPowerRoom(prevX, prevZ, curFootY) || isInsideNewPowerRoom(nx, nz, curFootY) || isInsideNewPowerPit(prevX, prevZ, 0.45) || isInsideNewPowerPit(nx, nz, 0.45))) {
+          return false;
+        }
+      }
 
       const si = b.schoolInterior;
       const yInFloor = (b.yFloor || 0.0) + si.floorRelY;
@@ -2843,6 +3045,148 @@
       }
       for (const ops of wallOpeningsByPoly.values()) {
         ops.sort((a, c) => a.t0 - c.t0);
+      }
+
+      // ======================================================================
+      // ПІДВАЛЬНИЙ СПОРТЗАЛ «New Power» ЗБОКУ ШКОЛИ №130 (GPS: 47.947539, 33.453428)
+      // ======================================================================
+      const [npGpsX, npGpsZ] = latlonToXZ(NEW_POWER_LAT, NEW_POWER_LON);
+      let npWallIdx = -1, npBestD = 1e9;
+      for (let wi = 0; wi < b.walls.length; wi++) {
+        if (wi === mainIdx) continue;
+        const ww = b.walls[wi];
+        if (ww.len < 9.0) continue;
+        const dSeg = distPtToSeg2D(npGpsX, npGpsZ, ww.x0, ww.z0, ww.x1, ww.z1);
+        if (dSeg < npBestD) { npBestD = dSeg; npWallIdx = wi; }
+      }
+      if (npWallIdx < 0) {
+        for (let wi = 0; wi < b.walls.length; wi++) {
+          if (wi !== mainIdx && b.walls[wi].len >= 6.0) { npWallIdx = wi; break; }
+        }
+      }
+      if (npWallIdx >= 0) {
+        const gw = b.walls[npWallIdx];
+        const [gtx, gtz] = wallTangent(gw);
+        const gnx = gw.nx, gnz = gw.nz;
+        const gix = -gnx, giz = -gnz; // усередину крила школи №130
+
+        const sRaw = (npGpsX - gw.x0) * gtx + (npGpsZ - gw.z0) * gtz;
+        const sDoor = Math.max(2.2, Math.min(gw.len - 2.2, sRaw));
+        const stairDir = (gw.len - sDoor >= 4.9) ? 1 : ((sDoor >= 4.9) ? -1 : ((gw.len - sDoor >= sDoor) ? 1 : -1));
+
+        // Визначаємо максимально безпечну глибину та ширину підвалу строго всередині крила b.poly
+        let probeDepth = 1.0;
+        for (let d = 1.0; d <= 16.0; d += 0.35) {
+          const px = gw.x0 + gtx * sDoor + gix * d;
+          const pz = gw.z0 + gtz * sDoor + giz * d;
+          if (pointInPoly(px, pz, poly)) probeDepth = d;
+          else break;
+        }
+        const roomDepth = Math.max(7.2, Math.min(11.4, probeDepth - 0.55));
+
+        const rectInsidePoly = (sA, sB, dMax) => {
+          const stepsU = 10, stepsV = 5;
+          for (let iu = 0; iu <= stepsU; iu++) {
+            const su = sA + (sB - sA) * (iu / stepsU);
+            for (let iv = 0; iv <= stepsV; iv++) {
+              const dv = 0.25 + (dMax - 0.25) * (iv / stepsV);
+              if (!pointInPoly(gw.x0 + gtx * su + gix * dv, gw.z0 + gtz * su + giz * dv, poly)) return false;
+            }
+          }
+          return true;
+        };
+
+        let sMinR = Math.max(0.55, sDoor - 2.2);
+        let sMaxR = Math.min(gw.len - 0.55, sDoor + 2.2);
+        // Розширюємо підвал уздовж стіни до ~19-21 м (скільки дозволяє геометрія крила)
+        for (let step = 0; step < 48; step++) {
+          let grew = false;
+          if (sMaxR - sMinR < 20.8) {
+            const tryR = Math.min(gw.len - 0.55, sMaxR + 0.45);
+            if (tryR > sMaxR + 0.05 && rectInsidePoly(sMinR, tryR, roomDepth)) { sMaxR = tryR; grew = true; }
+          }
+          if (sMaxR - sMinR < 20.8) {
+            const tryL = Math.max(0.55, sMinR - 0.45);
+            if (tryL < sMinR - 0.05 && rectInsidePoly(tryL, sMaxR, roomDepth)) { sMinR = tryL; grew = true; }
+          }
+          if (!grew) break;
+        }
+
+        const roomLen = Math.max(11.0, sMaxR - sMinR);
+        const uDoor = Math.max(1.15, Math.min(roomLen - 1.15, sDoor - sMinR));
+        const ox = gw.x0 + gtx * sMinR;
+        const oz = gw.z0 + gtz * sMinR;
+        const doorW = 1.48;
+        const doorT0 = Math.max(0.02, (sDoor - doorW * 0.5) / gw.len);
+        const doorT1 = Math.min(0.98, (sDoor + doorW * 0.5) / gw.len);
+
+        const pitWidth = 1.72;
+        const stairBotU = uDoor + stairDir * 0.92;
+        const stairTopU = uDoor + stairDir * 4.42;
+        const pitU0 = uDoor - stairDir * 0.92;
+        const pitU1 = stairTopU + stairDir * 0.15;
+        const pitT0 = Math.max(0.0, Math.min(1.0, (sMinR + Math.min(pitU0, pitU1)) / gw.len));
+        const pitT1 = Math.max(0.0, Math.min(1.0, (sMinR + Math.max(pitU0, pitU1)) / gw.len));
+
+        // Поділ на основний тренажерний зал (~68%) та окрему фітнес-студію з ламінатом (~32%)
+        const fitOnRight = (roomLen - uDoor >= uDoor);
+        const fitSplitU = fitOnRight ? (roomLen * 0.67) : (roomLen * 0.33);
+        const fitArchV0 = roomDepth * 0.34;
+        const fitArchV1 = roomDepth * 0.62;
+
+        // Опорні персикові колони по центру залу (як на реальних фото New Power!)
+        const mainU0 = fitOnRight ? 0.0 : fitSplitU;
+        const mainU1 = fitOnRight ? fitSplitU : roomLen;
+        const mainLen = mainU1 - mainU0;
+        const colMidV = roomDepth * 0.50;
+        const colUs = [mainU0 + mainLen * 0.30, mainU0 + mainLen * 0.68];
+        const collBoxes = [];
+        for (const cu of colUs) {
+          collBoxes.push([cu - 0.22, cu + 0.22, colMidV - 0.22, colMidV + 0.22]);
+        }
+
+        // Центри вирізу рельєфу в WebGL (приямок + підвал)
+        const pitMidU = (pitU0 + pitU1) * 0.5;
+        const pitMidV = -pitWidth * 0.5;
+        const pitCutCx = ox + gtx * pitMidU + gix * pitMidV;
+        const pitCutCz = oz + gtz * pitMidU + giz * pitMidV;
+        const pitCutHalfU = Math.abs(pitU1 - pitU0) * 0.5 + 0.02;
+        const pitCutHalfV = pitWidth * 0.5 + 0.08;
+
+        const roomCutCx = ox + gtx * (roomLen * 0.5) + gix * (roomDepth * 0.5);
+        const roomCutCz = oz + gtz * (roomLen * 0.5) + giz * (roomDepth * 0.5);
+        const roomCutHalfU = roomLen * 0.5 + 0.25;
+        const roomCutHalfV = roomDepth * 0.5 + 0.25;
+
+        const entMidX = gw.x0 + gtx * sDoor + gnx * 1.1;
+        const entMidZ = gw.z0 + gtz * sDoor + gnz * 1.1;
+
+        b.newPower = {
+          wallIdx: npWallIdx,
+          polyIdx: gw.polyIdx,
+          ox, oz,
+          tx: gtx, tz: gtz,
+          nx: gnx, nz: gnz,
+          ix: gix, iz: giz,
+          sMinR, sDoor,
+          roomLen, roomDepth,
+          uDoor, doorW,
+          doorT0, doorT1,
+          pitT0, pitT1,
+          stairDir, pitWidth,
+          pitU0, pitU1,
+          stairBotU, stairTopU,
+          fitOnRight, fitSplitU, fitArchV0, fitArchV1,
+          mainU0, mainU1, mainLen,
+          colMidV, colUs, collBoxes,
+          pitCutCx, pitCutCz, pitCutHalfU, pitCutHalfV,
+          roomCutCx, roomCutCz, roomCutHalfU, roomCutHalfV,
+          entX: entMidX, entZ: entMidZ,
+          readyHeights: false
+        };
+        b.ext.np_wall = npWallIdx;
+        b.ext.np_doorT0 = doorT0;
+        b.ext.np_doorT1 = doorT1;
       }
 
       b.enterableSchool = true;
@@ -4541,6 +4885,11 @@
           drawQuad(0, ext.openT0, 0, plinthY, [94, 52, 46], [62, 34, 30]);
           drawQuad(ext.openT1, 1, 0, plinthY, [94, 52, 46], [62, 34, 30]);
           drawQuad(ext.openT0, ext.openT1, 0, 1.19, [94, 52, 46], [62, 34, 30]);
+        } else if (ext.np_wall === wIdx && b.newPower && b.newPower.readyHeights && b.newPower.yDoorTop > (b.yFloor || 0) + 0.02) {
+          const dtH = Math.min(plinthY, b.newPower.yDoorTop - (b.yFloor || 0));
+          drawQuad(0, ext.np_doorT0, 0, plinthY, [94, 52, 46], [62, 34, 30]);
+          drawQuad(ext.np_doorT1, 1, 0, plinthY, [94, 52, 46], [62, 34, 30]);
+          if (plinthY > dtH + 0.03) drawQuad(ext.np_doorT0, ext.np_doorT1, dtH, plinthY, [94, 52, 46], [62, 34, 30]);
         } else {
           drawQuad(0, 1, 0, plinthY, [94, 52, 46], [62, 34, 30]);
         }
@@ -5252,7 +5601,8 @@
           const inSharedCar = (p.carSeat >= 0 && p.carSeat < 4);
           const inTram = (!inSharedCar && p.tramId >= 0 && currentEra === 2026 && typeof metrotram !== "undefined" && metrotram && metrotram.ready);
           const peerGround = terrain ? terrain.getY(p.x, p.z) : 0.0;
-          const baseY = inSharedCar ? (p.y - 1.12) : (inTram ? p.tramFloorY : (peerGround + Math.max(0.0, p.y - 1.58)));
+          const allowNegY = (currentEra === 2026 && isInsideNewPowerOrStairs(p.x, p.z));
+          const baseY = inSharedCar ? (p.y - 1.12) : (inTram ? p.tramFloorY : (peerGround + (allowNegY ? (p.y - 1.58) : Math.max(0.0, p.y - 1.58))));
           const shirt = p.color, sleeve = mulCol(shirt, 0.84);
           const pants = [44, 56, 82], skin = [238, 200, 168], hair = [58, 44, 34], eyeCol = [22, 26, 34];
 
@@ -5367,7 +5717,8 @@
           const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
           const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
           const peerGround = terrain ? terrain.getY(p.x, p.z) : 0.0;
-          const baseY = inTram ? p.tramFloorY : (peerGround + Math.max(0.0, p.y - 1.58));
+          const allowNegY2 = (currentEra === 2026 && isInsideNewPowerOrStairs(p.x, p.z));
+          const baseY = inTram ? p.tramFloorY : (peerGround + (allowNegY2 ? (p.y - 1.58) : Math.max(0.0, p.y - 1.58)));
           const shirt = p.color, sleeve = mulCol(shirt, 0.84);
           const pants = [44, 56, 82], skin = [238, 200, 168], hair = [58, 44, 34], eyeCol = [22, 26, 34];
           const swing = (!p.drone && !inTram && p.anim > 0.01) ? Math.sin(p.anim) * 0.22 : 0.0;
@@ -5407,7 +5758,7 @@
             ? (p.y + (zaz.inCar ? 0.30 : (0.62 + p.carSeat * 0.28)))
             : (inTram
               ? (p.tramFloorY + 2.02)
-              : (peerGround + Math.max(0.0, p.y - 1.58) + 2.02));
+              : (peerGround + ((currentEra === 2026 && isInsideNewPowerOrStairs(p.x, p.z)) ? (p.y - 1.58) : Math.max(0.0, p.y - 1.58)) + 2.02));
           const dx = p.x - camX, dy = headY - camY, dz = p.z - camZ;
           const rx = dx * cosY - dz * sinY, rz0 = dx * sinY + dz * cosY;
           const ry = dy * cosP - rz0 * sinP, rz = dy * sinP + rz0 * cosP;
@@ -5858,7 +6209,7 @@
         const sIdx = seasons ? seasons.idx : 0; // 0 summer, 1 autumn, 2 winter, 3 spring
         const inCar = !!(zaz && zaz.inCar);
         const inTram = !!(currentEra === 2026 && metrotram && metrotram.ridingTram);
-        const inSchool = (!droneMode && !inCar && !inTram && isInsideSchool130(camX, camZ));
+        const inSchool = (!droneMode && !inCar && !inTram && (isInsideSchool130(camX, camZ) || isInsideNewPower(camX, camZ, camY - hop.eyeY)));
 
         // 1. ВЕТЕР И ПОГОДА
         const altWind = inSchool ? 0.0 : (Math.min(1.0, agl / 45.0) * 0.22);
@@ -9295,6 +9646,7 @@
         b.yFloor = yFloor;
         b.yBot = yMin - 12.0; // Глубокий цоколь-фундамент — Z-буфер идеально режет его по склону!
         b.yTop = yFloor + b.h;
+        if (b.newPower) finalizeNewPowerHeights(b, terr);
         if (b.rooftop_box) {
           b.rooftop_box = [
             b.rooftop_box[0], b.rooftop_box[1], b.rooftop_box[2], b.rooftop_box[3],
@@ -9569,6 +9921,10 @@
           uniform vec3 uSunDir;
           uniform vec3 uSunGlowCol;
           uniform vec3 uSkyTop;
+          uniform vec4 uCutPit;
+          uniform vec4 uCutPitSize;
+          uniform vec4 uCutRoom;
+          uniform vec2 uCutRoomSize;
           varying vec3 vCol;
           varying float vDist;
           varying vec3 vWorldPos;
@@ -9592,6 +9948,17 @@
           }
 
           void main() {
+            // Точний виріз рельєфу (землі/зон/доріг) під приямок і підвал спортзалу New Power
+            if (uLayerId < 2.5 && uCutPitSize.z > 0.5) {
+              vec2 dp = vWorldPos.xz - uCutPit.xy;
+              float pu = abs(dp.x * uCutPit.z + dp.y * uCutPit.w);
+              float pv = abs(-dp.x * uCutPit.w + dp.y * uCutPit.z);
+              if (pu < uCutPitSize.x && pv < uCutPitSize.y) discard;
+              vec2 dr = vWorldPos.xz - uCutRoom.xy;
+              float ru = abs(dr.x * uCutRoom.z + dr.y * uCutRoom.w);
+              float rv = abs(-dr.x * uCutRoom.w + dr.y * uCutRoom.z);
+              if (ru < uCutRoomSize.x && rv < uCutRoomSize.y) discard;
+            }
             vec3 baseCol = vCol;
             vec3 viewDir = normalize(vToCam);
             float wetSpotBoost = 0.0;
@@ -9787,6 +10154,10 @@
         this.uSunDir = gl.getUniformLocation(pW, "uSunDir");
         this.uSunGlowCol = gl.getUniformLocation(pW, "uSunGlowCol");
         this.uSkyTopWorld = gl.getUniformLocation(pW, "uSkyTop");
+        this.uCutPit = gl.getUniformLocation(pW, "uCutPit");
+        this.uCutPitSize = gl.getUniformLocation(pW, "uCutPitSize");
+        this.uCutRoom = gl.getUniformLocation(pW, "uCutRoom");
+        this.uCutRoomSize = gl.getUniformLocation(pW, "uCutRoomSize");
 
         // 1.5. Шейдер напівпрозорих тіней будівель, дерев, авто та контактного AO на землі
         const vsSh = `
@@ -9797,6 +10168,7 @@
           uniform vec4 uProj;
           varying float vAlpha;
           varying float vDist;
+          varying vec3 vShWPos;
           void main() {
             vec3 d = aPos - uCam;
             float rx  = d.x * uTrig.x - d.z * uTrig.y;
@@ -9806,15 +10178,31 @@
             gl_Position = vec4(rx * uProj.x, ry * uProj.y, rz * uProj.z + uProj.w, rz);
             vAlpha = aCol.r;
             vDist = length(d);
+            vShWPos = aPos;
           }
         `;
         const fsSh = `
           precision mediump float;
           uniform vec3 uShCol;
           uniform vec2 uFogRange;
+          uniform vec4 uShCutPit;
+          uniform vec4 uShCutPitSize;
+          uniform vec4 uShCutRoom;
+          uniform vec2 uShCutRoomSize;
           varying float vAlpha;
           varying float vDist;
+          varying vec3 vShWPos;
           void main() {
+            if (uShCutPitSize.z > 0.5) {
+              vec2 dp = vShWPos.xz - uShCutPit.xy;
+              float pu = abs(dp.x * uShCutPit.z + dp.y * uShCutPit.w);
+              float pv = abs(-dp.x * uShCutPit.w + dp.y * uShCutPit.z);
+              if (pu < uShCutPitSize.x && pv < uShCutPitSize.y) discard;
+              vec2 dr = vShWPos.xz - uShCutRoom.xy;
+              float ru = abs(dr.x * uShCutRoom.z + dr.y * uShCutRoom.w);
+              float rv = abs(-dr.x * uShCutRoom.w + dr.y * uShCutRoom.z);
+              if (ru < uShCutRoomSize.x && rv < uShCutRoomSize.y) discard;
+            }
             float f = clamp((vDist - uFogRange.x) / max(1.0, uFogRange.y - uFogRange.x), 0.0, 1.0);
             float a = vAlpha * (1.0 - f * f);
             if (a < 0.008) discard;
@@ -9833,6 +10221,10 @@
         this.uShProj = gl.getUniformLocation(pSh, "uProj");
         this.uShCol = gl.getUniformLocation(pSh, "uShCol");
         this.uShFogRange = gl.getUniformLocation(pSh, "uFogRange");
+        this.uShCutPit = gl.getUniformLocation(pSh, "uShCutPit");
+        this.uShCutPitSize = gl.getUniformLocation(pSh, "uShCutPitSize");
+        this.uShCutRoom = gl.getUniformLocation(pSh, "uShCutRoom");
+        this.uShCutRoomSize = gl.getUniformLocation(pSh, "uShCutRoomSize");
 
         // 2. Шейдер реалістичного неба (Релєївський градієнт + сонячне гало + легкі перисті хмари)
         const vsSky = `
@@ -10410,7 +10802,23 @@
               mDet.addQuad(qZ[0], qZ[1], qZ[2], qZ[3], zCol);
             } else {
               const pcol = c01(mulCol(plinthBase, w.shade, tint));
-              mWorld.addQuadGrad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yFloor + 0.04, w.z1], [w.x0, yFloor + 0.04, w.z0], sc01(pcol, 0.78), pcol);
+              const npW = (b.newPower && b.newPower.readyHeights && w.idx === b.newPower.wallIdx) ? b.newPower : null;
+              if (npW) {
+                const wxA = (t) => w.x0 + (w.x1 - w.x0) * t;
+                const wzA = (t) => w.z0 + (w.z1 - w.z0) * t;
+                const d0x = wxA(npW.doorT0), d0z = wzA(npW.doorT0);
+                const d1x = wxA(npW.doorT1), d1z = wzA(npW.doorT1);
+                // Ліва і права частини фундаменту-цоколя навколо входу у підвал New Power
+                mWorld.addQuadGrad([w.x0, yBot, w.z0], [d0x, yBot, d0z], [d0x, yFloor + 0.04, d0z], [w.x0, yFloor + 0.04, w.z0], sc01(pcol, 0.78), pcol);
+                mWorld.addQuadGrad([d1x, yBot, d1z], [w.x1, yBot, w.z1], [w.x1, yFloor + 0.04, w.z1], [d1x, yFloor + 0.04, d1z], sc01(pcol, 0.78), pcol);
+                // Нижня частина під порогом дверей та перемичка над дверима (якщо поріг нижче yFloor)
+                mWorld.addQuadGrad([d0x, yBot, d0z], [d1x, yBot, d1z], [d1x, npW.yFloorGym, d1z], [d0x, npW.yFloorGym, d0z], sc01(pcol, 0.78), pcol);
+                if (npW.yDoorTop < yFloor + 0.03) {
+                  mWorld.addQuadGrad([d0x, npW.yDoorTop, d0z], [d1x, npW.yDoorTop, d1z], [d1x, yFloor + 0.04, d1z], [d0x, yFloor + 0.04, d0z], pcol, pcol);
+                }
+              } else {
+                mWorld.addQuadGrad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yFloor + 0.04, w.z1], [w.x0, yFloor + 0.04, w.z0], sc01(pcol, 0.78), pcol);
+              }
               const schOps = (b.enterableSchool && b.schoolInterior && w.polyIdx >= 0)
                 ? b.schoolInterior.wallOpeningsByPoly.get(w.polyIdx)
                 : null;
@@ -10428,28 +10836,35 @@
                 let curT = 0.0;
                 for (let oi = 0; oi < schOps.length; oi++) {
                   const op = schOps[oi];
-                  if (op.t0 > curT + 1e-4) {
-                    mWorld.addQuadGrad(
-                      [wxAt(curT), yFloor, wzAt(curT)], [wxAt(op.t0), yFloor, wzAt(op.t0)],
-                      [wxAt(op.t0), yTop, wzAt(op.t0)], [wxAt(curT), yTop, wzAt(curT)], fBot, fTop
-                    );
-                  }
+                  const addSubBand = (tA, tB, yLo, yHi) => {
+                    if (tB <= tA + 1e-4 || yHi <= yLo + 0.01) return;
+                    if (npW && npW.yDoorTop > yLo + 0.01 && tB > npW.doorT0 + 1e-4 && tA < npW.doorT1 - 1e-4) {
+                      const ov0 = Math.max(tA, npW.doorT0), ov1 = Math.min(tB, npW.doorT1);
+                      if (ov0 > tA + 1e-4) mWorld.addQuadGrad([wxAt(tA), yLo, wzAt(tA)], [wxAt(ov0), yLo, wzAt(ov0)], [wxAt(ov0), yHi, wzAt(ov0)], [wxAt(tA), yHi, wzAt(tA)], lerpC(yLo), lerpC(yHi));
+                      if (yHi > npW.yDoorTop + 0.01) mWorld.addQuadGrad([wxAt(ov0), npW.yDoorTop, wzAt(ov0)], [wxAt(ov1), npW.yDoorTop, wzAt(ov1)], [wxAt(ov1), yHi, wzAt(ov1)], [wxAt(ov0), yHi, wzAt(ov0)], lerpC(npW.yDoorTop), lerpC(yHi));
+                      if (tB > ov1 + 1e-4) mWorld.addQuadGrad([wxAt(ov1), yLo, wzAt(ov1)], [wxAt(tB), yLo, wzAt(tB)], [wxAt(tB), yHi, wzAt(tB)], [wxAt(ov1), yHi, wzAt(ov1)], lerpC(yLo), lerpC(yHi));
+                    } else {
+                      mWorld.addQuadGrad([wxAt(tA), yLo, wzAt(tA)], [wxAt(tB), yLo, wzAt(tB)], [wxAt(tB), yHi, wzAt(tB)], [wxAt(tA), yHi, wzAt(tA)], lerpC(yLo), lerpC(yHi));
+                    }
+                  };
+                  addSubBand(curT, op.t0, yFloor, yTop);
                   const yO0 = yFloor + op.y0Rel, yO1 = yFloor + op.y1Rel;
-                  const cO0 = lerpC(yO0), cO1 = lerpC(yO1);
-                  const ax = wxAt(op.t0), az = wzAt(op.t0), bx = wxAt(op.t1), bz = wzAt(op.t1);
-                  if (yO0 > yFloor + 0.01) {
-                    mWorld.addQuadGrad([ax, yFloor, az], [bx, yFloor, bz], [bx, yO0, bz], [ax, yO0, az], fBot, cO0);
-                  }
-                  if (yTop > yO1 + 0.01) {
-                    mWorld.addQuadGrad([ax, yO1, az], [bx, yO1, bz], [bx, yTop, bz], [ax, yTop, az], cO1, fTop);
-                  }
+                  addSubBand(op.t0, op.t1, yFloor, yO0);
+                  addSubBand(op.t0, op.t1, yO1, yTop);
                   curT = op.t1;
                 }
                 if (curT < 1.0 - 1e-4) {
-                  mWorld.addQuadGrad(
-                    [wxAt(curT), yFloor, wzAt(curT)], [w.x1, yFloor, w.z1],
-                    [w.x1, yTop, w.z1], [wxAt(curT), yTop, wzAt(curT)], fBot, fTop
-                  );
+                  if (npW && npW.yDoorTop > yFloor + 0.01 && 1.0 > npW.doorT0 + 1e-4 && curT < npW.doorT1 - 1e-4) {
+                    const ov0 = Math.max(curT, npW.doorT0), ov1 = Math.min(1.0, npW.doorT1);
+                    if (ov0 > curT + 1e-4) mWorld.addQuadGrad([wxAt(curT), yFloor, wzAt(curT)], [wxAt(ov0), yFloor, wzAt(ov0)], [wxAt(ov0), yTop, wzAt(ov0)], [wxAt(curT), yTop, wzAt(curT)], fBot, fTop);
+                    mWorld.addQuadGrad([wxAt(ov0), npW.yDoorTop, wzAt(ov0)], [wxAt(ov1), npW.yDoorTop, wzAt(ov1)], [wxAt(ov1), yTop, wzAt(ov1)], [wxAt(ov0), yTop, wzAt(ov0)], lerpC(npW.yDoorTop), fTop);
+                    if (1.0 > ov1 + 1e-4) mWorld.addQuadGrad([wxAt(ov1), yFloor, wzAt(ov1)], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [wxAt(ov1), yTop, wzAt(ov1)], fBot, fTop);
+                  } else {
+                    mWorld.addQuadGrad(
+                      [wxAt(curT), yFloor, wzAt(curT)], [w.x1, yFloor, w.z1],
+                      [w.x1, yTop, w.z1], [wxAt(curT), yTop, wzAt(curT)], fBot, fTop
+                    );
+                  }
                 }
               } else {
                 mWorld.addQuadGrad([w.x0, yFloor, w.z0], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fBot, fTop);
@@ -10665,6 +11080,469 @@
                 mWorld.addQuadGrad([a[0], yInFloor, a[1]], [c[0], yInFloor, c[1]], [c[0], yInCeil, c[1]], [a[0], yInCeil, a[1]], wcBot, wcTop);
                 mWorld.addQuad([a[0], yInFloor, a[1]], [c[0], yInFloor, c[1]], [c[0], yInFloor + 0.11, c[1]], [a[0], yInFloor + 0.11, a[1]], pcIn);
               }
+            }
+          }
+
+          // ====================================================================
+          // СПОРТЗАЛ «New Power» У ПІДВАЛІ ЗБОКУ ШКОЛИ №130 (реальні фото + 4 зони!)
+          // ====================================================================
+          if (b.newPower && b.newPower.readyHeights) {
+            const np = b.newPower;
+            const L = np.roomLen, D = np.roomDepth;
+            const yG = np.yFloorGym, yC = np.yCeil, H = yC - yG;
+            const yDT = np.yDoorTop;
+            const gPt = (u, v, y) => [np.ox + np.tx * u + np.ix * v, y, np.oz + np.tz * u + np.iz * v];
+            const gPtR = (u, v, yr) => gPt(u, v, yG + yr);
+
+            // Яскраве тепле LED-освітлення всередині спортзалу (працює цілодобово!)
+            const gymTint = [1.0, 0.99, 0.96];
+            const gCol = (rgbArr, shade = 1.0) => c01(mulCol(rgbArr, shade, gymTint));
+            const extCol = (rgbArr, shade = 1.0) => c01(mulCol(rgbArr, shade, tint));
+
+            const addBoxUV = (u0, u1, v0, v1, y0, y1, colArr, topArr = null, isExt = false, em = false) => {
+              const cf = em ? c01(colArr) : (isExt ? extCol(colArr, 0.96) : gCol(colArr, 0.96));
+              const cb = em ? c01(colArr) : (isExt ? extCol(colArr, 0.78) : gCol(colArr, 0.78));
+              const cl = em ? c01(colArr) : (isExt ? extCol(colArr, 0.86) : gCol(colArr, 0.86));
+              const cr = em ? c01(colArr) : (isExt ? extCol(colArr, 0.90) : gCol(colArr, 0.90));
+              const ct = em ? c01(topArr || colArr) : (isExt ? extCol(topArr || colArr, 1.04) : gCol(topArr || colArr, 1.04));
+              const cbt = em ? c01(colArr) : (isExt ? extCol(colArr, 0.65) : gCol(colArr, 0.65));
+              const p000 = gPt(u0, v0, y0), p100 = gPt(u1, v0, y0), p110 = gPt(u1, v1, y0), p010 = gPt(u0, v1, y0);
+              const p001 = gPt(u0, v0, y1), p101 = gPt(u1, v0, y1), p111 = gPt(u1, v1, y1), p011 = gPt(u0, v1, y1);
+              mWorld.addQuad(p000, p100, p101, p001, cf);
+              mWorld.addQuad(p110, p010, p011, p111, cb);
+              mWorld.addQuad(p010, p000, p001, p011, cl);
+              mWorld.addQuad(p100, p110, p111, p101, cr);
+              mWorld.addQuad(p001, p101, p111, p011, ct);
+              mWorld.addQuad(p010, p110, p100, p000, cbt);
+            };
+            const addBoxR = (u0, u1, v0, v1, yr0, yr1, colArr, topArr = null, em = false) => {
+              addBoxUV(u0, u1, v0, v1, yG + yr0, yG + yr1, colArr, topArr, false, em);
+            };
+            const addCylUV = (cu, cv, rad, y0, y1, colArr, segs = 8) => {
+              const cTop = gCol(colArr, 1.06);
+              for (let s = 0; s < segs; s++) {
+                const a0 = (s / segs) * Math.PI * 2, a1 = ((s + 1) / segs) * Math.PI * 2;
+                const u0 = cu + Math.cos(a0) * rad, v0 = cv + Math.sin(a0) * rad;
+                const u1 = cu + Math.cos(a1) * rad, v1 = cv + Math.sin(a1) * rad;
+                const sh = 0.78 + 0.22 * Math.cos(a0 - 0.8);
+                mWorld.addQuad(gPt(u0, v0, y0), gPt(u1, v1, y0), gPt(u1, v1, y1), gPt(u0, v0, y1), gCol(colArr, sh));
+                mWorld.addTri(gPt(cu, cv, y1), gPt(u0, v0, y1), gPt(u1, v1, y1), cTop);
+              }
+            };
+            // Об’ємна кругла штангова пластина (диск у площині V-Y або U-Y)
+            const addPlate = (cu, cv, cy, rad, thick, alongU, colArr) => {
+              const segs = 10, ht = thick * 0.5;
+              const cFace = gCol(colArr, 1.02), cRim = gCol(colArr, 0.78);
+              for (let s = 0; s < segs; s++) {
+                const a0 = (s / segs) * Math.PI * 2, a1 = ((s + 1) / segs) * Math.PI * 2;
+                const c0 = Math.cos(a0) * rad, s0 = Math.sin(a0) * rad;
+                const c1 = Math.cos(a1) * rad, s1 = Math.sin(a1) * rad;
+                const ptD = (angC, angS, off) => alongU
+                  ? gPt(cu + off, cv + angC, yG + cy + angS)
+                  : gPt(cu + angC, cv + off, yG + cy + angS);
+                const fC = ptD(0, 0, ht), bC = ptD(0, 0, -ht);
+                const f0 = ptD(c0, s0, ht), f1 = ptD(c1, s1, ht);
+                const b0 = ptD(c0, s0, -ht), b1 = ptD(c1, s1, -ht);
+                mWorld.addTri(fC, f0, f1, cFace);
+                mWorld.addTri(bC, b1, b0, cFace);
+                mWorld.addQuad(b0, f0, f1, b1, cRim);
+              }
+            };
+            // 3D-векторний напис у координатах спортзалу (працює на будь-якій стіні чи вивісці!)
+            const addGymText = (uCenter, vPos, yBotW, charW, charH, text, colArr, dirU = 1, normV = 1, thickM = 0.036) => {
+              const txt = String(text || "").toUpperCase();
+              const step = charW * 1.24;
+              const total = txt.length * step - charW * 0.24;
+              const uStart = uCenter - dirU * total * 0.5;
+              const col3 = c01(colArr);
+              const nwx = np.ix * normV, nwz = np.iz * normV;
+              for (let ci = 0; ci < txt.length; ci++) {
+                const ch = txt[ci];
+                const gk = CHAR_MAP[ch] || ch;
+                const strokes = GLYPHS[gk];
+                if (!strokes || !strokes.length) continue;
+                const baseU = uStart + dirU * ci * step;
+                for (const [x0, y0, x1, y1] of strokes) {
+                  const pA = gPt(baseU + dirU * x0 * charW, vPos, yBotW + y0 * charH);
+                  const pB = gPt(baseU + dirU * x1 * charW, vPos, yBotW + y1 * charH);
+                  mWorld.addRibbon3D(pA, pB, nwx, 0, nwz, thickM, col3);
+                }
+              }
+            };
+            // Дзеркало в персиковій рамці з ефектом скляного відблиску (як на фото New Power!)
+            const addMirrorU = (u0, u1, vWall, faceDir, y0r, y1r) => {
+              const fr = 0.09, vF = vWall + faceDir * 0.025, vG = vWall + faceDir * 0.038;
+              const cGl1 = gCol([166, 184, 198], 0.96), cGl2 = gCol([198, 214, 226], 1.0);
+              const cSheen = gCol([234, 242, 248], 1.0);
+              addBoxR(u0, u1, Math.min(vWall, vF), Math.max(vWall, vF), y0r, y0r + fr, [224, 150, 114]);
+              addBoxR(u0, u1, Math.min(vWall, vF), Math.max(vWall, vF), y1r - fr, y1r, [224, 150, 114]);
+              addBoxR(u0, u0 + fr, Math.min(vWall, vF), Math.max(vWall, vF), y0r + fr, y1r - fr, [224, 150, 114]);
+              addBoxR(u1 - fr, u1, Math.min(vWall, vF), Math.max(vWall, vF), y0r + fr, y1r - fr, [224, 150, 114]);
+              const qM = faceDir > 0
+                ? [gPtR(u0 + fr, vG, y0r + fr), gPtR(u1 - fr, vG, y0r + fr), gPtR(u1 - fr, vG, y1r - fr), gPtR(u0 + fr, vG, y1r - fr)]
+                : [gPtR(u1 - fr, vG, y0r + fr), gPtR(u0 + fr, vG, y0r + fr), gPtR(u0 + fr, vG, y1r - fr), gPtR(u1 - fr, vG, y1r - fr)];
+              mWorld.addQuadGrad(qM[0], qM[1], qM[2], qM[3], cGl1, cGl2);
+              const span = (u1 - u0) - fr * 2;
+              const vS = vWall + faceDir * 0.044;
+              for (const sf of [0.22, 0.62]) {
+                const su0 = u0 + fr + span * sf, su1 = su0 + Math.min(0.42, span * 0.14);
+                const su2 = Math.min(u1 - fr, su1 + 0.55), su3 = Math.min(u1 - fr, su0 + 0.55);
+                mWorld.addQuad(gPtR(su0, vS, y0r + fr + 0.08), gPtR(su1, vS, y0r + fr + 0.08), gPtR(su2, vS, y1r - fr - 0.08), gPtR(su3, vS, y1r - fr - 0.08), cSheen);
+              }
+            };
+            // Чорно-білий стилізований мурал атлета / штанги на стіні (як на фото New Power!)
+            const addMuralSilhouette = (uC, vWall, faceDir, yBaseR, kind = "bodybuilder") => {
+              const vM = vWall + faceDir * 0.022;
+              const cInk = gCol([34, 36, 40], 1.0);
+              const cMid = gCol([84, 86, 92], 1.0);
+              const rBox = (du0, du1, dy0, dy1, col = cInk) => {
+                mWorld.addQuad(gPtR(uC + du0, vM, yBaseR + dy0), gPtR(uC + du1, vM, yBaseR + dy0), gPtR(uC + du1, vM, yBaseR + dy1), gPtR(uC + du0, vM, yBaseR + dy1), col);
+              };
+              if (kind === "bodybuilder") {
+                rBox(-0.11, 0.11, 1.48, 1.72);
+                rBox(-0.34, 0.34, 1.18, 1.44);
+                rBox(-0.22, 0.22, 0.78, 1.18);
+                rBox(-0.18, 0.18, 0.62, 0.78, cMid);
+                rBox(-0.56, -0.34, 1.24, 1.40); rBox(-0.58, -0.44, 1.38, 1.66);
+                rBox(0.34, 0.56, 1.24, 1.40);  rBox(0.44, 0.58, 1.38, 1.66);
+                rBox(-0.22, -0.04, 0.14, 0.62); rBox(0.04, 0.22, 0.14, 0.62);
+              } else {
+                rBox(-0.78, 0.78, 0.72, 0.79);
+                rBox(-0.68, -0.58, 0.42, 1.08); rBox(-0.56, -0.48, 0.50, 1.00, cMid);
+                rBox(0.58, 0.68, 0.42, 1.08);   rBox(0.48, 0.56, 0.50, 1.00, cMid);
+              }
+            };
+
+            // ----------------------------------------------------------------
+            // 1. ЗОВНІШНІЙ ПРИЯМОК, БЕТОННІ СХОДИ, БІЛИЙ КОЗИРОК І ВИВІСКА «NEW POWER» (фото 1000000806.jpg)
+            // ----------------------------------------------------------------
+            const uMinP = Math.min(np.pitU0, np.pitU1), uMaxP = Math.max(np.pitU0, np.pitU1);
+            const pW = np.pitWidth;
+            const yRim = np.yPitRim;
+            const concCol = [156, 152, 146], concTop = [176, 170, 162], concDark = [116, 112, 108];
+            const terraCol = [154, 72, 58]; // Теракотово-червона штукатурка стіни приямка!
+
+            // Підлога нижнього майданчика біля дверей + килимок
+            const landU0 = np.uDoor - 0.92, landU1 = np.uDoor + 0.92;
+            addBoxUV(landU0, landU1, -pW, 0.04, yG - 0.35, yG, concDark, concCol, true);
+            addBoxUV(np.uDoor - 0.62, np.uDoor + 0.62, -0.95, -0.05, yG, yG + 0.025, [38, 40, 44], [46, 48, 52], true);
+
+            // 9 бетонних сходинок від рівня землі вниз до майданчика
+            const nSt = np.numSteps;
+            for (let si = 0; si < nSt; si++) {
+              const f0 = si / nSt, f1 = (si + 1) / nSt;
+              const suA = np.stairTopU + (np.stairBotU - np.stairTopU) * f0;
+              const suB = np.stairTopU + (np.stairBotU - np.stairTopU) * f1;
+              const syTop = np.yGroundTop + (yG - np.yGroundTop) * f1;
+              addBoxUV(Math.min(suA, suB), Math.max(suA, suB) + 0.02, -pW, 0.02, yG - 0.40, syTop, concCol, concTop, true);
+            }
+
+            // Зовнішній бетонний парапет приямка (ліворуч на фото 1000000806.jpg) + глухий нижній торець
+            addBoxUV(uMinP - 0.36, uMaxP + 0.16, -(pW + 0.38), -pW, yG - 0.45, yRim, concCol, [164, 150, 138], true);
+            const closedU0 = np.stairDir > 0 ? (uMinP - 0.36) : uMaxP;
+            const closedU1 = np.stairDir > 0 ? uMinP : (uMaxP + 0.36);
+            addBoxUV(closedU0, closedU1, -(pW + 0.38), 0.06, yG - 0.45, yRim, concCol, [164, 150, 138], true);
+
+            // Червоно-теракотова поштукатурена стіна приямка вздовж школи + дерев'яний поручень
+            const dU0 = np.uDoor - np.doorW * 0.5, dU1 = np.uDoor + np.doorW * 0.5;
+            if (dU0 > uMinP) addBoxUV(uMinP, dU0, -0.06, 0.03, yG, Math.max(yRim + 0.45, np.yCanopyHigh - 0.12), terraCol, terraCol, true);
+            if (uMaxP > dU1) addBoxUV(dU1, uMaxP, -0.06, 0.03, yG, Math.max(yRim + 0.45, np.yCanopyHigh - 0.12), terraCol, terraCol, true);
+            addBoxUV(dU0, dU1, -0.06, 0.03, yDT, Math.max(yRim + 0.55, np.yCanopyHigh - 0.10), terraCol, terraCol, true);
+
+            // Похилий дерев'яний поручень уздовж теракотової стіни сходів!
+            const hrA = gPt(np.stairTopU, -0.10, np.yGroundTop + 0.88);
+            const hrB = gPt(np.stairBotU, -0.10, yG + 0.92);
+            mWorld.addRibbon3D(hrA, hrB, np.nx, 0.35, np.nz, 0.045, extCol([142, 92, 42], 1.0));
+            mWorld.addRibbon3D(hrA, hrB, 0, 1, 0, 0.035, extCol([164, 108, 52], 1.0));
+
+            // Білий похилий козирок на 3 білих металевих стійках (як на фото 1000000806.jpg!)
+            const canU0 = uMinP - 0.25, canU1 = uMaxP + 0.25;
+            const canOutV = -(pW + 0.34);
+            const cWhite = [238, 242, 246], cWhiteS = [206, 212, 218];
+            for (const pf of [0.06, 0.50, 0.94]) {
+              const pu = canU0 + (canU1 - canU0) * pf;
+              addBoxUV(pu - 0.045, pu + 0.045, -(pW + 0.22), -(pW + 0.12), yRim, np.yCanopyLow + 0.02, cWhite, cWhiteS, true);
+            }
+            const cIn0 = gPt(canU0, 0.04, np.yCanopyHigh), cIn1 = gPt(canU1, 0.04, np.yCanopyHigh);
+            const cOut0 = gPt(canU0, canOutV, np.yCanopyLow), cOut1 = gPt(canU1, canOutV, np.yCanopyLow);
+            const cIn0B = gPt(canU0, 0.04, np.yCanopyHigh - 0.06), cIn1B = gPt(canU1, 0.04, np.yCanopyHigh - 0.06);
+            const cOut0B = gPt(canU0, canOutV, np.yCanopyLow - 0.06), cOut1B = gPt(canU1, canOutV, np.yCanopyLow - 0.06);
+            mWorld.addQuad(cOut0, cOut1, cIn1, cIn0, extCol(cWhite, 1.04));
+            mWorld.addQuad(cIn0B, cIn1B, cOut1B, cOut0B, extCol(cWhiteS, 0.88));
+            mWorld.addQuad(cOut0B, cOut1B, cOut1, cOut0, extCol(cWhite, 0.95));
+            mWorld.addQuad(cIn0B, cOut0B, cOut0, cIn0, extCol(cWhiteS, 0.90));
+            mWorld.addQuad(cOut1B, cIn1B, cIn1, cOut1, extCol(cWhiteS, 0.90));
+
+            // Зовнішня помітна табличка «NEW POWER» на козирку + фірмова табличка над самими дверима!
+            const canMidU = (canU0 + canU1) * 0.5;
+            addBoxUV(canMidU - 1.38, canMidU + 1.38, canOutV - 0.07, canOutV + 0.01, np.yCanopyLow - 0.36, np.yCanopyLow + 0.06, [24, 26, 32], [224, 86, 42], true, isEvening);
+            addBoxUV(canMidU - 1.38, canMidU + 1.38, canOutV - 0.075, canOutV - 0.04, np.yCanopyLow - 0.38, np.yCanopyLow - 0.34, [232, 82, 38], [232, 82, 38], true, true);
+            addGymText(canMidU, canOutV - 0.085, np.yCanopyLow - 0.29, 0.21, 0.24, "NEW POWER", [255, 246, 232], -1, -1, 0.024);
+
+            // Чорно-червона табличка «NEW POWER» безпосередньо над сіро-блакитними металевими дверима!
+            addBoxUV(np.uDoor - 0.82, np.uDoor + 0.82, -0.11, -0.05, yDT + 0.06, yDT + 0.44, [26, 28, 34], [218, 62, 42], true, true);
+            addGymText(np.uDoor, -0.125, yDT + 0.14, 0.125, 0.17, "NEW POWER", [255, 198, 92], -1, -1, 0.018);
+
+            // Відчинені сіро-блакитні металеві двері (як на фото 1000000806.jpg) + біла рама прорізу
+            const doorSteel = [92, 114, 134], doorDark = [64, 82, 98];
+            addBoxUV(dU0 - 0.08, dU0, -0.08, 0.24, yG, yDT + 0.06, [234, 238, 242], [234, 238, 242], true);
+            addBoxUV(dU1, dU1 + 0.08, -0.08, 0.24, yG, yDT + 0.06, [234, 238, 242], [234, 238, 242], true);
+            addBoxUV(dU0 - 0.08, dU1 + 0.08, -0.08, 0.24, yDT, yDT + 0.08, [234, 238, 242], [234, 238, 242], true);
+            addBoxUV(dU0 + 0.02, dU0 + 0.09, 0.12, 0.92, yG + 0.02, yDT - 0.03, doorSteel, doorDark, false);
+            addBoxUV(dU1 - 0.09, dU1 - 0.02, -0.78, -0.04, yG + 0.02, yDT - 0.03, doorSteel, doorDark, true);
+            addBoxUV(dU1 - 0.10, dU1 - 0.09, -0.58, -0.26, yG + 1.25, yG + 1.54, [242, 244, 246], [242, 244, 246], true);
+
+            // ----------------------------------------------------------------
+            // 2. ПІДВАЛЬНА КОРОБКА СПОРТЗАЛУ NEW POWER (СТІНИ, ПІДЛОГИ, СТЕЛЯ, КОЛОНИ, ВЕНТИЛЯЦІЯ, LED)
+            // ----------------------------------------------------------------
+            const creamWall = [234, 224, 198];
+            const peachCol  = [226, 146, 112];
+            const ceilCol   = [222, 220, 214];
+            const darkFloor = [62, 66, 72];
+            const matBlack  = [38, 40, 44];
+            const woodFloor = [168, 136, 102];
+
+            const fitU0 = np.fitOnRight ? np.fitSplitU : 0.0;
+            const fitU1 = np.fitOnRight ? L : np.fitSplitU;
+            const mU0 = np.mainU0, mU1 = np.mainU1, mLen = np.mainLen;
+
+            // Підлоги: темно-сіре покриття в тренажерному залі + теплий дерев'яний ламінат у фітнес-студії!
+            mWorld.addQuad(gPt(mU0, 0, yG), gPt(mU1, 0, yG), gPt(mU1, D, yG), gPt(mU0, D, yG), gCol(darkFloor, 1.0));
+            mWorld.addQuad(gPt(fitU0, 0, yG), gPt(fitU1, 0, yG), gPt(fitU1, D, yG), gPt(fitU0, D, yG), gCol(woodFloor, 1.0));
+            const nPlanks = Math.max(4, Math.floor((fitU1 - fitU0) / 0.85));
+            for (let pi = 0; pi < nPlanks; pi++) {
+              const pu0 = fitU0 + (fitU1 - fitU0) * (pi / nPlanks);
+              const pu1 = fitU0 + (fitU1 - fitU0) * ((pi + 1) / nPlanks);
+              const shadeP = (pi % 2 === 0) ? 0.97 : 1.03;
+              mWorld.addQuad(gPt(pu0, 0.04, yG + 0.005), gPt(pu1, 0.04, yG + 0.005), gPt(pu1, D - 0.04, yG + 0.005), gPt(pu0, D - 0.04, yG + 0.005), gCol(woodFloor, shadeP));
+            }
+            // Стеля (світло-сіра)
+            mWorld.addQuad(gPt(0, 0, yC), gPt(0, D, yC), gPt(L, D, yC), gPt(L, 0, yC), gCol(ceilCol, 0.96));
+
+            // 4 зовнішні стіни підвалу (кремова штукатурка + плінтус)
+            const addInnerWall = (a, c, colBase, sh) => {
+              const wcB = gCol(colBase, sh * 0.92), wcT = gCol(colBase, sh);
+              mWorld.addQuadGrad([a[0], yG, a[1]], [c[0], yG, c[1]], [c[0], yC, c[1]], [a[0], yC, a[1]], wcB, wcT);
+              mWorld.addQuad([a[0], yG, a[1]], [c[0], yG, c[1]], [c[0], yG + 0.10, c[1]], [a[0], yG + 0.10, a[1]], gCol([48, 50, 56], sh));
+            };
+            const p00 = gPt(0, 0, 0), pL0 = gPt(L, 0, 0), p0D = gPt(0, D, 0), pLD = gPt(L, D, 0);
+            const pD0 = gPt(dU0, 0, 0), pD1 = gPt(dU1, 0, 0);
+            addInnerWall([p00[0], p00[2]], [pD0[0], pD0[2]], creamWall, 0.96);
+            addInnerWall([pD1[0], pD1[2]], [pL0[0], pL0[2]], creamWall, 0.96);
+            mWorld.addQuad([pD0[0], yDT, pD0[2]], [pD1[0], yDT, pD1[2]], [pD1[0], yC, pD1[2]], [pD0[0], yC, pD0[2]], gCol(creamWall, 0.96));
+            addInnerWall([pLD[0], pLD[2]], [p0D[0], p0D[2]], creamWall, 0.94);
+            addInnerWall([p0D[0], p0D[2]], [p00[0], p00[2]], creamWall, 0.90);
+            addInnerWall([pL0[0], pL0[2]], [pLD[0], pLD[2]], creamWall, 0.92);
+
+            // Перегородка між тренажерним залом і фітнес-студією (з широким відкритим проходом!)
+            const spU = np.fitSplitU;
+            addBoxR(spU - 0.10, spU + 0.10, 0.0, np.fitArchV0, 0.0, H, creamWall);
+            addBoxR(spU - 0.10, spU + 0.10, np.fitArchV1, D, 0.0, H, creamWall);
+            addBoxR(spU - 0.11, spU + 0.11, np.fitArchV0, np.fitArchV1, H - 0.52, H, peachCol);
+            addBoxR(spU - 0.13, spU + 0.13, np.fitArchV0 - 0.08, np.fitArchV0 + 0.04, 0.0, H - 0.45, peachCol);
+            addBoxR(spU - 0.13, spU + 0.13, np.fitArchV1 - 0.04, np.fitArchV1 + 0.08, 0.0, H - 0.45, peachCol);
+
+            // Фірмові ПЕРСИКОВІ ОПОРНІ КОЛОНИ й стельові балки (ключова ознака New Power на всіх фото!)
+            for (const cu of np.colUs) {
+              addBoxR(cu - 0.21, cu + 0.21, np.colMidV - 0.21, np.colMidV + 0.21, 0.0, H, peachCol);
+              addBoxR(cu - 0.16, cu + 0.16, 0.0, D, H - 0.34, H, peachCol);
+            }
+            addBoxR(0.0, L, np.colMidV - 0.15, np.colMidV + 0.15, H - 0.30, H, peachCol);
+            addBoxR(0.0, L, 0.0, 0.16, H - 0.26, H, peachCol);
+            addBoxR(0.0, L, D - 0.16, D, H - 0.26, H, peachCol);
+
+            // Срібляста гофрована вентиляційна труба під стелею (фото 1000000807 та 1000000811!)
+            addBoxR(mU0 + 0.3, mU1 - 0.3, np.colMidV - 0.56, np.colMidV - 0.24, H - 0.36, H - 0.06, [186, 192, 198], [216, 222, 228]);
+            addBoxR(mU0 + 0.3, mU1 - 0.3, D - 0.58, D - 0.30, H - 0.32, H - 0.06, [178, 184, 190], [208, 214, 220]);
+
+            // Яскраві квадратні LED-панелі освітлення на стелі (завжди світяться!)
+            for (let li = 0; li < 4; li++) {
+              const lu = L * (li + 0.5) / 4;
+              for (const lv of [D * 0.25, D * 0.75]) {
+                addBoxR(lu - 0.32, lu + 0.32, lv - 0.32, lv + 0.32, H - 0.05, H - 0.01, [255, 252, 240], [255, 252, 240], true);
+              }
+            }
+
+            // Невеликі підвальні білі ПВХ-віконця під стелею вздовж зовнішньої стіни v = 0 (фото 1000000810, 1000000818!)
+            const winGlow = isNight ? [54, 72, 98] : [224, 238, 250];
+            for (let wi = 0; wi < 4; wi++) {
+              const wu = 1.6 + (L - 3.2) * (wi / 3);
+              if (Math.abs(wu - np.uDoor) < 1.8 || Math.abs(wu - spU) < 1.0) continue;
+              addBoxR(wu - 0.48, wu + 0.48, 0.01, 0.09, H - 0.92, H - 0.28, [238, 242, 246]);
+              addBoxR(wu - 0.40, wu + 0.40, 0.02, 0.10, H - 0.84, H - 0.36, winGlow, winGlow, !isNight);
+            }
+
+            // ----------------------------------------------------------------
+            // 3. ОСНОВНИЙ ТРЕНАЖЕРНИЙ ЗАЛ NEW POWER (СИЛОВІ РАМИ, ГАНТЕЛІ, КРОСОВЕР, БІЛО-ЧЕРВОНІ ТРЕНАЖЕРИ, КАРДІО!)
+            // ----------------------------------------------------------------
+            const blackSt = [34, 38, 44], blackSt2 = [52, 56, 64];
+            const orangePad = [232, 118, 46], orangeTop = [246, 138, 62];
+            const whiteFr = [232, 236, 240], redPad = [194, 42, 50], redTop = [214, 56, 64];
+            const chromeCol = [208, 214, 222];
+            const plateGreen = [54, 152, 62], plateYellow = [228, 194, 42], plateRed = [198, 42, 46], plateBlue = [46, 98, 186];
+
+            // --- 3A. Чорна табличка-напис «NEW POWER» + дзеркала + мурали на стінах ---
+            const rackAreaU = mU0 + mLen * 0.44;
+            addMirrorU(rackAreaU - 1.75, rackAreaU + 1.75, D - 0.02, -1, 0.55, H - 0.58);
+            addGymText(rackAreaU, D - 0.04, yG + H - 0.52, 0.24, 0.28, "NEW POWER", [22, 24, 28], -1, -1, 0.028);
+            addMuralSilhouette(rackAreaU + 2.55, D - 0.02, -1, 0.72, "bodybuilder");
+            addMuralSilhouette(mU0 + mLen * 0.16, D - 0.02, -1, 0.85, "barbell");
+
+            // Дзеркало біля гантельного ряду на зовнішній стіні + телевізор (фото 1000000813!)
+            const dumbU0 = mU0 + mLen * 0.58, dumbU1 = Math.min(mU1 - 0.65, dumbU0 + 3.4);
+            if (dumbU1 - dumbU0 > 1.8) {
+              addMirrorU(dumbU0, dumbU1, 0.02, 1, 0.62, H - 0.52);
+              const tvU = (dumbU0 + dumbU1) * 0.5;
+              addBoxR(tvU - 0.52, tvU + 0.52, 0.03, 0.09, H - 0.92, H - 0.34, [24, 26, 30]);
+              addBoxR(tvU - 0.47, tvU + 0.47, 0.08, 0.10, H - 0.87, H - 0.39, [132, 178, 224], [132, 178, 224], true);
+            }
+
+            // --- 3B. Стійка ресепшн біля входу ---
+            const recU = (np.uDoor < mU0 + mLen * 0.5) ? (np.uDoor + 1.85) : (np.uDoor - 1.85);
+            if (recU > mU0 + 0.9 && recU < mU1 - 0.9) {
+              addBoxR(recU - 0.75, recU + 0.75, 0.22, 0.82, 0.0, 1.02, [196, 134, 96], [234, 224, 206]);
+              addBoxR(recU - 0.24, recU + 0.24, 0.44, 0.54, 1.02, 1.36, [28, 32, 38]);
+              addBoxR(recU - 0.21, recU + 0.21, 0.53, 0.55, 1.06, 1.33, [92, 168, 232], [92, 168, 232], true);
+            }
+
+            // --- 3C. 2 Чорні силові рами (Power Racks) з помаранчевими вставками та штангами (фото 1000000809, 1000000810) ---
+            const addPowerRack = (ru, rv) => {
+              addBoxR(ru - 1.25, ru + 1.25, rv - 1.10, rv + 1.10, 0.0, 0.03, matBlack, matBlack);
+              const rw = 0.62, rd = 0.58, rh = 2.15;
+              for (const su of [-rw, rw]) {
+                for (const sv of [-rd, rd]) {
+                  addBoxR(ru + su - 0.045, ru + su + 0.045, rv + sv - 0.045, rv + sv + 0.045, 0.03, rh, blackSt);
+                }
+                addBoxR(ru + su - 0.04, ru + su + 0.04, rv - rd, rv + rd, 0.03, 0.11, blackSt);
+                addBoxR(ru + su - 0.04, ru + su + 0.04, rv - rd, rv + rd, rh - 0.09, rh, blackSt);
+                addBoxR(ru + su - 0.05, ru + su + 0.05, rv - rd, rv + rd, 0.72, 0.80, orangePad, orangeTop);
+              }
+              addBoxR(ru - rw, ru + rw, rv - rd - 0.04, rv - rd + 0.04, rh - 0.09, rh, blackSt);
+              addBoxR(ru - rw, ru + rw, rv + rd - 0.04, rv + rd + 0.04, rh - 0.09, rh, blackSt);
+              addBoxR(ru - 1.12, ru + 1.12, rv - 0.12, rv - 0.06, 1.30, 1.35, chromeCol, chromeCol);
+              addPlate(ru - 0.82, rv - 0.09, 1.325, 0.22, 0.05, true, plateGreen);
+              addPlate(ru - 0.90, rv - 0.09, 1.325, 0.20, 0.045, true, plateYellow);
+              addPlate(ru + 0.82, rv - 0.09, 1.325, 0.22, 0.05, true, plateGreen);
+              addPlate(ru + 0.90, rv - 0.09, 1.325, 0.20, 0.045, true, plateYellow);
+            };
+            addPowerRack(rackAreaU - 0.65, D - 1.55);
+            if (mLen >= 10.5) addPowerRack(rackAreaU + 1.95, D - 1.55);
+
+            // --- 3D. Лава для жиму лежачи (чорна рама + помаранчева подушка + штанга із зеленими дисками 10 кг — фото 1000000809!) ---
+            const addBenchPress = (bu, bv) => {
+              addBoxR(bu - 0.56, bu + 0.56, bv - 0.06, bv + 0.06, 0.0, 0.10, blackSt);
+              addBoxR(bu - 0.42, bu - 0.34, bv - 0.05, bv + 0.05, 0.10, 0.42, blackSt);
+              addBoxR(bu + 0.34, bu + 0.42, bv - 0.05, bv + 0.05, 0.10, 0.42, blackSt);
+              addBoxR(bu - 0.62, bu + 0.58, bv - 0.17, bv + 0.17, 0.42, 0.50, orangePad, orangeTop);
+              for (const sv of [-0.52, 0.52]) {
+                addBoxR(bu - 0.58, bu - 0.48, bv + sv - 0.05, bv + sv + 0.05, 0.0, 1.06, blackSt);
+              }
+              addBoxR(bu - 0.56, bu - 0.50, bv - 0.55, bv + 0.55, 0.12, 0.20, blackSt);
+              addBoxR(bu - 0.56, bu - 0.50, bv - 1.08, bv + 1.08, 1.03, 1.08, chromeCol, chromeCol);
+              addPlate(bu - 0.53, bv - 0.78, 1.055, 0.23, 0.055, false, plateGreen);
+              addPlate(bu - 0.53, bv + 0.78, 1.055, 0.23, 0.055, false, plateGreen);
+            };
+            addBenchPress(mU0 + mLen * 0.18, D - 1.85);
+
+            // --- 3E. Гантельний ряд (2 яруси) + 2 помаранчеві лави + тренажер для ніг (фото 1000000813!) ---
+            if (dumbU1 - dumbU0 > 1.8) {
+              const dMidU = (dumbU0 + dumbU1) * 0.5;
+              addBoxR(dumbU0 + 0.15, dumbU1 - 0.15, 0.12, 2.35, 0.0, 0.025, matBlack, matBlack);
+              addBoxR(dumbU0 + 0.20, dumbU1 - 0.20, 0.22, 0.62, 0.36, 0.42, blackSt);
+              addBoxR(dumbU0 + 0.20, dumbU1 - 0.20, 0.22, 0.56, 0.72, 0.78, blackSt);
+              for (const du of [dumbU0 + 0.26, dMidU, dumbU1 - 0.26]) {
+                addBoxR(du - 0.04, du + 0.04, 0.22, 0.62, 0.02, 0.80, blackSt);
+              }
+              const nDumb = 8;
+              for (let di = 0; di < nDumb; di++) {
+                const du = dumbU0 + 0.36 + (dumbU1 - dumbU0 - 0.72) * (di / (nDumb - 1));
+                const dCol = di < 3 ? plateBlue : (di < 5 ? plateGreen : blackSt2);
+                addBoxR(du - 0.07, du + 0.07, 0.28, 0.54, 0.42, 0.54, blackSt);
+                addBoxR(du - 0.06, du + 0.06, 0.28, 0.50, 0.78, 0.89, dCol);
+              }
+              addBoxR(dMidU - 0.85, dMidU - 0.50, 1.35, 2.35, 0.42, 0.50, orangePad, orangeTop);
+              addBoxR(dMidU - 0.72, dMidU - 0.63, 1.45, 2.25, 0.02, 0.42, blackSt);
+              const lu = dMidU + 0.55;
+              addBoxR(lu - 0.24, lu + 0.24, 1.45, 2.15, 0.02, 0.44, blackSt);
+              addBoxR(lu - 0.22, lu + 0.22, 1.48, 1.96, 0.44, 0.54, orangePad, orangeTop);
+              addBoxR(lu - 0.22, lu + 0.22, 1.92, 2.04, 0.54, 1.14, orangePad, orangeTop);
+              addBoxR(lu - 0.32, lu + 0.32, 1.24, 1.38, 0.24, 0.38, orangePad, orangeTop);
+            }
+
+            // --- 3F. Чорний Кросовер (Cable Crossover) з помаранчевими блоками (фото 1000000814, 1000000818!) ---
+            const crossU = np.fitOnRight ? (mU1 - 1.35) : (mU0 + 1.35);
+            const crossV0 = D - 2.95, crossV1 = D - 0.55;
+            if (crossV0 > np.colMidV + 0.2) {
+              for (const cv of [crossV0, crossV1]) {
+                addBoxR(crossU - 0.36, crossU + 0.36, cv - 0.16, cv + 0.16, 0.0, 2.24, blackSt);
+                addBoxR(crossU - 0.24, crossU + 0.24, cv - 0.12, cv + 0.12, 0.12, 1.05, orangePad, orangeTop);
+                addBoxR(crossU - 0.02, crossU + 0.02, cv - 0.02, cv + 0.02, 1.05, 2.20, chromeCol);
+              }
+              addBoxR(crossU - 0.05, crossU + 0.05, crossV0, crossV1, 2.18, 2.26, blackSt);
+            }
+
+            // --- 3G. Біло-червоні силові тренажери на вільних вагах (Hammer / Жим — фото 1000000811, 1000000807!) ---
+            const addWhiteRedMachine = (wu, wv, addPlates = true) => {
+              addBoxR(wu - 0.52, wu + 0.52, wv - 0.56, wv + 0.56, 0.0, 0.10, whiteFr);
+              addBoxR(wu - 0.44, wu - 0.34, wv - 0.46, wv + 0.46, 0.10, 1.62, whiteFr);
+              addBoxR(wu + 0.34, wu + 0.44, wv - 0.46, wv + 0.46, 0.10, 1.62, whiteFr);
+              addBoxR(wu - 0.44, wu + 0.44, wv - 0.46, wv - 0.36, 1.52, 1.64, whiteFr);
+              addBoxR(wu - 0.20, wu + 0.20, wv - 0.22, wv + 0.24, 0.44, 0.54, redPad, redTop);
+              addBoxR(wu - 0.20, wu + 0.20, wv + 0.18, wv + 0.30, 0.54, 1.18, redPad, redTop);
+              if (addPlates) {
+                addPlate(wu - 0.54, wv - 0.28, 0.85, 0.21, 0.05, true, plateBlue);
+                addPlate(wu + 0.54, wv - 0.28, 0.85, 0.21, 0.05, true, plateYellow);
+              }
+            };
+            const wrV = np.colMidV + 0.35;
+            addWhiteRedMachine(mU0 + mLen * 0.48, wrV, true);
+            if (mLen >= 11.5) addWhiteRedMachine(mU0 + mLen * 0.72, wrV, true);
+
+            // --- 3H. Кардіо-зона (орбітреки й велотренажер HouseFit — фото 1000000807, 1000000818!) ---
+            const addCardioBike = (cu, cv, accentCol) => {
+              addBoxR(cu - 0.24, cu + 0.24, cv - 0.56, cv + 0.56, 0.0, 0.08, blackSt);
+              addBoxR(cu - 0.12, cu + 0.12, cv - 0.38, cv + 0.22, 0.08, 0.62, blackSt2);
+              addPlate(cu - 0.13, cv - 0.16, 0.36, 0.20, 0.03, true, accentCol);
+              addPlate(cu + 0.13, cv - 0.16, 0.36, 0.20, 0.03, true, accentCol);
+              addBoxR(cu - 0.04, cu + 0.04, cv - 0.42, cv - 0.34, 0.55, 1.38, blackSt);
+              addBoxR(cu - 0.28, cu + 0.28, cv - 0.44, cv - 0.36, 1.24, 1.32, blackSt);
+              addBoxR(cu - 0.15, cu + 0.15, cv - 0.46, cv - 0.34, 1.34, 1.50, [32, 36, 44], [64, 128, 176]);
+              addBoxR(cu - 0.09, cu + 0.09, cv + 0.14, cv + 0.36, 0.76, 0.84, [30, 32, 36]);
+            };
+            const cardioBaseU = mU0 + mLen * 0.24;
+            addCardioBike(cardioBaseU - 0.75, 2.35, plateYellow);
+            addCardioBike(cardioBaseU + 0.25, 2.35, plateRed);
+            addCardioBike(cardioBaseU + 1.25, 2.35, plateYellow);
+
+            // ----------------------------------------------------------------
+            // 4. ОКРЕМА ФІТНЕС-СТУДІЯ (ДЕРЕВ'ЯНИЙ ЛАМІНАТ, ВЕЛИКЕ ДЗЕРКАЛО, ЗЕЛЕНІ ГАНТЕЛІ, ФІТБОЛИ, МАТИ — фото 1000000808.jpg!)
+            // ----------------------------------------------------------------
+            const fitLen = fitU1 - fitU0;
+            if (fitLen >= 2.8) {
+              addMirrorU(fitU0 + 0.35, fitU1 - 0.35, D - 0.02, -1, 0.52, H - 0.52);
+
+              const nGreen = Math.max(8, Math.min(14, Math.floor(fitLen * 2.2)));
+              for (let gi = 0; gi < nGreen; gi++) {
+                const gu = fitU0 + 0.55 + (fitLen - 1.10) * (gi / (nGreen - 1));
+                const gC = (gi === nGreen - 3) ? [52, 86, 176] : [42, 162, 82];
+                addBoxR(gu - 0.04, gu + 0.04, D - 0.55, D - 0.28, 0.0, 0.10, gC, gC);
+              }
+
+              const rackU = np.fitOnRight ? (fitU1 - 0.72) : (fitU0 + 0.72);
+              for (const su of [-0.55, 0.55]) {
+                addBoxR(rackU + su - 0.03, rackU + su + 0.03, 0.25, 0.85, 0.0, 2.25, [186, 192, 200]);
+              }
+              const ballCols = [[44, 118, 214], [142, 72, 188], [224, 78, 152], [234, 126, 48], [62, 146, 224], [176, 68, 172]];
+              for (let bi = 0; bi < 6; bi++) {
+                const row = (bi / 2) | 0, colI = bi % 2;
+                const bu = rackU + (colI === 0 ? -0.26 : 0.26);
+                const by0 = 0.22 + row * 0.68;
+                addCylUV(bu, 0.55, 0.26, yG + by0, yG + by0 + 0.50, ballCols[bi], 8);
+              }
+
+              const matWallU = np.fitOnRight ? (fitU1 - 0.14) : (fitU0 + 0.14);
+              addBoxR(matWallU - 0.10, matWallU + 0.10, D * 0.42, D * 0.68, 0.0, 1.05, [38, 86, 168], [52, 104, 188]);
+              addBoxR(fitU0 + fitLen * 0.28, fitU0 + fitLen * 0.62, D * 0.34, D * 0.48, 0.006, 0.025, [226, 148, 176], [238, 166, 192]);
             }
           }
         }
@@ -11039,6 +11917,18 @@
         gl.uniform3f(this.uSunDir, sunDx, sunDy, sunDz);
         gl.uniform3f(this.uSunGlowCol, sunGlow[0], sunGlow[1], sunGlow[2]);
         gl.uniform3f(this.uSkyTopWorld, skyTop[0] / 255, skyTop[1] / 255, skyTop[2] / 255);
+        const npCut = (typeof getNewPower === "function") ? getNewPower() : null;
+        if (npCut && npCut.readyHeights) {
+          gl.uniform4f(this.uCutPit, npCut.pitCutCx, npCut.pitCutCz, npCut.tx, npCut.tz);
+          gl.uniform4f(this.uCutPitSize, npCut.pitCutHalfU, npCut.pitCutHalfV, 1.0, 0.0);
+          gl.uniform4f(this.uCutRoom, npCut.roomCutCx, npCut.roomCutCz, npCut.tx, npCut.tz);
+          gl.uniform2f(this.uCutRoomSize, npCut.roomCutHalfU, npCut.roomCutHalfV);
+        } else {
+          gl.uniform4f(this.uCutPit, 0, 0, 1, 0);
+          gl.uniform4f(this.uCutPitSize, 0, 0, 0.0, 0.0);
+          gl.uniform4f(this.uCutRoom, 0, 0, 1, 0);
+          gl.uniform2f(this.uCutRoomSize, 0, 0);
+        }
 
         const scData = (typeof chrono !== "undefined" && chrono) ? chrono.getBeamData(camX, camY, camZ, sinY, cosY, sinP, cosP, currentEra) : null;
         if (scData && scData.active) {
@@ -11142,6 +12032,17 @@
           const shTint = (timeIdx === 0) ? [0.10, 0.08, 0.16] : ((timeIdx === 1) ? [0.07, 0.10, 0.16] : [0.02, 0.03, 0.06]);
           gl.uniform3f(this.uShCol, shTint[0], shTint[1], shTint[2]);
           gl.uniform2f(this.uShFogRange, fNear, fFar);
+          if (npCut && npCut.readyHeights) {
+            gl.uniform4f(this.uShCutPit, npCut.pitCutCx, npCut.pitCutCz, npCut.tx, npCut.tz);
+            gl.uniform4f(this.uShCutPitSize, npCut.pitCutHalfU, npCut.pitCutHalfV, 1.0, 0.0);
+            gl.uniform4f(this.uShCutRoom, npCut.roomCutCx, npCut.roomCutCz, npCut.tx, npCut.tz);
+            gl.uniform2f(this.uShCutRoomSize, npCut.roomCutHalfU, npCut.roomCutHalfV);
+          } else {
+            gl.uniform4f(this.uShCutPit, 0, 0, 1, 0);
+            gl.uniform4f(this.uShCutPitSize, 0, 0, 0.0, 0.0);
+            gl.uniform4f(this.uShCutRoom, 0, 0, 1, 0);
+            gl.uniform2f(this.uShCutRoomSize, 0, 0);
+          }
 
           gl.enable(gl.BLEND);
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -11843,6 +12744,7 @@
 
       _isPosFree(cx, cz, cyaw, buildings, bounds, carY = null, prevX = null, prevZ = null) {
         if (cx < bounds[0] + 4 || cx > bounds[1] - 4 || cz < bounds[2] + 4 || cz > bounds[3] - 4) return false;
+        if (currentEra === 2026 && (!carY || carY < (terrain ? terrain.getY(cx, cz) + 2.4 : 2.4)) && isInsideNewPowerPit(cx, cz, 1.35)) return false;
         const fx = Math.sin(cyaw), fz = Math.cos(cyaw);
         const rx = Math.cos(cyaw), rz = -Math.sin(cyaw);
         const fl = [cx + fx * 1.84 - rx * 0.75, cz + fz * 1.84 - rz * 0.75];
@@ -17799,6 +18701,10 @@
           drawPillLabel(metrotram.x0, metrotram.z0, "СТ Міська лікарня (2М)", "#bfe6ff", "rgba(18,46,82,0.88)", 11);
           drawPillLabel(metrotram.x1, metrotram.z1, "СТ Сонячна (2М)", "#ffe0b2", "rgba(92,46,18,0.88)", 11);
         }
+        if (!is72 && this.zoom >= 1.9 && school130Building && school130Building.newPower) {
+          const npM = school130Building.newPower;
+          drawPillLabel(npM.entX, npM.entZ, "🏋 New Power", "#ffd8b8", "rgba(96,42,24,0.90)", 10);
+        }
 
         // Точные номера домов прямо на зданиях при приближении (zoom >= 2.1)
         if (!is72 && this.zoom >= 2.1 && this.zoom < 5.4) {
@@ -18492,10 +19398,13 @@
             camY = targetEye;
             hop.vy = 0;
           }
-          // Не дозволяємо голові пройти крізь стелю 1-го поверху школи №130 при стрибку
+          // Не дозволяємо голові пройти крізь стелю 1-го поверху школи №130 або підвалу New Power при стрибку
           if (isInsideSchool130(camX, camZ)) {
             const ceilMaxY = (school130Building.yFloor || 0.0) + school130Building.schoolInterior.ceilRelY - 0.28;
             if (camY > ceilMaxY) { camY = ceilMaxY; if (hop.vy > 0) hop.vy = 0; }
+          } else if (isInsideNewPower(camX, camZ, camY - hop.eyeY)) {
+            const ceilMaxNp = school130Building.newPower.yCeil - 0.25;
+            if (camY > ceilMaxNp) { camY = ceilMaxNp; if (hop.vy > 0) hop.vy = 0; }
           }
         }
       }
@@ -18581,6 +19490,19 @@
             if (d < Math.min(nearestLabelD, 65.0)) { nearestLabelD = d; nearestLabel = sl.label; }
           }
         }
+        const npHud = getNewPower();
+        if (npHud && npHud.readyHeights) {
+          if (isInsideNewPower(camX, camZ, camY - hop.eyeY)) {
+            nearestLabel = "🏋 New Power — спортзал (вул. Незалежності України, 12)";
+            nearestLabelD = 0.0;
+          } else {
+            const dNp = Math.hypot(npHud.entX - camX, npHud.entZ - camZ);
+            if (dNp < 14.0) {
+              nearestLabel = "🏋 New Power (вхід у спортзал)";
+              nearestLabelD = dNp;
+            }
+          }
+        }
         glRenderer.bakeStatic(
           aw, currentEra === 1972 ? aw.props : PROPS, terrain,
           currentEra, timeIdx, seasons.idx, theme, seasonTheme, weather.idx
@@ -18636,7 +19558,7 @@
       }
 
       zaz.drawExteriorGlows2D(g, camX, camY, camZ, cosY, sinY, cosP, sinP, now * 0.001, timeIdx);
-      const indoorsNow = (!droneMode && !zaz.inCar && isInsideSchool130(camX, camZ));
+      const indoorsNow = (!droneMode && !zaz.inCar && (isInsideSchool130(camX, camZ) || isInsideNewPower(camX, camZ, camY - hop.eyeY)));
       if (!indoorsNow) {
         weather.updateAndDraw(g, W, H, dt, timeIdx, yaw, effPitch, zaz.inCar);
         seasons.updateAndDrawWeather(g, W, H, dt, timeIdx, weather.idx <= 1);
@@ -19016,7 +19938,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v31 | Вікна школи лише зсередини + живий звук + ручні фари ЗАЗ`;
+        zaz.bannerText = `WebGL v32 | Спортзал New Power у підвалі школи №130`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
