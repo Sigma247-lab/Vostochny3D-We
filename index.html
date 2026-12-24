@@ -625,6 +625,149 @@
       border: 1px solid rgba(255, 255, 255, 0.35);
       background: linear-gradient(90deg, #2c6a6e 0%, #438c67 24%, #8bb063 50%, #d6be76 76%, #c97e52 100%);
     }
+    #fullMapModal.nav-open .fm-legend {
+      display: none;
+    }
+    #fullMapModal.nav-open .fm-relief-bar.open {
+      bottom: auto;
+      top: 66px;
+    }
+    .fm-nav-panel {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 3;
+      width: min(440px, calc(100% - 24px));
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 12px 13px;
+      border-radius: 15px;
+      background: rgba(14, 21, 34, 0.94);
+      border: 1.5px solid rgba(72, 232, 220, 0.55);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.62);
+      color: #eef6ff;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .fm-nav-panel.open {
+      display: flex;
+    }
+    .fm-nav-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fm-nav-dest {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f4f9ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .fm-nav-dismiss {
+      background: transparent;
+      border: none;
+      color: #93b0d4;
+      font-size: 21px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+    .fm-nav-modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .fm-nav-mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(165, 198, 232, 0.28);
+      background: rgba(24, 34, 52, 0.92);
+      color: #c8def5;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .fm-nav-mode-btn.active {
+      background: rgba(22, 118, 126, 0.52);
+      border-color: #5cf5e0;
+      color: #ffffff;
+    }
+    .fm-nav-mode-top {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .fm-nav-mode-sub {
+      font-size: 11px;
+      color: #9ad8e8;
+      font-variant-numeric: tabular-nums;
+    }
+    .fm-nav-mode-btn.active .fm-nav-mode-sub {
+      color: #c8fff4;
+    }
+    .fm-nav-eta-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(10, 17, 29, 0.88);
+      border: 1px solid rgba(118, 224, 212, 0.28);
+      font-variant-numeric: tabular-nums;
+    }
+    .fm-nav-eta-main {
+      font-size: 14px;
+      font-weight: 800;
+      color: #6ef7dc;
+    }
+    .fm-nav-eta-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: #c4dcf4;
+    }
+    .fm-nav-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .fm-nav-go {
+      flex: 1.3;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(132, 255, 226, 0.55);
+      background: #178a78;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fm-nav-go:active {
+      background: #127061;
+    }
+    .fm-nav-clear {
+      flex: 1;
+      padding: 10px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 176, 176, 0.5);
+      background: #b8363a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fm-nav-clear:active {
+      background: #96282b;
+    }
     .fm-legend {
       position: absolute;
       left: 12px;
@@ -884,7 +1027,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта на весь екран, <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (клік по карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -942,6 +1085,30 @@
       <span class="fm-leg-item"><span class="fm-sq" style="background:#eb8232"></span>VARUS</span>
       <span class="fm-leg-item"><span class="fm-sq" style="background:#eed45c"></span>Школа</span>
       <span class="fm-leg-item"><span class="fm-sq" style="background:#76b2c6"></span>Лісового 25</span>
+    </div>
+    <div class="fm-nav-panel" id="fmNavPanel">
+      <div class="fm-nav-head">
+        <span class="fm-nav-dest" id="fmNavDest">📍 Оберіть точку на карті</span>
+        <button class="fm-nav-dismiss" id="btnFmNavDismiss" type="button" title="Згорнути панель">&times;</button>
+      </div>
+      <div class="fm-nav-modes">
+        <button class="fm-nav-mode-btn active" id="btnFmModeWalk" type="button">
+          <span class="fm-nav-mode-top">🚶 Пішки</span>
+          <span class="fm-nav-mode-sub" id="fmWalkMeta">—</span>
+        </button>
+        <button class="fm-nav-mode-btn" id="btnFmModeCar" type="button">
+          <span class="fm-nav-mode-top">🚗 На авто</span>
+          <span class="fm-nav-mode-sub" id="fmCarMeta">—</span>
+        </button>
+      </div>
+      <div class="fm-nav-eta-box">
+        <span class="fm-nav-eta-main" id="fmNavEtaMain">Прибуття —</span>
+        <span class="fm-nav-eta-meta" id="fmNavEtaMeta">—</span>
+      </div>
+      <div class="fm-nav-actions">
+        <button class="fm-nav-go" id="btnFmNavGo" type="button">🧭 Прокласти маршрут</button>
+        <button class="fm-nav-clear" id="btnFmNavClear" type="button" style="display:none">✕ Скинути маршрут</button>
+      </div>
     </div>
   </div>
 
@@ -5855,6 +6022,28 @@
         }
       }
 
+      playNavCue(kind = "start") {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const notes = kind === "arrive"
+          ? [[0, 523.25], [0.10, 659.25], [0.20, 783.99], [0.31, 1046.5]]
+          : (kind === "cancel"
+            ? [[0, 493.88], [0.08, 349.23]]
+            : [[0, 587.33], [0.09, 880.0]]);
+        notes.forEach(([dt0, fr]) => {
+          const t = now + dt0;
+          const o = ctx.createOscillator();
+          const gN = ctx.createGain();
+          o.type = "sine";
+          o.frequency.value = fr;
+          gN.gain.setValueAtTime(0.001, t);
+          gN.gain.linearRampToValueAtTime(kind === "arrive" ? 0.14 : 0.11, t + 0.015);
+          gN.gain.exponentialRampToValueAtTime(0.0008, t + (kind === "arrive" ? 0.30 : 0.18));
+          o.connect(gN).connect(this.masterGain);
+          o.start(t); o.stop(t + 0.32);
+        });
+      }
+
       playUiClick(kind = "tap") {
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
@@ -6514,7 +6703,8 @@
               { key: "chat",    label: "Чат 💬" },
               { key: "gear",    label: "Налаштування ⚙" },
               { key: "fs",      label: "Повний екран ⛶" },
-              { key: "scanner", label: "Хроносканер 📡" }
+              { key: "scanner", label: "Хроносканер 📡" },
+              { key: "nav",     label: "Навігатор 🧭" }
             ]
           },
           {
@@ -9063,6 +9253,9 @@
           metrotram.emitDynamicWebGL(this.dynMesh, timeIdx, tint, nowSec);
         }
         netObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec);
+        if (typeof navigator3d !== "undefined" && navigator3d) {
+          navigator3d.emitWebGL(this.dynMesh, camX, camY, camZ, nowSec);
+        }
         if (this.dynMesh.len > 0) {
           this._upload("dynamic", this.dynMesh.view(), gl.DYNAMIC_DRAW);
           drawLayer("dynamic", -0.5, -1.0);
@@ -12540,6 +12733,7 @@
       sfx.playTimeJump(0);
       glRenderer.bakedKey = "";
       rebuildMinimap();
+      if (typeof navigator3d !== "undefined" && navigator3d) navigator3d.onEraChanged();
       zaz.bannerText = currentEra === 1972
         ? "⚡ 15.07.1972 — МТФ І СТЕПОВІ ПОЛЯ"
         : "⚡ 2026 — МІКРОРАЙОН СХІДНИЙ-2, 3";
@@ -12770,6 +12964,959 @@
     }
 
 
+
+    // ========================================================================
+    // НАВІГАТОР І ПРОКЛАДАННЯ МАРШРУТІВ (A* ПО ДОРОГАХ, ПІШКИ / НА АВТО, ETA ЯК У ТАКСІ UKLON)
+    // ========================================================================
+    class RouteNavigator {
+      constructor() {
+        this.graphs = {}; // era -> { nodes, adj, edges }
+        this.active = false;
+        this.era = 2026;
+        this.mode = "walk"; // "walk" | "car"
+        this.goalX = 0;
+        this.goalZ = 0;
+        this.goalLabel = "";
+        this.pts = [];       // [[x, z], ...] залишок маршруту від гравця до цілі
+        this.totalDistM = 0;
+        this.remDistM = 0;
+        this.etaSec = 0;
+        this.calcSpeedKmh = 5;
+        this.liveSpeedKmh = 0;
+        this.arrivalStr = "";
+        this.nextTurnIcon = "⬆";
+        this.nextTurnText = "Прямо";
+        this.nextTurnDist = 0;
+
+        // Згладжування реальної швидкості для точного розрахунку прибуття (як в Uklon)
+        this._prevX = null;
+        this._prevZ = null;
+        this._smoothSpdMs = 0;
+        this._stopTimer = 0;
+        this._rerouteCd = 0;
+        this._lastHudCard = null;
+        this._lastResetRect = null;
+        this._lastModeRect = null;
+      }
+
+      _isCarRoad(r) {
+        if (!r) return false;
+        const k = String(r.kind || "").toLowerCase();
+        if (k === "footway" || k === "path" || k === "pedestrian" || k === "steps") return false;
+        return (r.w || 3.5) >= 3.5;
+      }
+
+      _roadCostFactor(r, mode) {
+        const k = String((r && r.kind) || "").toLowerCase();
+        if (mode === "car") {
+          if (k === "primary" || k === "secondary") return 0.92;
+          if (k === "tertiary" || k === "residential" || k === "unclassified") return 1.00;
+          if (k === "service" || (r && r.w >= 3.5)) return 1.14;
+          return 16.0; // Пішохідні доріжки — лише крайній вихід із двору
+        } else {
+          if (k === "footway" || k === "path" || k === "pedestrian") return 1.00;
+          if (k === "service" || k === "residential" || k === "unclassified") return 1.04;
+          return 1.18;
+        }
+      }
+
+      _segCrossesFence(x0, z0, x1, z1, era) {
+        if (era !== 2026 || typeof metrotram === "undefined" || !metrotram || !metrotram.ready) return false;
+        const gy = terrain ? terrain.getY((x0 + x1) * 0.5, (z0 + z1) * 0.5) : 0.0;
+        return metrotram.crossesFence(x0, z0, x1, z1, gy, 0.40);
+      }
+
+      _ensureGraph(era) {
+        const aw = (era === 1972) ? world1972 : world2026;
+        if (!aw) return null;
+        const key = `${era}_${aw.rawRoads ? aw.rawRoads.length : 0}`;
+        if (this.graphs[key]) return this.graphs[key];
+
+        const nodes = [];
+        const adj = [];
+        const edges = [];
+        const cellMap = new Map();
+        const CELL = 2.0;
+
+        const addNode = (x, z) => {
+          const cx = Math.round(x / CELL), cz = Math.round(z / CELL);
+          let bestId = -1, bestD2 = 1.9 * 1.9;
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dz = -1; dz <= 1; dz++) {
+              const bucket = cellMap.get(`${cx + dx}_${cz + dz}`);
+              if (!bucket) continue;
+              for (let i = 0; i < bucket.length; i++) {
+                const id = bucket[i];
+                const d2 = (nodes[id].x - x) ** 2 + (nodes[id].z - z) ** 2;
+                if (d2 < bestD2) { bestD2 = d2; bestId = id; }
+              }
+            }
+          }
+          if (bestId >= 0) return bestId;
+          const id = nodes.length;
+          nodes.push({ x, z, isCar: false });
+          adj.push([]);
+          const k = `${cx}_${cz}`;
+          if (!cellMap.has(k)) cellMap.set(k, [id]);
+          else cellMap.get(k).push(id);
+          return id;
+        };
+
+        const addEdge = (a, b, dist, rMeta) => {
+          if (a === b || dist < 0.05) return;
+          if (this._segCrossesFence(nodes[a].x, nodes[a].z, nodes[b].x, nodes[b].z, era)) return;
+          const isCar = this._isCarRoad(rMeta);
+          if (isCar) { nodes[a].isCar = true; nodes[b].isCar = true; }
+          const wWalk = dist * this._roadCostFactor(rMeta, "walk");
+          const wCar = dist * this._roadCostFactor(rMeta, "car");
+          const eIdx = edges.length;
+          edges.push({ a, b, dist, wWalk, wCar, isCar, name: (rMeta && rMeta.name) || "" });
+          adj[a].push({ to: b, dist, wWalk, wCar, isCar, eIdx });
+          adj[b].push({ to: a, dist, wWalk, wCar, isCar, eIdx });
+        };
+
+        const rawRoads = aw.rawRoads || [];
+        for (let ri = 0; ri < rawRoads.length; ri++) {
+          const r = rawRoads[ri];
+          if (!r.pts || r.pts.length < 2) continue;
+          let prevId = addNode(r.pts[0][0], r.pts[0][1]);
+          for (let j = 1; j < r.pts.length; j++) {
+            const p0 = r.pts[j - 1], p1 = r.pts[j];
+            const segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+            if (segLen < 0.4) continue;
+            const steps = Math.max(1, Math.ceil(segLen / 28.0));
+            for (let s = 1; s <= steps; s++) {
+              const t = s / steps;
+              const nx = p0[0] + (p1[0] - p0[0]) * t;
+              const nz = p0[1] + (p1[1] - p0[1]) * t;
+              const curId = addNode(nx, nz);
+              const d = Math.hypot(nodes[curId].x - nodes[prevId].x, nodes[curId].z - nodes[prevId].z);
+              addEdge(prevId, curId, d, r);
+              prevId = curId;
+            }
+          }
+        }
+
+        // Зшиваємо близькі тупикові вузли з сусідніми дорогами (Т-перехрестя OSM)
+        const baseEdgeCount = edges.length;
+        for (let ni = 0; ni < nodes.length; ni++) {
+          if (adj[ni].length > 2) continue;
+          const nd = nodes[ni];
+          let bestProj = null, bestD = 5.5, bestE = null;
+          for (let ei = 0; ei < baseEdgeCount; ei++) {
+            const e = edges[ei];
+            if (e.a === ni || e.b === ni) continue;
+            const pa = nodes[e.a], pb = nodes[e.b];
+            if (Math.abs(nd.x - (pa.x + pb.x) * 0.5) > 22 || Math.abs(nd.z - (pa.z + pb.z) * 0.5) > 22) continue;
+            const dx = pb.x - pa.x, dz = pb.z - pa.z, l2 = dx * dx + dz * dz;
+            if (l2 < 1e-6) continue;
+            const t = Math.max(0, Math.min(1, ((nd.x - pa.x) * dx + (nd.z - pa.z) * dz) / l2));
+            const px = pa.x + t * dx, pz = pa.z + t * dz;
+            const d = Math.hypot(nd.x - px, nd.z - pz);
+            if (d < bestD && d > 0.25) {
+              if (!this._segCrossesFence(nd.x, nd.z, px, pz, era)) {
+                bestD = d;
+                bestProj = [px, pz, t];
+                bestE = e;
+              }
+            }
+          }
+          if (bestE && bestProj) {
+            const targetId = bestProj[2] < 0.25 ? bestE.a : (bestProj[2] > 0.75 ? bestE.b : addNode(bestProj[0], bestProj[1]));
+            if (targetId !== bestE.a && targetId !== bestE.b) {
+              const dA = Math.hypot(nodes[targetId].x - nodes[bestE.a].x, nodes[targetId].z - nodes[bestE.a].z);
+              const dB = Math.hypot(nodes[targetId].x - nodes[bestE.b].x, nodes[targetId].z - nodes[bestE.b].z);
+              const meta = { w: bestE.isCar ? 6.0 : 1.8, kind: bestE.isCar ? "residential" : "footway", name: bestE.name };
+              addEdge(bestE.a, targetId, dA, meta);
+              addEdge(targetId, bestE.b, dB, meta);
+            }
+            const dConn = Math.hypot(nd.x - nodes[targetId].x, nd.z - nodes[targetId].z);
+            const cMeta = { w: (nd.isCar && bestE.isCar) ? 4.0 : 1.8, kind: (nd.isCar && bestE.isCar) ? "service" : "footway", name: "" };
+            addEdge(ni, targetId, dConn, cMeta);
+          }
+        }
+
+        // З’єднуємо ізольовані дворики з основною мережею короткими містками (без перетину будинків і П6В)
+        const comp = new Int32Array(nodes.length).fill(-1);
+        const compLists = [];
+        for (let i = 0; i < nodes.length; i++) {
+          if (comp[i] !== -1) continue;
+          const cid = compLists.length;
+          const list = [];
+          const q = [i];
+          comp[i] = cid;
+          while (q.length) {
+            const u = q.pop();
+            list.push(u);
+            const nb = adj[u];
+            for (let j = 0; j < nb.length; j++) {
+              const v = nb[j].to;
+              if (comp[v] === -1) { comp[v] = cid; q.push(v); }
+            }
+          }
+          compLists.push(list);
+        }
+        if (compLists.length > 1) {
+          let mainCid = 0;
+          for (let c = 1; c < compLists.length; c++) {
+            if (compLists[c].length > compLists[mainCid].length) mainCid = c;
+          }
+          const mainNodes = compLists[mainCid];
+          for (let c = 0; c < compLists.length; c++) {
+            if (c === mainCid) continue;
+            let bestA = -1, bestB = -1, bestD = 42.0;
+            const list = compLists[c];
+            for (let i = 0; i < list.length; i++) {
+              const u = list[i], nu = nodes[u];
+              for (let j = 0; j < mainNodes.length; j++) {
+                const v = mainNodes[j], nv = nodes[v];
+                const d = Math.hypot(nu.x - nv.x, nu.z - nv.z);
+                if (d < bestD) {
+                  const mx = (nu.x + nv.x) * 0.5, mz = (nu.z + nv.z) * 0.5;
+                  if (!this._segCrossesFence(nu.x, nu.z, nv.x, nv.z, era) && !pointHitsAnyBuilding(mx, mz, aw.buildings)) {
+                    bestD = d; bestA = u; bestB = v;
+                  }
+                }
+              }
+            }
+            if (bestA >= 0 && bestB >= 0) {
+              const bothCar = nodes[bestA].isCar && nodes[bestB].isCar;
+              addEdge(bestA, bestB, bestD, { w: bothCar ? 3.8 : 1.8, kind: bothCar ? "service" : "footway", name: "" });
+            }
+          }
+        }
+
+        const graph = { nodes, adj, edges };
+        this.graphs[key] = graph;
+        return graph;
+      }
+
+      _snapToGraph(graph, px, pz, mode, era) {
+        const { nodes, edges } = graph;
+        const findBest = (carOnly, maxD) => {
+          let best = null, bestD = maxD;
+          for (let i = 0; i < edges.length; i++) {
+            const e = edges[i];
+            if (carOnly && !e.isCar) continue;
+            const pa = nodes[e.a], pb = nodes[e.b];
+            const dx = pb.x - pa.x, dz = pb.z - pa.z, l2 = dx * dx + dz * dz;
+            if (l2 < 1e-6) continue;
+            const t = Math.max(0, Math.min(1, ((px - pa.x) * dx + (pz - pa.z) * dz) / l2));
+            const sx = pa.x + t * dx, sz = pa.z + t * dz;
+            const d = Math.hypot(px - sx, pz - sz);
+            if (d < bestD && !this._segCrossesFence(px, pz, sx, sz, era)) {
+              bestD = d;
+              best = { edge: e, t, x: sx, z: sz, dist: d };
+            }
+          }
+          return best;
+        };
+        if (mode === "car") {
+          return findBest(true, 95.0) || findBest(false, 220.0);
+        }
+        return findBest(false, 220.0);
+      }
+
+      computeRoute(startX, startZ, goalX, goalZ, mode = "walk", era = currentEra) {
+        const directDist = Math.hypot(goalX - startX, goalZ - startZ);
+        if (directDist < 4.0) {
+          return { pts: [[startX, startZ], [goalX, goalZ]], distM: directDist, isDirect: true };
+        }
+        const graph = this._ensureGraph(era);
+        if (!graph || !graph.nodes.length || !graph.edges.length) {
+          return { pts: [[startX, startZ], [goalX, goalZ]], distM: directDist, isDirect: true };
+        }
+
+        const sSnap = this._snapToGraph(graph, startX, startZ, mode, era);
+        const gSnap = this._snapToGraph(graph, goalX, goalZ, mode, era);
+        if (!sSnap || !gSnap) {
+          return { pts: [[startX, startZ], [goalX, goalZ]], distM: directDist, isDirect: true };
+        }
+
+        if (sSnap.edge === gSnap.edge && directDist < 40.0) {
+          const pts = [[startX, startZ], [sSnap.x, sSnap.z], [gSnap.x, gSnap.z], [goalX, goalZ]];
+          return { pts: this._cleanPts(pts), distM: this._polylineLen(pts), isDirect: false };
+        }
+
+        const N = graph.nodes.length;
+        const S = N, G = N + 1;
+        const totalN = N + 2;
+        const { nodes, adj } = graph;
+
+        const getPos = (id) => (id === S ? sSnap : (id === G ? gSnap : nodes[id]));
+        const wFactor = (e) => (mode === "car" ? (e.isCar ? 1.0 : 16.0) : 1.0);
+
+        const sLinks = [
+          { to: sSnap.edge.a, cost: Math.hypot(sSnap.x - nodes[sSnap.edge.a].x, sSnap.z - nodes[sSnap.edge.a].z) * wFactor(sSnap.edge) },
+          { to: sSnap.edge.b, cost: Math.hypot(sSnap.x - nodes[sSnap.edge.b].x, sSnap.z - nodes[sSnap.edge.b].z) * wFactor(sSnap.edge) }
+        ];
+        if (sSnap.edge === gSnap.edge) {
+          sLinks.push({ to: G, cost: Math.hypot(sSnap.x - gSnap.x, sSnap.z - gSnap.z) * wFactor(sSnap.edge) });
+        }
+        const gA = gSnap.edge.a, gB = gSnap.edge.b;
+        const gCostA = Math.hypot(gSnap.x - nodes[gA].x, gSnap.z - nodes[gA].z) * wFactor(gSnap.edge);
+        const gCostB = Math.hypot(gSnap.x - nodes[gB].x, gSnap.z - nodes[gB].z) * wFactor(gSnap.edge);
+
+        const gScore = new Float64Array(totalN);
+        gScore.fill(Infinity);
+        const parent = new Int32Array(totalN).fill(-1);
+        const closed = new Uint8Array(totalN);
+
+        const heapN = [];
+        const heapF = [];
+        const pushH = (node, f) => {
+          heapN.push(node); heapF.push(f);
+          let i = heapN.length - 1;
+          while (i > 0) {
+            const p = (i - 1) >> 1;
+            if (heapF[p] <= heapF[i]) break;
+            [heapN[p], heapN[i]] = [heapN[i], heapN[p]];
+            [heapF[p], heapF[i]] = [heapF[i], heapF[p]];
+            i = p;
+          }
+        };
+        const popH = () => {
+          const top = heapN[0];
+          const lastN = heapN.pop(), lastF = heapF.pop();
+          if (heapN.length > 0) {
+            heapN[0] = lastN; heapF[0] = lastF;
+            let i = 0; const len = heapN.length;
+            while (true) {
+              let l = (i << 1) + 1, r = l + 1, sm = i;
+              if (l < len && heapF[l] < heapF[sm]) sm = l;
+              if (r < len && heapF[r] < heapF[sm]) sm = r;
+              if (sm === i) break;
+              [heapN[i], heapN[sm]] = [heapN[sm], heapN[i]];
+              [heapF[i], heapF[sm]] = [heapF[sm], heapF[i]];
+              i = sm;
+            }
+          }
+          return top;
+        };
+
+        gScore[S] = 0;
+        pushH(S, Math.hypot(sSnap.x - gSnap.x, sSnap.z - gSnap.z) * 0.90);
+
+        let found = false;
+        while (heapN.length > 0) {
+          const u = popH();
+          if (closed[u]) continue;
+          if (u === G) { found = true; break; }
+          closed[u] = 1;
+          const gu = gScore[u];
+
+          if (u === S) {
+            for (let i = 0; i < sLinks.length; i++) {
+              const lk = sLinks[i];
+              const ng = gu + lk.cost;
+              if (ng < gScore[lk.to]) {
+                gScore[lk.to] = ng; parent[lk.to] = u;
+                const p = getPos(lk.to);
+                pushH(lk.to, ng + Math.hypot(p.x - gSnap.x, p.z - gSnap.z) * 0.90);
+              }
+            }
+          } else {
+            const nbs = adj[u];
+            for (let i = 0; i < nbs.length; i++) {
+              const nb = nbs[i];
+              if (closed[nb.to]) continue;
+              const stepC = (mode === "car") ? nb.wCar : nb.wWalk;
+              const ng = gu + stepC;
+              if (ng < gScore[nb.to]) {
+                gScore[nb.to] = ng; parent[nb.to] = u;
+                const p = nodes[nb.to];
+                pushH(nb.to, ng + Math.hypot(p.x - gSnap.x, p.z - gSnap.z) * 0.90);
+              }
+            }
+            if (u === gA && gu + gCostA < gScore[G]) {
+              gScore[G] = gu + gCostA; parent[G] = u;
+              pushH(G, gScore[G]);
+            } else if (u === gB && gu + gCostB < gScore[G]) {
+              gScore[G] = gu + gCostB; parent[G] = u;
+              pushH(G, gScore[G]);
+            }
+          }
+        }
+
+        if (!found) {
+          return { pts: [[startX, startZ], [goalX, goalZ]], distM: directDist, isDirect: true };
+        }
+
+        const rawPath = [];
+        let cur = G;
+        while (cur !== -1) {
+          const p = getPos(cur);
+          rawPath.push([p.x, p.z]);
+          cur = parent[cur];
+        }
+        rawPath.reverse();
+        const fullPts = [[startX, startZ], ...rawPath, [goalX, goalZ]];
+        const cleaned = this._cleanPts(fullPts);
+        return { pts: cleaned, distM: this._polylineLen(cleaned), isDirect: false };
+      }
+
+      _cleanPts(pts) {
+        const out = [];
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > 0.7) {
+            out.push([p[0], p[1]]);
+          }
+        }
+        if (pts.length >= 2 && out.length < 2) return [pts[0], pts[pts.length - 1]];
+        return out;
+      }
+
+      _polylineLen(pts) {
+        let s = 0;
+        for (let i = 1; i < pts.length; i++) {
+          s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        }
+        return s;
+      }
+
+      getBaseSpeedMs(mode = this.mode) {
+        if (droneMode) return 32.0; // ~115 км/год
+        if (mode === "car") return 42.0 / 3.6; // ~42 км/год по району на ЗАЗ
+        if (hop && hop.enabled) return hop.hopSpd; // ~52 км/год у режимі стрибків
+        return hop ? hop.walkSpd : (5.0 / 3.6); // 5.0 км/год пішки
+      }
+
+      estimateEta(distM, mode = this.mode, useLiveSpeed = false) {
+        const baseMs = this.getBaseSpeedMs(mode);
+        let effMs = baseMs;
+        if (useLiveSpeed && this._smoothSpdMs > 0.45) {
+          const liveWeight = this._stopTimer < 2.2 ? 0.78 : Math.max(0.0, 0.78 * (1.0 - (this._stopTimer - 2.2) / 5.0));
+          effMs = Math.max(0.65, this._smoothSpdMs * liveWeight + baseMs * (1.0 - liveWeight));
+        }
+        const sec = Math.max(1, Math.round(distM / Math.max(0.5, effMs)));
+        return {
+          sec,
+          speedKmh: Math.round(effMs * 3.6),
+          arrivalStr: this.formatArrivalClock(sec),
+          durStr: this.formatDuration(sec),
+          distStr: this.formatDist(distM)
+        };
+      }
+
+      formatArrivalClock(addSec) {
+        const dtTarget = new Date(Date.now() + Math.max(0, addSec) * 1000);
+        try {
+          const parts = new Intl.DateTimeFormat("uk-UA", {
+            timeZone: "Europe/Kyiv",
+            hour: "2-digit", minute: "2-digit", hour12: false
+          }).formatToParts(dtTarget);
+          const hh = (parts.find(p => p.type === "hour") || {}).value || "00";
+          const mm = (parts.find(p => p.type === "minute") || {}).value || "00";
+          return `${hh}:${mm}`;
+        } catch (_) {
+          const hh = String(dtTarget.getHours()).padStart(2, "0");
+          const mm = String(dtTarget.getMinutes()).padStart(2, "0");
+          return `${hh}:${mm}`;
+        }
+      }
+
+      formatDuration(sec) {
+        const s = Math.max(1, Math.round(sec));
+        if (s < 60) return `${s} с`;
+        const m = Math.floor(s / 60), rs = s % 60;
+        if (m < 5 && rs >= 10) return `${m} хв ${rs} с`;
+        if (m < 60) return `${m} хв`;
+        const h = Math.floor(m / 60), rm = m % 60;
+        return rm > 0 ? `${h} год ${rm} хв` : `${h} год`;
+      }
+
+      formatDist(m) {
+        if (m >= 1000) return `${(m / 1000).toFixed(2)} км`;
+        return `${Math.max(1, Math.round(m))} м`;
+      }
+
+      startRoute(goalX, goalZ, label, mode = this.mode) {
+        this.mode = (mode === "car") ? "car" : "walk";
+        this.era = currentEra;
+        this.goalX = goalX;
+        this.goalZ = goalZ;
+        this.goalLabel = String(label || "Точка на карті").slice(0, 40);
+        const res = this.computeRoute(camX, camZ, goalX, goalZ, this.mode, currentEra);
+        this.pts = res.pts;
+        this.totalDistM = res.distM;
+        this.remDistM = res.distM;
+        this.active = true;
+        this._prevX = camX;
+        this._prevZ = camZ;
+        this._smoothSpdMs = zaz.inCar ? Math.abs(zaz.speed) : 0;
+        this._stopTimer = 0;
+        this._rerouteCd = 1.5;
+        const est = this.estimateEta(this.remDistM, this.mode, false);
+        this.etaSec = est.sec;
+        this.calcSpeedKmh = est.speedKmh;
+        this.arrivalStr = est.arrivalStr;
+        this._updateTurnHint(camX, camZ, yaw);
+
+        sfx.playNavCue("start");
+        if (typeof zaz !== "undefined" && zaz) {
+          const mTxt = this.mode === "car" ? "🚗 Авто" : "🚶 Пішки";
+          zaz.bannerText = `🧭 Маршрут (${mTxt}): ${est.distStr} · ~${est.durStr} (прибуття ~${est.arrivalStr})`;
+          zaz.bannerTimer = 3.2;
+        }
+      }
+
+      setMode(newMode) {
+        const m = (newMode === "car") ? "car" : "walk";
+        if (this.mode === m) return;
+        this.mode = m;
+        if (this.active) {
+          this.startRoute(this.goalX, this.goalZ, this.goalLabel, m);
+        }
+      }
+
+      clearRoute(showNotice = true, silent = false) {
+        const wasActive = this.active;
+        this.active = false;
+        this.pts = [];
+        this.remDistM = 0;
+        this.totalDistM = 0;
+        this._lastHudCard = null;
+        this._lastResetRect = null;
+        this._lastModeRect = null;
+        if (wasActive && !silent) sfx.playNavCue("cancel");
+        if (wasActive && showNotice && typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = "🧭 Маршрут скинуто";
+          zaz.bannerTimer = 2.0;
+        }
+      }
+
+      onEraChanged() {
+        if (this.active) {
+          this.clearRoute(false, true);
+        }
+      }
+
+      _updateTurnHint(px, pz, pyaw) {
+        if (!this.pts || this.pts.length < 2) {
+          this.nextTurnIcon = "🏁";
+          this.nextTurnText = "Ціль";
+          this.nextTurnDist = Math.round(this.remDistM);
+          return;
+        }
+        let accD = 0;
+        let turnFound = false;
+        for (let i = 1; i < this.pts.length - 1; i++) {
+          const a = this.pts[i - 1], b = this.pts[i], c = this.pts[i + 1];
+          const d1x = b[0] - a[0], d1z = b[1] - a[1];
+          const l1 = Math.hypot(d1x, d1z);
+          accD += l1;
+          const d2x = c[0] - b[0], d2z = c[1] - b[1];
+          const l2 = Math.hypot(d2x, d2z);
+          if (l1 < 1.0 || l2 < 1.0) continue;
+          const ang1 = Math.atan2(d1x, d1z);
+          const ang2 = Math.atan2(d2x, d2z);
+          const diff = mod(ang2 - ang1 + Math.PI, Math.PI * 2) - Math.PI;
+          if (Math.abs(diff) >= 0.48) {
+            this.nextTurnDist = Math.round(accD);
+            if (Math.abs(diff) > 2.35) {
+              this.nextTurnIcon = "↪"; this.nextTurnText = "Розворот";
+            } else if (diff > 0) {
+              this.nextTurnIcon = "↱"; this.nextTurnText = "Праворуч";
+            } else {
+              this.nextTurnIcon = "↰"; this.nextTurnText = "Ліворуч";
+            }
+            turnFound = true;
+            break;
+          }
+          if (accD > 160) break;
+        }
+        if (!turnFound) {
+          const nextPt = this.pts[1];
+          const segAng = Math.atan2(nextPt[0] - px, nextPt[1] - pz);
+          const rel = mod(segAng - pyaw + Math.PI, Math.PI * 2) - Math.PI;
+          if (this.remDistM < 35) {
+            this.nextTurnIcon = "🏁"; this.nextTurnText = "Фініш попереду";
+          } else if (Math.abs(rel) > 2.35) {
+            this.nextTurnIcon = "↪"; this.nextTurnText = "Розверніться";
+          } else {
+            this.nextTurnIcon = "⬆"; this.nextTurnText = "Прямо";
+          }
+          this.nextTurnDist = Math.round(this.remDistM);
+        }
+      }
+
+      update(dt, px, py, pz, pyaw) {
+        if (!this.active) {
+          this._prevX = px; this._prevZ = pz;
+          return;
+        }
+        if (this.era !== currentEra) {
+          this.clearRoute(false, true);
+          return;
+        }
+
+        // 1. Вимірюємо реальну миттєву швидкість
+        let instSpd = 0;
+        if (zaz && zaz.inCar) {
+          instSpd = Math.abs(zaz.speed);
+        } else if (currentEra === 2026 && metrotram && metrotram.ridingTram) {
+          instSpd = Math.abs(metrotram.ridingTram.speed);
+        } else if (this._prevX !== null && dt > 0.001) {
+          instSpd = Math.hypot(px - this._prevX, pz - this._prevZ) / dt;
+          if (instSpd > 60) instSpd = 0;
+        }
+        this._prevX = px;
+        this._prevZ = pz;
+        this.liveSpeedKmh = Math.round(instSpd * 3.6);
+
+        if (instSpd > 0.35) {
+          this._stopTimer = 0;
+          const alpha = Math.min(1.0, dt * 2.2);
+          this._smoothSpdMs = (this._smoothSpdMs < 0.3) ? instSpd : (this._smoothSpdMs + (instSpd - this._smoothSpdMs) * alpha);
+        } else {
+          this._stopTimer += dt;
+        }
+
+        // 2. Перевірка прибуття до цілі
+        const directGoalD = Math.hypot(this.goalX - px, this.goalZ - pz);
+        if (directGoalD <= 11.5) {
+          const doneName = this.goalLabel;
+          this.clearRoute(false, true);
+          sfx.playNavCue("arrive");
+          if (typeof zaz !== "undefined" && zaz) {
+            zaz.bannerText = `🏁 Ви прибули: ${doneName}!`;
+            zaz.bannerTimer = 3.6;
+          }
+          return;
+        }
+
+        // 3. Обрізаємо пройдену частину маршруту та рахуємо відхилення від лінії
+        if (this.pts.length >= 2) {
+          let bestSeg = 0, bestT = 0, bestD = 1e9, bestPx = px, bestPz = pz;
+          const scanLim = Math.min(this.pts.length - 1, 24);
+          for (let i = 0; i < scanLim; i++) {
+            const a = this.pts[i], b = this.pts[i + 1];
+            const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+            const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2)) : 0;
+            const sx = a[0] + t * dx, sz = a[1] + t * dz;
+            const d = Math.hypot(px - sx, pz - sz);
+            if (d < bestD) { bestD = d; bestSeg = i; bestT = t; bestPx = sx; bestPz = sz; }
+          }
+
+          if (bestD > 30.0 && this._rerouteCd <= 0 && !droneMode && !(zaz.inCar && zaz.hoverMode && zaz.getAgl() > 4.0)) {
+            this._rerouteCd = 2.6;
+            const res = this.computeRoute(px, pz, this.goalX, this.goalZ, this.mode, currentEra);
+            this.pts = res.pts;
+          } else {
+            if (bestSeg > 0 || bestT > 0.05) {
+              const tail = this.pts.slice(bestSeg + 1);
+              this.pts = [[px, pz]];
+              if (bestD > 2.2) this.pts.push([bestPx, bestPz]);
+              for (let k = 0; k < tail.length; k++) {
+                const last = this.pts[this.pts.length - 1];
+                if (Math.hypot(tail[k][0] - last[0], tail[k][1] - last[1]) > 0.8) {
+                  this.pts.push(tail[k]);
+                }
+              }
+            } else {
+              this.pts[0] = [px, pz];
+            }
+          }
+        }
+        if (this._rerouteCd > 0) this._rerouteCd -= dt;
+
+        const isAirborneHigh = droneMode || (zaz.inCar && zaz.hoverMode && zaz.getAgl() > 4.5);
+        this.remDistM = isAirborneHigh ? directGoalD : Math.max(directGoalD, this._polylineLen(this.pts));
+
+        const est = this.estimateEta(this.remDistM, this.mode, true);
+        this.etaSec = est.sec;
+        this.calcSpeedKmh = est.speedKmh;
+        this.arrivalStr = est.arrivalStr;
+        this._updateTurnHint(px, pz, pyaw);
+      }
+
+      emitWebGL(mesh, camX, camY, camZ, nowSec) {
+        if (!this.active || !this.pts || this.pts.length < 2 || !terrain) return;
+        const isCar = (this.mode === "car");
+        const baseCol = isCar ? [0.10, 0.90, 0.96] : [0.24, 0.96, 0.56];
+        const pulseCol = [0.85, 1.0, 0.98];
+        const hw = isCar ? 0.42 : 0.28;
+        const yLift = 0.18;
+
+        // 1. Світна 3D-стрічка вздовж маршруту + рухомі стрілки-шеврони
+        let accDist = 0;
+        const chevSpacing = 14.0;
+        const chevPhase = (nowSec * 5.2) % chevSpacing;
+        let nextChev = chevPhase;
+
+        for (let i = 0; i < this.pts.length - 1; i++) {
+          const p0 = this.pts[i], p1 = this.pts[i + 1];
+          const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+          const segLen = Math.hypot(dx, dz);
+          if (segLen < 0.2) continue;
+          const ux = dx / segLen, uz = dz / segLen;
+          const rx = -uz, rz = ux;
+
+          const midD = Math.hypot((p0[0] + p1[0]) * 0.5 - camX, (p0[1] + p1[1]) * 0.5 - camZ);
+          if (midD > 380.0) { accDist += segLen; continue; }
+
+          const steps = Math.max(1, Math.ceil(segLen / 4.5));
+          for (let s = 0; s < steps; s++) {
+            const t0 = s / steps, t1 = (s + 1) / steps;
+            const ax = p0[0] + dx * t0, az = p0[1] + dz * t0;
+            const bx = p0[0] + dx * t1, bz = p0[1] + dz * t1;
+            const dHere = accDist + segLen * (t0 + t1) * 0.5;
+            const wave = Math.max(0, Math.sin(dHere * 0.32 - nowSec * 5.5));
+            const w2 = wave * wave * 0.42;
+            const col = [
+              baseCol[0] * (1 - w2) + pulseCol[0] * w2,
+              baseCol[1] * (1 - w2) + pulseCol[1] * w2,
+              baseCol[2] * (1 - w2) + pulseCol[2] * w2
+            ];
+            const ya = terrain.getY(ax, az) + yLift;
+            const yb = terrain.getY(bx, bz) + yLift;
+            mesh.addQuad(
+              [ax - rx * hw, ya, az - rz * hw],
+              [ax + rx * hw, ya, az + rz * hw],
+              [bx + rx * hw, yb, bz + rz * hw],
+              [bx - rx * hw, yb, bz - rz * hw],
+              col
+            );
+          }
+
+          while (nextChev <= accDist + segLen) {
+            const loc = nextChev - accDist;
+            if (loc >= 0.4 && loc <= segLen - 0.4 && midD < 210.0) {
+              const cx = p0[0] + ux * loc, cz = p0[1] + uz * loc;
+              const yc = terrain.getY(cx, cz) + yLift + 0.08;
+              const cTip = [cx + ux * 1.15, terrain.getY(cx + ux * 1.15, cz + uz * 1.15) + yLift + 0.08, cz + uz * 1.15];
+              const cL = [cx - ux * 0.55 - rx * (hw * 1.65), yc, cz - uz * 0.55 - rz * (hw * 1.65)];
+              const cR = [cx - ux * 0.55 + rx * (hw * 1.65), yc, cz - uz * 0.55 + rz * (hw * 1.65)];
+              mesh.addTri(cL, cR, cTip, [0.95, 1.0, 0.72]);
+            }
+            nextChev += chevSpacing;
+          }
+          accDist += segLen;
+        }
+
+        // 2. Високий світловий маяк у точці фінішу
+        const gx = this.goalX, gz = this.goalZ;
+        const gy = terrain.getY(gx, gz);
+        const pulse = 0.80 + 0.20 * Math.sin(nowSec * 5.2);
+        const colCore = [0.22 * pulse + 0.15, 0.98 * pulse, 0.86 * pulse];
+        const colTip = [1.0, 0.92, 0.42];
+        const rP = 0.42 + 0.12 * Math.sin(nowSec * 4.5);
+        const spireH = 44.0;
+        const ang = nowSec * 1.3;
+        for (let k = 0; k < 4; k++) {
+          const a0 = ang + (k * Math.PI) * 0.5;
+          const a1 = ang + ((k + 1) * Math.PI) * 0.5;
+          const b0 = [gx + Math.cos(a0) * rP, gy + 0.1, gz + Math.sin(a0) * rP];
+          const b1 = [gx + Math.cos(a1) * rP, gy + 0.1, gz + Math.sin(a1) * rP];
+          const t0 = [gx + Math.cos(a0) * 0.16, gy + spireH, gz + Math.sin(a0) * 0.16];
+          const t1 = [gx + Math.cos(a1) * 0.16, gy + spireH, gz + Math.sin(a1) * 0.16];
+          mesh.addQuad(b0, b1, t1, t0, k % 2 === 0 ? colCore : colTip);
+        }
+        const ringR = 2.6 + 0.6 * Math.sin(nowSec * 4.2);
+        const rIn = ringR - 0.35;
+        const rSegs = 14;
+        for (let s = 0; s < rSegs; s++) {
+          const a0 = (s / rSegs) * Math.PI * 2, a1 = ((s + 1) / rSegs) * Math.PI * 2;
+          const x0i = gx + Math.cos(a0) * rIn, z0i = gz + Math.sin(a0) * rIn;
+          const x1i = gx + Math.cos(a1) * rIn, z1i = gz + Math.sin(a1) * rIn;
+          const x0o = gx + Math.cos(a0) * ringR, z0o = gz + Math.sin(a0) * ringR;
+          const x1o = gx + Math.cos(a1) * ringR, z1o = gz + Math.sin(a1) * ringR;
+          mesh.addQuad(
+            [x0i, terrain.getY(x0i, z0i) + 0.22, z0i],
+            [x0o, terrain.getY(x0o, z0o) + 0.22, z0o],
+            [x1o, terrain.getY(x1o, z1o) + 0.22, z1o],
+            [x1i, terrain.getY(x1i, z1i) + 0.22, z1i],
+            colTip
+          );
+        }
+      }
+
+      drawOnMinimap(ctx2d, mapRect, toMiniFn) {
+        if (!this.active || !this.pts || this.pts.length < 2) return;
+        ctx2d.save();
+        ctx2d.beginPath();
+        ctx2d.rect(mapRect.x + 2, mapRect.y + 2, mapRect.w - 4, mapRect.h - 4);
+        ctx2d.clip();
+
+        ctx2d.beginPath();
+        for (let i = 0; i < this.pts.length; i++) {
+          const [mx, my] = toMiniFn(this.pts[i][0], this.pts[i][1]);
+          const sx = mapRect.x + mx, sy = mapRect.y + my;
+          if (i === 0) ctx2d.moveTo(sx, sy);
+          else ctx2d.lineTo(sx, sy);
+        }
+        ctx2d.strokeStyle = "rgba(8,18,28,0.85)";
+        ctx2d.lineWidth = 4.5;
+        ctx2d.lineCap = "round";
+        ctx2d.lineJoin = "round";
+        ctx2d.stroke();
+        ctx2d.strokeStyle = this.mode === "car" ? "#26f0ff" : "#58ff8a";
+        ctx2d.lineWidth = 2.4;
+        ctx2d.stroke();
+
+        const [gx, gy] = toMiniFn(this.goalX, this.goalZ);
+        ctx2d.beginPath();
+        ctx2d.arc(mapRect.x + gx, mapRect.y + gy, 4.5, 0, Math.PI * 2);
+        ctx2d.fillStyle = "#ffec58";
+        ctx2d.fill();
+        ctx2d.strokeStyle = "#091822";
+        ctx2d.lineWidth = 1.5;
+        ctx2d.stroke();
+        ctx2d.restore();
+      }
+
+      drawHUD(ctx2d, W, H, uiObj, mapRect) {
+        if (!this.active || !uiVis.isOn("nav")) {
+          this._lastHudCard = null;
+          this._lastResetRect = null;
+          this._lastModeRect = null;
+          return;
+        }
+        const hudRight = 8 + Math.min(W - mapSize - 26, 430) + 10;
+        const mapLeft = mapRect ? (mapRect.x - 10) : (W - 16);
+        const topGap = mapLeft - hudRight;
+        const cardH = 58;
+        let cardW, cardX, cardY;
+
+        if (topGap >= 265) {
+          cardW = Math.min(368, topGap);
+          cardX = Math.floor(hudRight + (topGap - cardW) * 0.5);
+          cardY = 8;
+        } else {
+          cardW = Math.min(372, W - 24);
+          cardX = Math.floor((W - cardW) * 0.5);
+          const spTop = zaz.inCar ? (Math.floor(H * ((zaz.seat === 0 || zaz.seat === 1) ? 0.80 : 0.74)) - 102) : H;
+          const hopY = (uiObj && uiObj.btnHop) ? uiObj.btnHop.y : (H - 190);
+          let baseY = Math.min(spTop, hopY) - cardH - 10;
+          if (typeof chrono !== "undefined" && chrono && chrono.active && W < 640 && !zaz.inCar) {
+            baseY -= 126;
+          }
+          cardY = Math.max(66, baseY);
+        }
+
+        const cardR = { x: cardX, y: cardY, w: cardW, h: cardH };
+        const resetW = 74, resetH = 24;
+        const resetR = { x: cardX + cardW - resetW - 7, y: cardY + 6, w: resetW, h: resetH };
+        const modeW = 30, modeH = 24;
+        const modeR = { x: resetR.x - modeW - 5, y: cardY + 6, w: modeW, h: modeH };
+
+        this._lastHudCard = cardR;
+        this._lastResetRect = resetR;
+        this._lastModeRect = modeR;
+
+        const accentCol = this.mode === "car" ? "#36f2ff" : "#64ff96";
+
+        ctx2d.save();
+        ctx2d.beginPath();
+        const rad = 12;
+        ctx2d.moveTo(cardX + rad, cardY);
+        ctx2d.lineTo(cardX + cardW - rad, cardY);
+        ctx2d.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + rad);
+        ctx2d.lineTo(cardX + cardW, cardY + cardH - rad);
+        ctx2d.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - rad, cardY + cardH);
+        ctx2d.lineTo(cardX + rad, cardY + cardH);
+        ctx2d.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - rad);
+        ctx2d.lineTo(cardX, cardY + rad);
+        ctx2d.quadraticCurveTo(cardX, cardY, cardX + rad, cardY);
+        ctx2d.closePath();
+        ctx2d.fillStyle = "rgba(12, 20, 34, 0.90)";
+        ctx2d.fill();
+        ctx2d.strokeStyle = accentCol;
+        ctx2d.lineWidth = 1.6;
+        ctx2d.stroke();
+
+        // Лівий блок стрілки повороту
+        ctx2d.fillStyle = this.mode === "car" ? "rgba(28, 130, 150, 0.35)" : "rgba(32, 138, 84, 0.35)";
+        ctx2d.fillRect(cardX + 6, cardY + 6, 38, cardH - 12);
+        ctx2d.fillStyle = accentCol;
+        ctx2d.font = "800 22px sans-serif";
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText(this.nextTurnIcon, cardX + 25, cardY + cardH * 0.5 - 3);
+        ctx2d.fillStyle = "#dceeff";
+        ctx2d.font = "700 10px sans-serif";
+        ctx2d.fillText(this.formatDist(this.nextTurnDist), cardX + 25, cardY + cardH - 12);
+
+        // Рядок 1: куди їдемо/йдемо
+        const textX = cardX + 51;
+        const maxTitleW = Math.max(60, modeR.x - textX - 6);
+        ctx2d.textAlign = "left";
+        ctx2d.textBaseline = "top";
+        ctx2d.font = "700 12.5px sans-serif";
+        ctx2d.fillStyle = "#f4f9ff";
+        let destTxt = this.goalLabel;
+        while (destTxt.length > 5 && ctx2d.measureText(destTxt).width > maxTitleW) {
+          destTxt = destTxt.slice(0, -2) + "…";
+        }
+        ctx2d.fillText(destTxt, textX, cardY + 9);
+
+        // Рядок 2 (Uklon ETA): Прибуття ~HH:MM · ~час · відстань · швидкість
+        const durTxt = this.formatDuration(this.etaSec);
+        const distTxt = this.formatDist(this.remDistM);
+        const spdShown = this.liveSpeedKmh > 1 ? `${this.liveSpeedKmh}` : `~${this.calcSpeedKmh}`;
+        ctx2d.font = "800 12px sans-serif";
+        ctx2d.fillStyle = "#6ef7dc";
+        const etaLine = `Прибуття ~${this.arrivalStr}`;
+        ctx2d.fillText(etaLine, textX, cardY + 34);
+        const etaW = ctx2d.measureText(etaLine).width;
+
+        ctx2d.font = "600 11.5px sans-serif";
+        ctx2d.fillStyle = "#c8dff5";
+        const metaTxt = ` · ${durTxt} · ${distTxt} · ${spdShown} км/год`;
+        const availMetaW = cardX + cardW - 8 - (textX + etaW);
+        let fitMeta = metaTxt;
+        if (ctx2d.measureText(fitMeta).width > availMetaW) {
+          fitMeta = ` · ${durTxt} · ${distTxt}`;
+        }
+        ctx2d.fillText(fitMeta, textX + etaW, cardY + 34.5);
+
+        // Кнопка швидкого перемикання Пішки / Авто
+        ctx2d.fillStyle = "rgba(36, 56, 82, 0.92)";
+        ctx2d.fillRect(modeR.x, modeR.y, modeR.w, modeR.h);
+        ctx2d.strokeStyle = "rgba(148, 224, 240, 0.55)";
+        ctx2d.lineWidth = 1;
+        ctx2d.strokeRect(modeR.x, modeR.y, modeR.w, modeR.h);
+        ctx2d.fillStyle = "#ffffff";
+        ctx2d.font = "700 13px sans-serif";
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText(this.mode === "car" ? "🚗" : "🚶", modeR.x + modeR.w * 0.5, modeR.y + modeR.h * 0.5 + 0.5);
+
+        // Червона кнопка «✕ Скинути» прямо на екрані гри
+        ctx2d.fillStyle = "rgba(182, 46, 52, 0.94)";
+        ctx2d.fillRect(resetR.x, resetR.y, resetR.w, resetR.h);
+        ctx2d.strokeStyle = "rgba(255, 186, 186, 0.72)";
+        ctx2d.lineWidth = 1;
+        ctx2d.strokeRect(resetR.x, resetR.y, resetR.w, resetR.h);
+        ctx2d.fillStyle = "#ffffff";
+        ctx2d.font = "700 11px sans-serif";
+        ctx2d.fillText("✕ Скинути", resetR.x + resetR.w * 0.5, resetR.y + resetR.h * 0.5 + 0.5);
+
+        ctx2d.restore();
+      }
+
+      handleTapHUD(px, py) {
+        if (!this.active || !uiVis.isOn("nav")) return false;
+        if (this._lastResetRect && rectHit(this._lastResetRect, px, py)) {
+          this.clearRoute(true);
+          return true;
+        }
+        if (this._lastModeRect && rectHit(this._lastModeRect, px, py)) {
+          this.setMode(this.mode === "car" ? "walk" : "car");
+          return true;
+        }
+        if (this._lastHudCard && rectHit(this._lastHudCard, px, py)) {
+          sfx.playUiClick("open");
+          fullMap.open();
+          return true;
+        }
+        return false;
+      }
+    }
+
+    const navigator3d = new RouteNavigator();
+
     // ========================================================================
     // ПОЛНОЭКРАННАЯ ДЕТАЛЬНАЯ КАРТА (ТОЛЬКО ПРОСМОТР, БЕЗ ТЕЛЕПОРТАЦИИ)
     // Векторный рендер на любом увеличении (0.85x..20x), зум щипком/колёсиком/кнопками
@@ -12787,8 +13934,22 @@
         this.reliefBarEl = document.getElementById("fmReliefBar");
         this.reliefMinEl = document.getElementById("fmReliefMin");
         this.reliefMaxEl = document.getElementById("fmReliefMax");
+        this.navPanelEl = document.getElementById("fmNavPanel");
+        this.navDestEl = document.getElementById("fmNavDest");
+        this.navWalkMetaEl = document.getElementById("fmWalkMeta");
+        this.navCarMetaEl = document.getElementById("fmCarMeta");
+        this.navEtaMainEl = document.getElementById("fmNavEtaMain");
+        this.navEtaMetaEl = document.getElementById("fmNavEtaMeta");
+        this.btnNavWalkEl = document.getElementById("btnFmModeWalk");
+        this.btnNavCarEl = document.getElementById("btnFmModeCar");
+        this.btnNavGoEl = document.getElementById("btnFmNavGo");
+        this.btnNavClearEl = document.getElementById("btnFmNavClear");
+
         this.selectedB = null;
         this.selectedPt = null;
+        this.navTarget = null;    // { x, z, label }
+        this.navMode = "walk";    // "walk" | "car"
+        this.navPreview = null;   // { walk, car }
         this.reliefMode = false;
         this._reliefExtremes = null;
         this._downX = 0;
@@ -12837,6 +13998,54 @@
         });
         document.getElementById("btnFmReset").addEventListener("click", () => {
           this.resetView();
+          this.render();
+        });
+        document.getElementById("btnFmNavDismiss").addEventListener("click", () => {
+          this.navTarget = null;
+          this.navPreview = null;
+          this._syncNavPanel();
+          this.render();
+        });
+        this.btnNavWalkEl.addEventListener("click", () => {
+          this.navMode = "walk";
+          sfx.playUiClick("tap");
+          if (navigator3d.active && this._isTargetSameAsActive()) {
+            navigator3d.setMode("walk");
+            this._recomputeNavPreview();
+          }
+          this._syncNavPanel();
+          this.render();
+        });
+        this.btnNavCarEl.addEventListener("click", () => {
+          this.navMode = "car";
+          sfx.playUiClick("tap");
+          if (navigator3d.active && this._isTargetSameAsActive()) {
+            navigator3d.setMode("car");
+            this._recomputeNavPreview();
+          }
+          this._syncNavPanel();
+          this.render();
+        });
+        this.btnNavGoEl.addEventListener("click", () => {
+          if (this.navTarget) {
+            if (navigator3d.active && this._isTargetSameAsActive() && navigator3d.mode === this.navMode) {
+              this.close();
+              return;
+            }
+            navigator3d.startRoute(this.navTarget.x, this.navTarget.z, this.navTarget.label, this.navMode);
+            this._recomputeNavPreview();
+            this._syncNavPanel();
+            this.render();
+          }
+        });
+        this.btnNavClearEl.addEventListener("click", () => {
+          navigator3d.clearRoute(true);
+          this.navTarget = null;
+          this.navPreview = null;
+          this.selectedB = null;
+          this.selectedPt = null;
+          if (this.selAddrEl) this.selAddrEl.style.display = "none";
+          this._syncNavPanel();
           this.render();
         });
 
@@ -13210,12 +14419,60 @@
         this._terrainCache = cv;
       }
 
+      _isTargetSameAsActive() {
+        return !!(navigator3d.active && this.navTarget && Math.hypot(navigator3d.goalX - this.navTarget.x, navigator3d.goalZ - this.navTarget.z) < 4.5);
+      }
+
+      _recomputeNavPreview() {
+        if (!this.navTarget) { this.navPreview = null; return; }
+        const rWalk = navigator3d.computeRoute(camX, camZ, this.navTarget.x, this.navTarget.z, "walk", currentEra);
+        const rCar  = navigator3d.computeRoute(camX, camZ, this.navTarget.x, this.navTarget.z, "car", currentEra);
+        this.navPreview = { walk: rWalk, car: rCar };
+      }
+
+      _syncNavPanel() {
+        if (!this.navPanelEl) return;
+        const show = !!(this.navTarget || navigator3d.active);
+        this.navPanelEl.classList.toggle("open", show);
+        this.modal.classList.toggle("nav-open", show);
+        if (!show) return;
+
+        if (!this.navTarget && navigator3d.active) {
+          this.navTarget = { x: navigator3d.goalX, z: navigator3d.goalZ, label: navigator3d.goalLabel };
+          this.navMode = navigator3d.mode;
+          this._recomputeNavPreview();
+        }
+        if (!this.navPreview && this.navTarget) this._recomputeNavPreview();
+
+        const useLive = this._isTargetSameAsActive();
+        const wDist = (useLive && navigator3d.mode === "walk") ? navigator3d.remDistM : (this.navPreview ? this.navPreview.walk.distM : 0);
+        const cDist = (useLive && navigator3d.mode === "car") ? navigator3d.remDistM : (this.navPreview ? this.navPreview.car.distM : 0);
+        const wEst = navigator3d.estimateEta(wDist, "walk", useLive && navigator3d.mode === "walk");
+        const cEst = navigator3d.estimateEta(cDist, "car", useLive && navigator3d.mode === "car");
+
+        this.navDestEl.textContent = `📍 ${this.navTarget ? this.navTarget.label : navigator3d.goalLabel}`;
+        this.navWalkMetaEl.textContent = `~${wEst.durStr} · ${wEst.distStr}`;
+        this.navCarMetaEl.textContent  = `~${cEst.durStr} · ${cEst.distStr}`;
+        this.btnNavWalkEl.classList.toggle("active", this.navMode === "walk");
+        this.btnNavCarEl.classList.toggle("active", this.navMode === "car");
+
+        const curEst = this.navMode === "car" ? cEst : wEst;
+        const spdTxt = (useLive && navigator3d.liveSpeedKmh > 1)
+          ? `${navigator3d.liveSpeedKmh} км/год`
+          : `~${curEst.speedKmh} км/год`;
+        this.navEtaMainEl.textContent = `🕐 Прибуття ~${curEst.arrivalStr}`;
+        this.navEtaMetaEl.textContent = `⏱ ~${curEst.durStr} · 📏 ${curEst.distStr} · ⚡ ${spdTxt}`;
+
+        const sameActive = this._isTargetSameAsActive() && navigator3d.mode === this.navMode;
+        this.btnNavGoEl.textContent = sameActive ? "▶ В дорогу" : "🧭 Прокласти маршрут";
+        this.btnNavClearEl.style.display = navigator3d.active ? "inline-block" : "none";
+      }
+
       open() {
         if (this.isOpen) return;
         const aw = activeWorld();
         if (!aw) return;
         this.isOpen = true;
-        // Останавливаем движение игрока, пока смотрим карту
         pressedKeys.clear();
         activeTouches.clear();
         mouseDrag = false;
@@ -13223,11 +14480,21 @@
 
         this.selectedB = null;
         this.selectedPt = null;
+        if (navigator3d.active && navigator3d.era === currentEra) {
+          this.navTarget = { x: navigator3d.goalX, z: navigator3d.goalZ, label: navigator3d.goalLabel };
+          this.navMode = navigator3d.mode;
+          this._recomputeNavPreview();
+        } else {
+          this.navTarget = null;
+          this.navPreview = null;
+          this.navMode = zaz.inCar ? "car" : "walk";
+        }
         if (this.selAddrEl) this.selAddrEl.style.display = "none";
         this.modal.classList.add("open");
         this._resize();
         this._ensureTerrainCache();
         this._syncReliefUi();
+        this._syncNavPanel();
         this.resetView();
         this.titleEl.textContent = currentEra === 1972
           ? "Карта — 1972 (МТФ і поля)"
@@ -13249,6 +14516,9 @@
         const aw = activeWorld();
         if (!aw) return;
         const [wx, wz] = this._screenToWorld(sx, sy);
+        const [minX, maxX, minZ, maxZ] = aw.bounds;
+        if (wx < minX - 20 || wx > maxX + 20 || wz < minZ - 20 || wz > maxZ + 20) return;
+
         let hit = null, bestD = 8.0 / Math.max(0.25, this._effScale());
         for (let i = 0; i < aw.buildings.length; i++) {
           const b = aw.buildings[i];
@@ -13264,6 +14534,31 @@
           const nrm = terrain.getNormal(wx, wz, 2.4);
           slopeDeg = Math.acos(Math.max(-1, Math.min(1, nrm[1]))) * (180 / Math.PI);
         }
+
+        let targetX = wx, targetZ = wz, targetLabel = "";
+        if (hit && (hit.label || hit.addrFull)) {
+          targetX = hit.cx; targetZ = hit.cz;
+          targetLabel = hit.label || hit.addrFull;
+        } else if (currentEra === 2026 && metrotram && metrotram.ready) {
+          for (const sl of metrotram.stationLabels) {
+            if (Math.hypot(wx - sl.cx, wz - sl.cz) < 34) {
+              targetX = sl.cx; targetZ = sl.cz; targetLabel = sl.label; break;
+            }
+          }
+        }
+        if (!targetLabel && aw.courtLabels) {
+          for (const cl of aw.courtLabels) {
+            if (Math.hypot(wx - cl.cx, wz - cl.cz) < 26) {
+              targetX = cl.cx; targetZ = cl.cz; targetLabel = cl.label; break;
+            }
+          }
+        }
+        if (!targetLabel) {
+          targetLabel = (this.reliefMode && asl !== null)
+            ? `Точка (${asl.toFixed(1)} м НРМ)`
+            : "Точка на карті";
+        }
+
         if (this.selAddrEl) {
           if (hit && (hit.addrFull || hit.label)) {
             this.selectedPt = null;
@@ -13279,6 +14574,14 @@
             this.selAddrEl.style.display = "none";
           }
         }
+
+        this.navTarget = { x: targetX, z: targetZ, label: targetLabel };
+        if (!navigator3d.active) {
+          this.navMode = zaz.inCar ? "car" : "walk";
+        }
+        this._recomputeNavPreview();
+        this._syncNavPanel();
+        sfx.playUiClick("tap");
         this.render();
       }
 
@@ -13685,6 +14988,68 @@
           }
         }
 
+        // 8.8. Лінія маршруту навігатора (активного або попереднього перегляду) + маркер фінішу
+        {
+          let rPts = null, rMode = this.navMode, isPreview = false;
+          let pinX = null, pinZ = null, pinLbl = "";
+          if (this.navTarget && this.navPreview && (!navigator3d.active || !this._isTargetSameAsActive() || navigator3d.mode !== this.navMode)) {
+            const pObj = this.navMode === "car" ? this.navPreview.car : this.navPreview.walk;
+            rPts = pObj ? pObj.pts : null;
+            isPreview = true;
+            pinX = this.navTarget.x; pinZ = this.navTarget.z; pinLbl = this.navTarget.label;
+          } else if (navigator3d.active && navigator3d.pts && navigator3d.pts.length >= 2) {
+            rPts = navigator3d.pts;
+            rMode = navigator3d.mode;
+            pinX = navigator3d.goalX; pinZ = navigator3d.goalZ; pinLbl = navigator3d.goalLabel;
+          }
+
+          if (rPts && rPts.length >= 2) {
+            c.save();
+            c.lineCap = "round";
+            c.lineJoin = "round";
+            c.beginPath();
+            for (let i = 0; i < rPts.length; i++) {
+              const [sx, sy] = this._worldToScreen(rPts[i][0], rPts[i][1]);
+              if (i === 0) c.moveTo(sx, sy);
+              else c.lineTo(sx, sy);
+            }
+            c.strokeStyle = "rgba(8, 18, 30, 0.88)";
+            c.lineWidth = Math.max(6.5, Math.min(11.0, 1.35 * sc));
+            c.stroke();
+
+            if (rMode === "walk") c.setLineDash([9, 7]);
+            c.strokeStyle = isPreview
+              ? (rMode === "car" ? "rgba(66, 232, 255, 0.82)" : "rgba(108, 255, 162, 0.85)")
+              : (rMode === "car" ? "#26f0ff" : "#58ff8a");
+            c.lineWidth = Math.max(3.6, Math.min(6.4, 0.72 * sc));
+            c.stroke();
+            c.restore();
+          }
+
+          if (pinX !== null && pinZ !== null) {
+            const [gx, gy] = this._worldToScreen(pinX, pinZ);
+            const pulseR = 11 + 3.5 * Math.sin(performance.now() * 0.006);
+            c.beginPath();
+            c.arc(gx, gy, pulseR, 0, Math.PI * 2);
+            c.fillStyle = "rgba(255, 232, 84, 0.24)";
+            c.fill();
+            c.strokeStyle = "#ffec58";
+            c.lineWidth = 2;
+            c.stroke();
+
+            c.beginPath();
+            c.arc(gx, gy, 5.5, 0, Math.PI * 2);
+            c.fillStyle = "#ffec58";
+            c.fill();
+            c.strokeStyle = "#0b1622";
+            c.lineWidth = 1.8;
+            c.stroke();
+
+            const shortPin = `🏁 ${pinLbl.split("—")[0].trim().slice(0, 22)}`;
+            drawPillLabel(pinX, pinZ + 18 / sc, shortPin, "#fff4a8", "rgba(16, 28, 42, 0.92)", 10);
+          }
+        }
+
         // 9. Маркер ЗАЗ-968 (с направлением и значком ✈ в полёте; из другой эпохи — при активном Хроносканере)
         {
           const carEraFm = zaz.getCarEra();
@@ -13873,6 +15238,7 @@
     }
 
     function handleTapUI(px, py) {
+      if (navigator3d.handleTapHUD(px, py)) return true;
       if (uiVis.isOn("mode") && !zaz.inCar && !metrotram.ridingTram && rectHit(ui.btnMode, px, py)) {
         sfx.playUiClick("toggle");
         droneMode = !droneMode;
@@ -14010,6 +15376,7 @@
         else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); fullMap.zoomBy(1 / 1.35); }
         else if (e.key === "0" || e.code === "Numpad0") { e.preventDefault(); fullMap.resetView(); }
         else if (e.code === "KeyR") { e.preventDefault(); fullMap.toggleReliefMode(); }
+        else if ((e.key === "Delete" || e.key === "Backspace") && navigator3d.active) { e.preventDefault(); navigator3d.clearRoute(true); fullMap.navTarget = null; fullMap.navPreview = null; fullMap._syncNavPanel(); fullMap.render(); }
         return;
       }
       if (chatModal.classList.contains("open")) {
@@ -14188,6 +15555,7 @@
       const myRelY = camY - (terrain ? terrain.getY(camX, camZ) : 0.0);
       net.updateLocal(camX, myRelY, camZ, yaw, droneMode, isMoving, dt);
       sfx.update(dt, camX, camY, camZ, isMoving, inpClimb, inpDesc, inpBack);
+      navigator3d.update(dt, camX, camY, camZ, yaw);
 
       const projectPoly = (pts3d) => {
         const camPts = [];
@@ -14234,6 +15602,7 @@
         : seasonTheme.tint;
 
       if (fullMap.isOpen) {
+        if (navigator3d.active || fullMap.navTarget) fullMap._syncNavPanel();
         fullMap.render();
         chat.updateToast(now);
         return;
@@ -14503,6 +15872,9 @@
         g.lineWidth = 2;
         g.strokeRect(mapRect.x, mapRect.y, mapRect.w, mapRect.h);
 
+        // Маршрут навігатора на міні-карті
+        navigator3d.drawOnMinimap(g, mapRect, toMini);
+
         // Два красных трамвая 2М на мини-карте
         if (currentEra === 2026 && metrotram.ready) {
           for (const tr of metrotram.trams) {
@@ -14602,6 +15974,7 @@
           g.fillText(`Поруч: ${nearestLabel}`, 14, 36);
         }
       }
+      navigator3d.drawHUD(g, W, H, ui, mapRect);
       if (net.statusMsg && uiVis.isOn("net")) {
         let row0Right = ui.btnChat.x + ui.btnChat.w;
         if (!TG && ui.btnFs.y === ui.btnNet.y) row0Right = Math.max(row0Right, ui.btnFs.x + ui.btnFs.w);
@@ -14660,7 +16033,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v24 | Режим рельєфу на карті + Український інтерфейс`;
+        zaz.bannerText = `WebGL v25 | Навігатор маршрутів (Пішки/Авто + час прибуття)`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
