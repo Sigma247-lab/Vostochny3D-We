@@ -2119,6 +2119,310 @@
       }
       return false;
     }
+
+    // ========================================================================
+    // ІНТЕРАКТИВНІ НАСКРІЗНІ ВІКНА 1-ГО ПОВЕРХУ ШКОЛИ №130
+    // (1 тап — відчинити/зачинити, 2 тапи — поставити на кватирку/зачинити)
+    // ========================================================================
+    const schoolWinCtrl = {
+      pendingTimer: null,
+      pendingWinId: -1,
+      lastTapWinId: -1,
+      lastTapTs: 0,
+
+      raycastWindow(px, py, maxDist = 7.8) {
+        if (currentEra !== 2026 || !school130Building || !school130Building.schoolInterior) return null;
+        const b = school130Building;
+        if (Math.hypot(camX - b.cx, camZ - b.cz) > b.rad + 14.0) return null;
+        const si = b.schoolInterior;
+        const yFloor = b.yFloor || 0.0;
+
+        // Точний 3D-промінь із камери через екранну точку (px, py)
+        const effP = Math.max(-1.32, Math.min(1.22, pitch));
+        const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+        const cosP = Math.cos(effP), sinP = Math.sin(effP);
+        const crx = (px - HALF_W) / Math.max(1.0, FOV);
+        const cry = (HALF_H - py) / Math.max(1.0, FOV);
+        const crz = 1.0;
+        const dy0 = cry * cosP + crz * sinP;
+        const rz0 = -cry * sinP + crz * cosP;
+        const dx0 = crx * cosY + rz0 * sinY;
+        const dz0 = -crx * sinY + rz0 * cosY;
+        const rLen = Math.hypot(dx0, dy0, dz0) || 1.0;
+        const rdx = dx0 / rLen, rdy = dy0 / rLen, rdz = dz0 / rLen;
+
+        // Знаходимо найближчу непрозору стіну школи на шляху променя, щоб не клацати крізь суцільну стіну
+        let bestWin = null;
+        let bestT = maxDist;
+
+        for (let i = 0; i < si.windows.length; i++) {
+          const w = si.windows[i];
+          if (Math.hypot(w.cx - camX, w.cz - camZ) > maxDist + 2.2) continue;
+          const yW0 = yFloor + w.y0Rel;
+          const yW1 = yFloor + w.y1Rel;
+
+          // 1) Площина самого віконного отвору (рама + нерухомі секції)
+          const denom = rdx * w.nx + rdz * w.nz;
+          if (Math.abs(denom) > 1e-4) {
+            const tH = ((w.cx - camX) * w.nx + (w.cz - camZ) * w.nz) / denom;
+            if (tH > 0.15 && tH < bestT) {
+              const hx = camX + rdx * tH, hy = camY + rdy * tH, hz = camZ + rdz * tH;
+              const uDist = (hx - w.cx) * w.tx + (hz - w.cz) * w.tz;
+              if (Math.abs(uDist) <= w.width * 0.5 + 0.12 && hy >= yW0 - 0.12 && hy <= yW1 + 0.12) {
+                bestT = tH;
+                bestWin = w;
+              }
+            }
+          }
+
+          // 2) Якщо стулка відчинена всередину — також ловимо тап прямо по самій відчиненій стулці!
+          if (w.openAnim > 0.12) {
+            const ang = w.openAnim * 1.34;
+            const cA = Math.cos(ang), sA = Math.sin(ang);
+            const sTx = w.tx * cA - w.nx * sA, sTz = w.tz * cA - w.nz * sA;
+            const sNx = w.tx * sA + w.nx * cA, sNz = w.tz * sA + w.nz * cA;
+            const sashW = w.width * 0.40;
+            const pivS = -w.width * 0.20;
+            const p0x = w.cx + w.tx * pivS, p0z = w.cz + w.tz * pivS;
+            const dS = rdx * sNx + rdz * sNz;
+            if (Math.abs(dS) > 1e-4) {
+              const tS = ((p0x - camX) * sNx + (p0z - camZ) * sNz) / dS;
+              if (tS > 0.15 && tS < bestT) {
+                const hx = camX + rdx * tS, hy = camY + rdy * tS, hz = camZ + rdz * tS;
+                const uS = (hx - p0x) * sTx + (hz - p0z) * sTz;
+                if (uS >= -0.10 && uS <= sashW + 0.10 && hy >= yW0 - 0.08 && hy <= yW1 + 0.08) {
+                  bestT = tS;
+                  bestWin = w;
+                }
+              }
+            }
+          }
+        }
+        if (!bestWin) return null;
+
+        // Перевіряємо, що перед вікном немає ближчої глухої стіни школи
+        for (let pi = 0; pi < b.poly.length; pi++) {
+          if (pi === bestWin.polyIdx) continue;
+          const p0 = b.poly[pi], p1 = b.poly[(pi + 1) % b.poly.length];
+          const ex = p1[0] - p0[0], ez = p1[1] - p0[1];
+          const el = Math.hypot(ex, ez);
+          if (el < 0.4) continue;
+          const nxW = ez / el, nzW = -ex / el;
+          const den = rdx * nxW + rdz * nzW;
+          if (Math.abs(den) < 1e-4) continue;
+          const tWall = ((p0[0] - camX) * nxW + (p0[1] - camZ) * nzW) / den;
+          if (tWall > 0.12 && tWall < bestT - 0.25) {
+            const hx = camX + rdx * tWall, hy = camY + rdy * tWall, hz = camZ + rdz * tWall;
+            const proj = ((hx - p0[0]) * ex + (hz - p0[1]) * ez) / (el * el);
+            if (proj >= 0.0 && proj <= 1.0 && hy >= yFloor && hy <= yFloor + b.h) {
+              // Якщо це не проріз відкритих дверей або вікна — стіна перекриває
+              const ops = si.wallOpeningsByPoly.get(pi);
+              let inHole = false;
+              if (ops) {
+                for (let k = 0; k < ops.length; k++) {
+                  const op = ops[k];
+                  if (proj >= op.t0 && proj <= op.t1 && hy >= yFloor + op.y0Rel && hy <= yFloor + op.y1Rel) {
+                    inHole = true; break;
+                  }
+                }
+              }
+              if (!inHole) return null;
+            }
+          }
+        }
+        return bestWin;
+      },
+
+      applyAction(win, isDoubleTap) {
+        if (!win) return;
+        if (isDoubleTap) {
+          // Подвійний тап — кватирка (режим провітрювання), повторний подвійний тап — зачинити
+          win.state = (win.state === 2) ? 0 : 2;
+        } else {
+          // Одиночний тап — повністю відчинити вікно, повторний одиночний тап — зачинити
+          win.state = (win.state === 1) ? 0 : 1;
+        }
+        sfx.playWindowLatch(win.state);
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = win.state === 1
+            ? "🪟 Вікно відчинено (1 тап — зачинити · 2 тапи — кватирка)"
+            : (win.state === 2
+              ? "🪟 Вікно на кватирці (2 тапи — зачинити · 1 тап — відчинити)"
+              : "🪟 Вікно зачинено");
+          zaz.bannerTimer = 2.1;
+        }
+      },
+
+      handleTap(px, py) {
+        if (droneMode || zaz.inCar || (metrotram && metrotram.ridingTram)) return false;
+        const win = this.raycastWindow(px, py, 7.8);
+        if (!win) return false;
+
+        uiVis._tapCount = 0;
+        const now = performance.now();
+        if (this.pendingTimer && this.pendingWinId === win.id && (now - this.lastTapTs) <= 320) {
+          clearTimeout(this.pendingTimer);
+          this.pendingTimer = null;
+          this.pendingWinId = -1;
+          this.lastTapWinId = -1;
+          this.lastTapTs = 0;
+          this.applyAction(win, true);
+          return true;
+        }
+
+        if (this.pendingTimer) {
+          clearTimeout(this.pendingTimer);
+          this.pendingTimer = null;
+        }
+        this.pendingWinId = win.id;
+        this.lastTapWinId = win.id;
+        this.lastTapTs = now;
+        this.pendingTimer = setTimeout(() => {
+          this.pendingTimer = null;
+          this.pendingWinId = -1;
+          this.applyAction(win, false);
+        }, 280);
+        return true;
+      },
+
+      update(dt) {
+        if (currentEra !== 2026 || !school130Building || !school130Building.schoolInterior) return;
+        const wins = school130Building.schoolInterior.windows;
+        const sp = Math.min(1.0, dt * 6.5);
+        for (let i = 0; i < wins.length; i++) {
+          const w = wins[i];
+          let targetOpen = (w.state === 1) ? 1.0 : 0.0;
+          let targetTilt = (w.state === 2) ? 1.0 : 0.0;
+          // Реалістичний механізм поворотно-відкидної стулки: спершу закривається стара вісь, потім відкривається нова
+          if (w.state === 2 && w.openAnim > 0.05) targetTilt = 0.0;
+          if (w.state === 1 && w.tiltAnim > 0.05) targetOpen = 0.0;
+          w.openAnim += (targetOpen - w.openAnim) * sp;
+          w.tiltAnim += (targetTilt - w.tiltAnim) * sp;
+          if (Math.abs(w.openAnim - targetOpen) < 0.002) w.openAnim = targetOpen;
+          if (Math.abs(w.tiltAnim - targetTilt) < 0.002) w.tiltAnim = targetTilt;
+        }
+      },
+
+      emitWebGL(dynMesh, glassMesh, timeIdx, tint) {
+        if (currentEra !== 2026 || !school130Building || !school130Building.schoolInterior) return;
+        const b = school130Building;
+        const si = b.schoolInterior;
+        const yFloor = b.yFloor || 0.0;
+        const isNight = (timeIdx === 2);
+        const pvcBase = isNight ? [154, 162, 174] : (timeIdx === 0 ? [238, 228, 214] : [238, 242, 246]);
+        const pvcShade = isNight ? [126, 134, 146] : (timeIdx === 0 ? [208, 198, 186] : [206, 212, 220]);
+        const handleRgb = isNight ? [138, 144, 152] : [224, 228, 232];
+        const stayRgb = [166, 174, 184];
+        const glassRgb = isNight ? [94, 128, 166] : (timeIdx === 0 ? [184, 198, 210] : [164, 206, 234]);
+        const cPvc = [pvcBase[0] / 255, pvcBase[1] / 255, pvcBase[2] / 255];
+        const cPvcS = [pvcShade[0] / 255, pvcShade[1] / 255, pvcShade[2] / 255];
+        const cHnd = [handleRgb[0] / 255, handleRgb[1] / 255, handleRgb[2] / 255];
+        const cStay = [stayRgb[0] / 255, stayRgb[1] / 255, stayRgb[2] / 255];
+        const cGls = [glassRgb[0] / 255, glassRgb[1] / 255, glassRgb[2] / 255];
+
+        const addQuadBox = (ptFn, u0, u1, v0, v1, d0, d1, colFront, colSide) => {
+          const f0 = ptFn(u0, v0, d1), f1 = ptFn(u1, v0, d1), f2 = ptFn(u1, v1, d1), f3 = ptFn(u0, v1, d1);
+          const b0 = ptFn(u0, v0, d0), b1 = ptFn(u1, v0, d0), b2 = ptFn(u1, v1, d0), b3 = ptFn(u0, v1, d0);
+          dynMesh.addQuad(f0, f1, f2, f3, colFront);
+          dynMesh.addQuad(b1, b0, b3, b2, colFront);
+          dynMesh.addQuad(b0, f0, f3, b3, colSide);
+          dynMesh.addQuad(f1, b1, b2, f2, colSide);
+          dynMesh.addQuad(f3, f2, b2, b3, colSide);
+          dynMesh.addQuad(b0, b1, f1, f0, colSide);
+        };
+
+        for (let i = 0; i < si.windows.length; i++) {
+          const w = si.windows[i];
+          const yW0 = yFloor + w.y0Rel;
+          const yW1 = yFloor + w.y1Rel;
+          const winW = w.width;
+          const winH = w.height;
+          const tx = w.tx, tz = w.tz, nx = w.nx, nz = w.nz;
+
+          // Точка у площині рами вікна: sRel ∈ [0..winW], vRel ∈ [0..winH], dOut (0 = центр рами)
+          const pLeftX = w.cx - tx * (winW * 0.5);
+          const pLeftZ = w.cz - tz * (winW * 0.5);
+          const wPt = (sRel, vRel, dOut) => [
+            pLeftX + tx * sRel + nx * dOut,
+            yW0 + vRel,
+            pLeftZ + tz * sRel + nz * dOut
+          ];
+
+          // 1. Дві прозорі нерухомі секції скла (ліва 0..0.30 та права 0.70..1.00)
+          const fBar = 0.055;
+          const mL = winW * 0.30, mR = winW * 0.70;
+          const gV0 = fBar, gV1 = winH - fBar;
+          // Ліве скло
+          glassMesh.addQuad(wPt(fBar, gV0, 0), wPt(mL - 0.024, gV0, 0), wPt(mL - 0.024, gV1, 0), wPt(fBar, gV1, 0), cGls);
+          // Праве скло
+          glassMesh.addQuad(wPt(mR + 0.024, gV0, 0), wPt(winW - fBar, gV0, 0), wPt(winW - fBar, gV1, 0), wPt(mR + 0.024, gV1, 0), cGls);
+
+          // 2. Центральна поворотно-відкидна стулка (0.30..0.70) — відкривається всередину (1 тап) або на кватирку (2 тапи)!
+          const sashW = (mR - mL) - 0.048;
+          const sashH = winH - fBar * 2.0;
+          const pivX = pLeftX + tx * (mL + 0.024);
+          const pivZ = pLeftZ + tz * (mL + 0.024);
+          const pivY = yW0 + fBar;
+
+          const angOpen = w.openAnim * 1.34; // ~77° всередину навколо лівої петлі
+          const angTilt = w.tiltAnim * 0.27; // ~15.5° верх всередину навколо нижньої петлі
+          const cO = Math.cos(angOpen), sO = Math.sin(angOpen);
+          const cT = Math.cos(angTilt), sT = Math.sin(angTilt);
+
+          const sashPt = (su, sv, sd) => {
+            // Спершу нахил на кватирку (навколо нижньої осі sv = 0), потім поворот відкривання (навколо лівої осі su = 0)
+            const sv1 = sv * cT + sd * sT;
+            const sd1 = -sv * sT + sd * cT;
+            const su2 = su * cO + sd1 * sO;
+            const sd2 = -su * sO + sd1 * cO;
+            return [
+              pivX + tx * su2 + nx * sd2,
+              pivY + sv1,
+              pivZ + tz * su2 + nz * sd2
+            ];
+          };
+
+          const sf = 0.052;
+          const sd0 = -0.026, sd1 = 0.026;
+          // 4 бруски профілю стулки (лівий, правий, нижній, верхній)
+          addQuadBox(sashPt, 0, sf, 0, sashH, sd0, sd1, cPvc, cPvcS);
+          addQuadBox(sashPt, sashW - sf, sashW, 0, sashH, sd0, sd1, cPvc, cPvcS);
+          addQuadBox(sashPt, sf, sashW - sf, 0, sf, sd0, sd1, cPvc, cPvcS);
+          addQuadBox(sashPt, sf, sashW - sf, sashH - sf, sashH, sd0, sd1, cPvc, cPvcS);
+
+          // Ручка металопластикового вікна на правій стійці стулки (зсередини — повертається відповідно до стану!)
+          const hU = sashW - sf * 0.5;
+          const hV = sashH * 0.46;
+          addQuadBox(sashPt, hU - 0.015, hU + 0.015, hV - 0.035, hV + 0.035, sd0 - 0.022, sd0, cHnd, cPvcS);
+          if (w.state === 1) {
+            // Горизонтально (відчинено)
+            addQuadBox(sashPt, hU - 0.11, hU + 0.015, hV - 0.012, hV + 0.012, sd0 - 0.044, sd0 - 0.018, cHnd, cPvcS);
+          } else if (w.state === 2) {
+            // Вгору (кватирка / провітрювання)
+            addQuadBox(sashPt, hU - 0.012, hU + 0.012, hV - 0.01, hV + 0.11, sd0 - 0.044, sd0 - 0.018, cHnd, cPvcS);
+          } else {
+            // Вниз (зачинено)
+            addQuadBox(sashPt, hU - 0.012, hU + 0.012, hV - 0.11, hV + 0.01, sd0 - 0.044, sd0 - 0.018, cHnd, cPvcS);
+          }
+
+          // Металеві ножиці-обмежувач зверху при відкиданні на кватирку
+          if (w.tiltAnim > 0.05) {
+            const stA = wPt(mR - 0.06, winH - fBar, 0.0);
+            const stB = sashPt(sashW - 0.04, sashH - 0.02, 0.0);
+            dynMesh.addRibbon3D(stA, stB, 0, 1, 0, 0.014, cStay);
+          }
+
+          // Прозоре скло самої поворотно-відкидної стулки (рухається разом зі стулкою!)
+          glassMesh.addQuad(
+            sashPt(sf, sf, 0),
+            sashPt(sashW - sf, sf, 0),
+            sashPt(sashW - sf, sashH - sf, 0),
+            sashPt(sf, sashH - sf, 0),
+            cGls
+          );
+        }
+      }
+    };
     let _nextPropGroup = 1;
     function newPropGroup(opts = {}) {
       return { id: _nextPropGroup++, tilt: opts.tilt !== undefined ? opts.tilt : 1.0, attachB: opts.attachB || null, noDrop: !!opts.noDrop };
@@ -2432,16 +2736,26 @@
         openT1
       };
 
-      // Знаходимо індекс ребра головного входу в b.poly та будуємо суцільні сегменти колізії
+      // Зіставляємо кожну стіну школи №130 з її ребром у b.poly та будуємо наскрізні вікна 1-го поверху
       const poly = b.poly;
       const pLen = poly.length;
-      let mainPolyIdx = -1;
-      let bestMatchD = 1e9;
-      for (let pi = 0; pi < pLen; pi++) {
-        const p0 = poly[pi], p1 = poly[(pi + 1) % pLen];
-        const md = Math.hypot(p0[0] - mw.x0, p0[1] - mw.z0) + Math.hypot(p1[0] - mw.x1, p1[1] - mw.z1);
-        if (md < bestMatchD) { bestMatchD = md; mainPolyIdx = pi; }
+      const wallThick = 0.18;
+      const inPoly = computeInsetPoly2D(poly, wallThick);
+
+      const polyToWall = new Array(pLen).fill(null);
+      for (let wi = 0; wi < b.walls.length; wi++) {
+        const ww = b.walls[wi];
+        let bestPi = -1, bestMd = 1e9;
+        for (let pi = 0; pi < pLen; pi++) {
+          const p0 = poly[pi], p1 = poly[(pi + 1) % pLen];
+          const md = Math.hypot(p0[0] - ww.x0, p0[1] - ww.z0) + Math.hypot(p1[0] - ww.x1, p1[1] - ww.z1);
+          if (md < bestMd) { bestMd = md; bestPi = pi; }
+        }
+        ww.polyIdx = bestPi;
+        if (bestPi >= 0) polyToWall[bestPi] = ww;
       }
+      const mainPolyIdx = mw.polyIdx;
+
       const solidSegs = [];
       for (let pi = 0; pi < pLen; pi++) {
         const p0 = poly[pi], p1 = poly[(pi + 1) % pLen];
@@ -2453,6 +2767,79 @@
         } else {
           solidSegs.push([p0[0], p0[1], p1[0], p1[1]]);
         }
+      }
+
+      // Наскрізні інтерактивні вікна 1-го поверху (синхронізовані з фасадом та інтер'єром!)
+      const windows = [];
+      const wallOpeningsByPoly = new Map();
+      const addOp = (pi, op) => {
+        if (!wallOpeningsByPoly.has(pi)) wallOpeningsByPoly.set(pi, []);
+        wallOpeningsByPoly.get(pi).push(op);
+      };
+      if (mainPolyIdx >= 0) {
+        addOp(mainPolyIdx, { t0: openT0, t1: openT1, y0Rel: landingY, y1Rel: 3.62, isDoor: true, win: null });
+      }
+
+      for (let wi = 0; wi < b.walls.length; wi++) {
+        const ww = b.walls[wi];
+        const pi = ww.polyIdx;
+        if (pi < 0 || ww.len < 3.6) continue;
+        const isMainW = (wi === mainIdx);
+        const isSideDoorW = sideDoorIdxs.has(wi);
+        const bays = Math.max(1, Math.min(14, Math.round(ww.len / 3.25)));
+        let dt0W = -1, dt1W = -1;
+        if (isMainW) {
+          const dwtW = Math.min(0.42, 7.2 / Math.max(8.0, ww.len));
+          dt0W = 0.5 - dwtW * 0.5; dt1W = 0.5 + dwtW * 0.5;
+        }
+        const [wtx, wtz] = wallTangent(ww);
+        const inA = inPoly[pi], inC = inPoly[(pi + 1) % pLen];
+        const sMinIn = (inA[0] - ww.x0) * wtx + (inA[1] - ww.z0) * wtz;
+        const sMaxIn = (inC[0] - ww.x0) * wtx + (inC[1] - ww.z0) * wtz;
+
+        for (let bi = 0; bi < bays; bi++) {
+          const u0 = bi / bays, u1 = (bi + 1) / bays, um = (u0 + u1) * 0.5;
+          if (isMainW && u1 > dt0W - 0.01 && u0 < dt1W + 0.01) continue;
+          if (isSideDoorW && Math.abs(um - 0.5) < 0.7 / bays) continue;
+          const pad = (u1 - u0) * 0.13;
+          let s0 = (u0 + pad) * ww.len;
+          let s1 = (u1 - pad) * ww.len;
+          s0 = Math.max(s0, Math.max(0.08, sMinIn + 0.08));
+          s1 = Math.min(s1, Math.min(ww.len - 0.08, sMaxIn - 0.08));
+          if (s1 - s0 < 0.85) continue;
+
+          const wt0 = s0 / ww.len, wt1 = s1 / ww.len;
+          const x0Out = ww.x0 + wtx * s0, z0Out = ww.z0 + wtz * s0;
+          const x1Out = ww.x0 + wtx * s1, z1Out = ww.z0 + wtz * s1;
+          const x0In = x0Out - ww.nx * wallThick, z0In = z0Out - ww.nz * wallThick;
+          const x1In = x1Out - ww.nx * wallThick, z1In = z1Out - ww.nz * wallThick;
+          const midD = -wallThick * 0.48;
+          const cxW = (x0Out + x1Out) * 0.5 + ww.nx * midD;
+          const czW = (z0Out + z1Out) * 0.5 + ww.nz * midD;
+
+          const winObj = {
+            id: windows.length,
+            wallIdx: wi,
+            polyIdx: pi,
+            t0: wt0, t1: wt1,
+            y0Rel: 1.78, y1Rel: 3.68,
+            x0Out, z0Out, x1Out, z1Out,
+            x0In, z0In, x1In, z1In,
+            tx: wtx, tz: wtz,
+            nx: ww.nx, nz: ww.nz,
+            width: s1 - s0,
+            height: 3.68 - 1.78,
+            cx: cxW, cz: czW,
+            state: 0,     // 0 = зачинено, 1 = відчинено (1 тап), 2 = кватирка / провітрювання (2 тапи)
+            openAnim: 0,  // 0..1 плавне відкривання стулки всередину
+            tiltAnim: 0   // 0..1 плавне відкидання стулки на кватирку
+          };
+          windows.push(winObj);
+          addOp(pi, { t0: wt0, t1: wt1, y0Rel: 1.78, y1Rel: 3.68, isDoor: false, win: winObj });
+        }
+      }
+      for (const ops of wallOpeningsByPoly.values()) {
+        ops.sort((a, c) => a.t0 - c.t0);
       }
 
       b.enterableSchool = true;
@@ -2469,9 +2856,12 @@
         floorRelY: landingY,
         doorTopRelY: 3.62,
         ceilRelY: 4.15,
-        wallThick: 0.18,
-        inPoly: computeInsetPoly2D(poly, 0.18),
-        solidSegs
+        wallThick,
+        inPoly,
+        polyToWall,
+        solidSegs,
+        windows,
+        wallOpeningsByPoly
       };
       school130Building = b;
 
@@ -4170,7 +4560,9 @@
           }
           if (wdistSq < 110 * 110 && bays >= 2) {
             for (let bi = 1; bi < bays; bi++) {
-              const res = projectSeg(ctx, wallPt(w, bi / bays, plinthY, 0.02), wallPt(w, bi / bays, friezeY, 0.02));
+              const tSeam = bi / bays;
+              const ySeamBot = (ext.enterable && isMain && tSeam > ext.openT0 && tSeam < ext.openT1) ? 3.85 : plinthY;
+              const res = projectSeg(ctx, wallPt(w, tSeam, ySeamBot, 0.02), wallPt(w, tSeam, friezeY, 0.02));
               if (res) drawLine2D(g, res[0], res[1], seam, 1);
             }
           }
@@ -4178,6 +4570,8 @@
           const closeD = wdistSq < 78 * 78;
           floorYs.forEach(([wy0, wy1], flI) => {
             if (wy1 > friezeY) return;
+            // Для школи №130 на 1-му поверсі тепер справжні наскрізні 3D-вікна з прозорим склом!
+            if (ext.enterable && flI === 0) return;
             if (wdistSq >= 130 * 130) { drawQuad(0.03, 0.97, wy0, wy1, isNight ? glassNight : glassDay, frameCol); return; }
             for (let bi = 0; bi < bays; bi++) {
               const u0 = bi / bays, u1 = (bi + 1) / bays, um = (u0 + u1) * 0.5;
@@ -4227,8 +4621,17 @@
               drawQuad(0.5 - dwt * 0.14, 0.5 + dwt * 0.14, 3.65, 3.80, [250, 238, 194], null, isEvening);
             }
           }
-          drawQuad(d0 - dwt * 0.04, d1 + dwt * 0.04, 3.82, 4.38, [232, 236, 240], [54, 72, 118], isNight, 0.14);
-          if (wdistSq < 120 * 120) draw3DText(ctx, w, 0.5, 3.92, 0.34, 0.36, ext.sign_text || "ШКОЛА №130", [28, 62, 142], 0.18);
+          if (ext.enterable) {
+            // Виводимо вивіску «ШКОЛА №130» вперед — прямо на передній торець козирка ганку (out = 1.16..1.20), щоб її було чітко видно!
+            const signHalfT = Math.min(dwt * 0.56, (Math.min(w.len * 0.36, 7.2) + 0.45) * 0.5 / Math.max(1.0, w.len));
+            const s0 = 0.5 - signHalfT, s1 = 0.5 + signHalfT;
+            drawQuad(s0 - 0.006, s1 + 0.006, 3.79, 4.38, [34, 66, 128], null, isEvening, 1.155);
+            drawQuad(s0, s1, 3.83, 4.34, [242, 246, 252], [34, 66, 128], isEvening, 1.175);
+            if (wdistSq < 165 * 165) draw3DText(ctx, w, 0.5, 3.93, 0.36, 0.34, ext.sign_text || "ШКОЛА №130", [20, 56, 140], 1.165, 1.25);
+          } else {
+            drawQuad(d0 - dwt * 0.04, d1 + dwt * 0.04, 3.82, 4.38, [232, 236, 240], [54, 72, 118], isNight, 0.14);
+            if (wdistSq < 120 * 120) draw3DText(ctx, w, 0.5, 3.92, 0.34, 0.36, ext.sign_text || "ШКОЛА №130", [28, 62, 142], 0.18);
+          }
         } else if (isSideDoor && wdistSq < 95 * 95) {
           const dtd = Math.min(0.20, 2.2 / Math.max(5.0, w.len));
           drawQuad(0.5 - dtd * 0.5, 0.5 + dtd * 0.5, 0.95, 3.25, [84, 52, 36], [48, 30, 22]);
@@ -6380,6 +6783,51 @@
           o.connect(gN).connect(this.masterGain);
           o.start(t); o.stop(t + 0.32);
         });
+      }
+
+      playWindowLatch(state = 0) {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        // 1. Клацання поворотної ручки металопластикового вікна
+        const fA = state === 2 ? 1280 : (state === 1 ? 940 : 680);
+        const fB = state === 2 ? 1680 : (state === 1 ? 1180 : 460);
+        [[0, fA], [0.055, fB]].forEach(([dt0, freq]) => {
+          const t = now + dt0;
+          const o = ctx.createOscillator();
+          const gN = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(freq, t);
+          o.frequency.exponentialRampToValueAtTime(freq * 0.52, t + 0.028);
+          gN.gain.setValueAtTime(0.11, t);
+          gN.gain.exponentialRampToValueAtTime(0.0008, t + 0.036);
+          o.connect(gN).connect(this.masterGain);
+          o.start(t); o.stop(t + 0.04);
+        });
+        // 2. М’який звук руху стулки або прилягання ущільнювача
+        if (state === 0) {
+          const th = ctx.createOscillator();
+          const tg = ctx.createGain();
+          th.type = "sine";
+          th.frequency.setValueAtTime(118, now + 0.02);
+          th.frequency.exponentialRampToValueAtTime(44, now + 0.11);
+          tg.gain.setValueAtTime(0.15, now + 0.02);
+          tg.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+          th.connect(tg).connect(this.masterGain);
+          th.start(now + 0.02); th.stop(now + 0.13);
+        } else {
+          const nSrc = ctx.createBufferSource();
+          nSrc.buffer = this.bufPink;
+          const nf = ctx.createBiquadFilter();
+          nf.type = "bandpass";
+          nf.frequency.setValueAtTime(state === 2 ? 1400 : 720, now + 0.04);
+          nf.Q.value = 1.4;
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(0.001, now + 0.04);
+          ng.gain.linearRampToValueAtTime(0.06, now + 0.09);
+          ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+          nSrc.connect(nf).connect(ng).connect(this.masterGain);
+          nSrc.start(now + 0.04, Math.random() * 1.4, 0.24);
+        }
       }
 
       playUiClick(kind = "tap") {
@@ -8925,6 +9373,7 @@
           uniform vec3 uScanCol;
           uniform float uWorldTime;
           uniform float uLayerId;
+          uniform float uAlpha;
           uniform float uRealism;
           uniform float uWetness;
           uniform float uSeasonIdx;
@@ -9004,7 +9453,7 @@
                 }
               }
               // 7 = бетонні 3D-бордюри (фактура бетону + стики бордюрних каменів)
-              else if (uLayerId > 6.5) {
+              else if (uLayerId > 6.5 && uLayerId < 7.5) {
                 float cGrain = hash21(floor(vWorldPos.xz * 9.0 + vWorldPos.y * 6.0));
                 float cPatch = vnoise(vWorldPos.xz * 0.75);
                 float jointA = abs(fract((vWorldPos.x + vWorldPos.z) * 0.78) - 0.5);
@@ -9040,6 +9489,12 @@
                 float envBand = 0.5 + 0.5 * sin(vWorldPos.y * 5.2 + (vWorldPos.x - vWorldPos.z) * 0.9);
                 vec3 envCol = mix(uFogCol, uSkyTop, 0.45 + 0.35 * envBand);
                 baseCol = clamp(baseCol * (1.0 + metalSpark) + envCol * (0.045 + 0.075 * uWetness) * nearFade, 0.0, 1.0);
+              }
+              // 8 = напівпрозоре скло вікон (крізь нього видно людей всередині та Східний зовні!)
+              else if (uLayerId > 7.5) {
+                float sheen = 0.5 + 0.5 * sin((vWorldPos.x - vWorldPos.z) * 1.1 + vWorldPos.y * 0.9);
+                vec3 skyRef = mix(uFogCol, uSkyTop, 0.40 + 0.40 * sheen);
+                baseCol = mix(baseCol, skyRef, 0.36);
               }
             }
 
@@ -9111,7 +9566,7 @@
               float luma = dot(col, vec3(0.299, 0.587, 0.114));
               col = clamp(mix(vec3(luma), col, 1.08), 0.0, 1.0);
             }
-            gl_FragColor = vec4(col, 1.0);
+            gl_FragColor = vec4(col, uAlpha);
           }
         `;
         const pW = gl.createProgram();
@@ -9136,6 +9591,7 @@
         this.uScanCol = gl.getUniformLocation(pW, "uScanCol");
         this.uWorldTime = gl.getUniformLocation(pW, "uWorldTime");
         this.uLayerId = gl.getUniformLocation(pW, "uLayerId");
+        this.uAlpha = gl.getUniformLocation(pW, "uAlpha");
         this.uRealism = gl.getUniformLocation(pW, "uRealism");
         this.uWetness = gl.getUniformLocation(pW, "uWetness");
         this.uSeasonIdx = gl.getUniformLocation(pW, "uSeasonIdx");
@@ -9366,7 +9822,8 @@
         this.holoDynWireMesh = new MeshBuilder(16384);
 
         this.dynShadowMesh = new MeshBuilder(2048);
-        for (const k of ["terrain", "zones", "roads", "curbs", "shadows", "dynShadows", "world", "details", "metro", "dynamic",
+        this.dynGlassMesh = new MeshBuilder(8192);
+        for (const k of ["terrain", "zones", "roads", "curbs", "shadows", "dynShadows", "world", "details", "metro", "dynamic", "dynGlass",
                          "holoFill1972", "holoWire1972", "holoFill2026", "holoWire2026",
                          "holoDynFill", "holoDynWire", "holoBeam"]) {
           this.layers[k] = { buf: gl.createBuffer(), count: 0 };
@@ -9766,10 +10223,10 @@
             } else {
               const pcol = c01(mulCol(plinthBase, w.shade, tint));
               mWorld.addQuadGrad([w.x0, yBot, w.z0], [w.x1, yBot, w.z1], [w.x1, yFloor + 0.04, w.z1], [w.x0, yFloor + 0.04, w.z0], sc01(pcol, 0.78), pcol);
-              if (b.enterableSchool && b.schoolInterior && w.idx === b.schoolInterior.mainIdx) {
-                const si = b.schoolInterior;
-                const yD0 = yFloor + si.floorRelY;
-                const yD1 = yFloor + si.doorTopRelY;
+              const schOps = (b.enterableSchool && b.schoolInterior && w.polyIdx >= 0)
+                ? b.schoolInterior.wallOpeningsByPoly.get(w.polyIdx)
+                : null;
+              if (schOps && schOps.length > 0) {
                 const lerpC = (yVal) => {
                   const k = Math.max(0, Math.min(1, (yVal - yFloor) / Math.max(0.1, yTop - yFloor)));
                   return [
@@ -9778,14 +10235,34 @@
                     fBot[2] + (fTop[2] - fBot[2]) * k
                   ];
                 };
-                const cD0 = lerpC(yD0), cD1 = lerpC(yD1);
-                const dLx = w.x0 + (w.x1 - w.x0) * si.openT0, dLz = w.z0 + (w.z1 - w.z0) * si.openT0;
-                const dRx = w.x0 + (w.x1 - w.x0) * si.openT1, dRz = w.z0 + (w.z1 - w.z0) * si.openT1;
-                // 4 сегменти зовнішньої стіни навколо відкритого дверного прорізу школи №130
-                mWorld.addQuadGrad([w.x0, yFloor, w.z0], [dLx, yFloor, dLz], [dLx, yTop, dLz], [w.x0, yTop, w.z0], fBot, fTop);
-                mWorld.addQuadGrad([dRx, yFloor, dRz], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [dRx, yTop, dRz], fBot, fTop);
-                mWorld.addQuadGrad([dLx, yFloor, dLz], [dRx, yFloor, dRz], [dRx, yD0, dRz], [dLx, yD0, dLz], fBot, cD0);
-                mWorld.addQuadGrad([dLx, yD1, dLz], [dRx, yD1, dRz], [dRx, yTop, dRz], [dLx, yTop, dLz], cD1, fTop);
+                const wxAt = (t) => w.x0 + (w.x1 - w.x0) * t;
+                const wzAt = (t) => w.z0 + (w.z1 - w.z0) * t;
+                let curT = 0.0;
+                for (let oi = 0; oi < schOps.length; oi++) {
+                  const op = schOps[oi];
+                  if (op.t0 > curT + 1e-4) {
+                    mWorld.addQuadGrad(
+                      [wxAt(curT), yFloor, wzAt(curT)], [wxAt(op.t0), yFloor, wzAt(op.t0)],
+                      [wxAt(op.t0), yTop, wzAt(op.t0)], [wxAt(curT), yTop, wzAt(curT)], fBot, fTop
+                    );
+                  }
+                  const yO0 = yFloor + op.y0Rel, yO1 = yFloor + op.y1Rel;
+                  const cO0 = lerpC(yO0), cO1 = lerpC(yO1);
+                  const ax = wxAt(op.t0), az = wzAt(op.t0), bx = wxAt(op.t1), bz = wzAt(op.t1);
+                  if (yO0 > yFloor + 0.01) {
+                    mWorld.addQuadGrad([ax, yFloor, az], [bx, yFloor, bz], [bx, yO0, bz], [ax, yO0, az], fBot, cO0);
+                  }
+                  if (yTop > yO1 + 0.01) {
+                    mWorld.addQuadGrad([ax, yO1, az], [bx, yO1, bz], [bx, yTop, bz], [ax, yTop, az], cO1, fTop);
+                  }
+                  curT = op.t1;
+                }
+                if (curT < 1.0 - 1e-4) {
+                  mWorld.addQuadGrad(
+                    [wxAt(curT), yFloor, wzAt(curT)], [w.x1, yFloor, w.z1],
+                    [w.x1, yTop, w.z1], [wxAt(curT), yTop, wzAt(curT)], fBot, fTop
+                  );
+                }
               } else {
                 mWorld.addQuadGrad([w.x0, yFloor, w.z0], [w.x1, yFloor, w.z1], [w.x1, yTop, w.z1], [w.x0, yTop, w.z0], fBot, fTop);
               }
@@ -9866,6 +10343,28 @@
             const jambCol     = c01(mulCol([82, 58, 42], 0.92, inTint));
             const sillCol     = c01(mulCol([158, 160, 164], 0.96, inTint));
 
+            const revealLCol  = c01(mulCol([234, 232, 226], 0.96, inTint));
+            const revealRCol  = c01(mulCol([222, 220, 214], 0.90, inTint));
+            const revealTCol  = c01(mulCol([212, 214, 218], 0.88, inTint));
+            const winSillC    = c01(mulCol([238, 240, 244], 1.00, inTint));
+            const winSillEdge = c01(mulCol([208, 212, 218], 0.92, inTint));
+            const dripSillC   = c01(mulCol([182, 188, 196], 0.92, tint));
+            const pvcFrameC   = c01(mulCol([238, 242, 246], 0.98, inTint));
+            const pvcFrameS   = c01(mulCol([206, 212, 220], 0.90, inTint));
+
+            const addFrameBox = (cx, cz, txF, tzF, nxF, nzF, wF, dF, y0F, y1F, cMain, cSide) => {
+              const hw = wF * 0.5, hd = dF * 0.5;
+              const p = (su, sd, yy) => [cx + txF * su + nxF * sd, yy, cz + tzF * su + nzF * sd];
+              const f0 = p(-hw, hd, y0F), f1 = p(hw, hd, y0F), f2 = p(hw, hd, y1F), f3 = p(-hw, hd, y1F);
+              const b0 = p(-hw, -hd, y0F), b1 = p(hw, -hd, y0F), b2 = p(hw, -hd, y1F), b3 = p(-hw, -hd, y1F);
+              mWorld.addQuad(f0, f1, f2, f3, cMain);
+              mWorld.addQuad(b1, b0, b3, b2, cMain);
+              mWorld.addQuad(b0, f0, f3, b3, cSide);
+              mWorld.addQuad(f1, b1, b2, f2, cSide);
+              mWorld.addQuad(f3, f2, b2, b3, cSide);
+              mWorld.addQuad(b0, b1, f1, f0, cSide);
+            };
+
             for (let pi = 0; pi < pLen; pi++) {
               const a = inPoly[pi], c = inPoly[(pi + 1) % pLen];
               const ex = c[0] - a[0], ez = c[1] - a[1];
@@ -9878,27 +10377,102 @@
               const wcTop = sc01(wc, 0.95);
               const pcIn  = c01(mulCol(plinthInCol, wShade, inTint));
 
-              if (pi === si.mainPolyIdx) {
+              const ops = si.wallOpeningsByPoly.get(pi);
+              if (ops && ops.length > 0) {
                 const o0 = b.poly[pi], o1 = b.poly[(pi + 1) % pLen];
-                const dLOutX = o0[0] + (o1[0] - o0[0]) * si.openT0, dLOutZ = o0[1] + (o1[1] - o0[1]) * si.openT0;
-                const dROutX = o0[0] + (o1[0] - o0[0]) * si.openT1, dROutZ = o0[1] + (o1[1] - o0[1]) * si.openT1;
-                const dLInX = dLOutX - si.nx * si.wallThick, dLInZ = dLOutZ - si.nz * si.wallThick;
-                const dRInX = dROutX - si.nx * si.wallThick, dRInZ = dROutZ - si.nz * si.wallThick;
+                const ww = si.polyToWall[pi];
+                const outNx = ww ? ww.nx : -inNx;
+                const outNz = ww ? ww.nz : -inNz;
+                const lerpInC = (yVal) => {
+                  const k = Math.max(0, Math.min(1, (yVal - yInFloor) / Math.max(0.1, yInCeil - yInFloor)));
+                  return [
+                    wcBot[0] + (wcTop[0] - wcBot[0]) * k,
+                    wcBot[1] + (wcTop[1] - wcBot[1]) * k,
+                    wcBot[2] + (wcTop[2] - wcBot[2]) * k
+                  ];
+                };
 
-                // Ліва, права та верхня внутрішні частини стіни навколо входу
-                mWorld.addQuadGrad([a[0], yInFloor, a[1]], [dLInX, yInFloor, dLInZ], [dLInX, yInCeil, dLInZ], [a[0], yInCeil, a[1]], wcBot, wcTop);
-                mWorld.addQuadGrad([dRInX, yInFloor, dRInZ], [c[0], yInFloor, c[1]], [c[0], yInCeil, c[1]], [dRInX, yInCeil, dRInZ], wcBot, wcTop);
-                mWorld.addQuadGrad([dLInX, yDoor1, dLInZ], [dRInX, yDoor1, dRInZ], [dRInX, yInCeil, dRInZ], [dLInX, yInCeil, dLInZ], wc, wcTop);
+                let prevX = a[0], prevZ = a[1];
+                let plPrevX = a[0], plPrevZ = a[1];
 
-                // Акуратний плінтус ліворуч і праворуч від дверей
-                mWorld.addQuad([a[0], yInFloor, a[1]], [dLInX, yInFloor, dLInZ], [dLInX, yInFloor + 0.11, dLInZ], [a[0], yInFloor + 0.11, a[1]], pcIn);
-                mWorld.addQuad([dRInX, yInFloor, dRInZ], [c[0], yInFloor, c[1]], [c[0], yInFloor + 0.11, c[1]], [dRInX, yInFloor + 0.11, dRInZ], pcIn);
+                for (let oi = 0; oi < ops.length; oi++) {
+                  const op = ops[oi];
+                  const lOutX = o0[0] + (o1[0] - o0[0]) * op.t0, lOutZ = o0[1] + (o1[1] - o0[1]) * op.t0;
+                  const rOutX = o0[0] + (o1[0] - o0[0]) * op.t1, rOutZ = o0[1] + (o1[1] - o0[1]) * op.t1;
+                  const lInX  = lOutX - outNx * si.wallThick,    lInZ  = lOutZ - outNz * si.wallThick;
+                  const rInX  = rOutX - outNx * si.wallThick,    rInZ  = rOutZ - outNz * si.wallThick;
+                  const yO0 = yFloor + op.y0Rel;
+                  const yO1 = yFloor + op.y1Rel;
 
-                // Укоси, верхня перемичка та поріг дверного прорізу (товщина стіни)
-                mWorld.addQuad([dLOutX, yInFloor, dLOutZ], [dLInX, yInFloor, dLInZ], [dLInX, yDoor1, dLInZ], [dLOutX, yDoor1, dLOutZ], jambCol);
-                mWorld.addQuad([dRInX, yInFloor, dRInZ], [dROutX, yInFloor, dROutZ], [dROutX, yDoor1, dROutZ], [dRInX, yDoor1, dRInZ], jambCol);
-                mWorld.addQuad([dLOutX, yDoor1, dLOutZ], [dROutX, yDoor1, dROutZ], [dRInX, yDoor1, dRInZ], [dLInX, yDoor1, dLInZ], jambCol);
-                mWorld.addQuad([dLOutX, yInFloor + 0.008, dLOutZ], [dROutX, yInFloor + 0.008, dROutZ], [dRInX, yInFloor + 0.008, dRInZ], [dLInX, yInFloor + 0.008, dLInZ], sillCol);
+                  // Суцільна ділянка внутрішньої стіни до прорізу
+                  mWorld.addQuadGrad([prevX, yInFloor, prevZ], [lInX, yInFloor, lInZ], [lInX, yInCeil, lInZ], [prevX, yInCeil, prevZ], wcBot, wcTop);
+                  // Під прорізом (підвіконна зона для вікон) та над прорізом
+                  if (yO0 > yInFloor + 0.02) {
+                    mWorld.addQuadGrad([lInX, yInFloor, lInZ], [rInX, yInFloor, rInZ], [rInX, yO0, rInZ], [lInX, yO0, lInZ], wcBot, lerpInC(yO0));
+                  }
+                  if (yInCeil > yO1 + 0.02) {
+                    mWorld.addQuadGrad([lInX, yO1, lInZ], [rInX, yO1, rInZ], [rInX, yInCeil, rInZ], [lInX, yInCeil, lInZ], lerpInC(yO1), wcTop);
+                  }
+
+                  if (op.isDoor) {
+                    // Плінтус переривається на дверях
+                    mWorld.addQuad([plPrevX, yInFloor, plPrevZ], [lInX, yInFloor, lInZ], [lInX, yInFloor + 0.11, lInZ], [plPrevX, yInFloor + 0.11, plPrevZ], pcIn);
+                    plPrevX = rInX; plPrevZ = rInZ;
+                    // Укоси, верхня перемичка та поріг дверного прорізу
+                    mWorld.addQuad([lOutX, yInFloor, lOutZ], [lInX, yInFloor, lInZ], [lInX, yDoor1, lInZ], [lOutX, yDoor1, lOutZ], jambCol);
+                    mWorld.addQuad([rInX, yInFloor, rInZ], [rOutX, yInFloor, rOutZ], [rOutX, yDoor1, rOutZ], [rInX, yDoor1, rInZ], jambCol);
+                    mWorld.addQuad([lOutX, yDoor1, lOutZ], [rOutX, yDoor1, rOutZ], [rInX, yDoor1, rInZ], [lInX, yDoor1, lInZ], jambCol);
+                    mWorld.addQuad([lOutX, yInFloor + 0.008, lOutZ], [rOutX, yInFloor + 0.008, rOutZ], [rInX, yInFloor + 0.008, rInZ], [lInX, yInFloor + 0.008, lInZ], sillCol);
+                  } else if (op.win) {
+                    const win = op.win;
+                    // З’єднуємо зовнішню й внутрішню стіни укосами вікна (лівий, правий, верхній)
+                    mWorld.addQuad([lOutX, yO0, lOutZ], [lInX, yO0, lInZ], [lInX, yO1, lInZ], [lOutX, yO1, lOutZ], revealLCol);
+                    mWorld.addQuad([rInX, yO0, rInZ], [rOutX, yO0, rOutZ], [rOutX, yO1, rOutZ], [rInX, yO1, rInZ], revealRCol);
+                    mWorld.addQuad([lOutX, yO1, lOutZ], [rOutX, yO1, rOutZ], [rInX, yO1, rInZ], [lInX, yO1, lInZ], revealTCol);
+
+                    // Внутрішнє біле підвіконня (виступає на 8 см у приміщення) + зовнішній металевий відлив
+                    const midOutX = (lOutX + rOutX) * 0.5, midOutZ = (lOutZ + rOutZ) * 0.5;
+                    addFrameBox(
+                      midOutX - outNx * (si.wallThick * 0.5 + 0.03),
+                      midOutZ - outNz * (si.wallThick * 0.5 + 0.03),
+                      win.tx, win.tz, outNx, outNz,
+                      win.width + 0.14, si.wallThick + 0.10, yO0 - 0.045, yO0 + 0.006,
+                      winSillC, winSillEdge
+                    );
+                    addFrameBox(
+                      midOutX + outNx * 0.045,
+                      midOutZ + outNz * 0.045,
+                      win.tx, win.tz, outNx, outNz,
+                      win.width + 0.08, 0.09, yO0 - 0.025, yO0 + 0.008,
+                      dripSillC, dripSillC
+                    );
+
+                    // Зовнішня нерухома коробка металопластикового вікна + 2 вертикальні імпости (3 секції)
+                    const fBar = 0.055, fDep = 0.072;
+                    const halfW = win.width * 0.5;
+                    // Нижня й верхня рами
+                    addFrameBox(win.cx, win.cz, win.tx, win.tz, outNx, outNz, win.width, fDep, yO0, yO0 + fBar, pvcFrameC, pvcFrameS);
+                    addFrameBox(win.cx, win.cz, win.tx, win.tz, outNx, outNz, win.width, fDep, yO1 - fBar, yO1, pvcFrameC, pvcFrameS);
+                    // Ліва й права рами
+                    addFrameBox(win.cx - win.tx * (halfW - fBar * 0.5), win.cz - win.tz * (halfW - fBar * 0.5), win.tx, win.tz, outNx, outNz, fBar, fDep, yO0 + fBar, yO1 - fBar, pvcFrameC, pvcFrameS);
+                    addFrameBox(win.cx + win.tx * (halfW - fBar * 0.5), win.cz + win.tz * (halfW - fBar * 0.5), win.tx, win.tz, outNx, outNz, fBar, fDep, yO0 + fBar, yO1 - fBar, pvcFrameC, pvcFrameS);
+                    // Два вертикальні імпости (ліворуч і праворуч від центральної поворотно-відкидної стулки)
+                    for (const frac of [-0.20, 0.20]) {
+                      addFrameBox(
+                        win.cx + win.tx * (win.width * frac),
+                        win.cz + win.tz * (win.width * frac),
+                        win.tx, win.tz, outNx, outNz,
+                        0.048, fDep * 0.92, yO0 + fBar, yO1 - fBar,
+                        pvcFrameC, pvcFrameS
+                      );
+                    }
+                  }
+
+                  prevX = rInX; prevZ = rInZ;
+                }
+                // Залишок внутрішньої стіни й плінтуса після останнього прорізу
+                mWorld.addQuadGrad([prevX, yInFloor, prevZ], [c[0], yInFloor, c[1]], [c[0], yInCeil, c[1]], [prevX, yInCeil, prevZ], wcBot, wcTop);
+                mWorld.addQuad([plPrevX, yInFloor, plPrevZ], [c[0], yInFloor, c[1]], [c[0], yInFloor + 0.11, c[1]], [plPrevX, yInFloor + 0.11, plPrevZ], pcIn);
               } else {
                 mWorld.addQuadGrad([a[0], yInFloor, a[1]], [c[0], yInFloor, c[1]], [c[0], yInCeil, c[1]], [a[0], yInCeil, a[1]], wcBot, wcTop);
                 mWorld.addQuad([a[0], yInFloor, a[1]], [c[0], yInFloor, c[1]], [c[0], yInFloor + 0.11, c[1]], [a[0], yInFloor + 0.11, a[1]], pcIn);
@@ -10269,6 +10843,7 @@
         gl.uniform3f(this.uHlPos, hl.pos[0], hl.pos[1], hl.pos[2]);
         gl.uniform3f(this.uHlDir, hl.dir[0], hl.dir[1], hl.dir[2]);
         gl.uniform3f(this.uHlRight, hl.right[0], hl.right[1], hl.right[2]);
+        gl.uniform1f(this.uAlpha, 1.0);
         gl.uniform1f(this.uRealism, hiGfxF);
         gl.uniform1f(this.uWetness, wetness);
         gl.uniform1f(this.uSeasonIdx, sIdxNow);
@@ -10410,11 +10985,15 @@
         drawLayer("metro",   4.0, 0, 0);
         drawLayer("details", 5.0, -1.0, -2.0);
 
-        // 3. Динамические объекты (ЗАЗ-968, 2 красных трамвая 2М, огненные полосы, 3D-игроки мультиплеера)
+        // 3. Динамические объекты (ЗАЗ-968, 2 красных трамвая 2М, огненные полосы, 3D-игроки мультиплеера, вікна школи №130)
         this.dynMesh.reset();
+        this.dynGlassMesh.reset();
         zazObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec, camX, camY, camZ);
         if (currentEra === 2026 && metrotram && metrotram.ready) {
           metrotram.emitDynamicWebGL(this.dynMesh, timeIdx, tint, nowSec);
+        }
+        if (currentEra === 2026 && typeof schoolWinCtrl !== "undefined" && schoolWinCtrl) {
+          schoolWinCtrl.emitWebGL(this.dynMesh, this.dynGlassMesh, timeIdx, tint);
         }
         netObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec);
         if (typeof navigator3d !== "undefined" && navigator3d) {
@@ -10425,6 +11004,19 @@
           drawLayer("dynamic", 6.0, -0.5, -1.0);
         }
         gl.disable(gl.POLYGON_OFFSET_FILL);
+
+        // 3.5. Напівпрозоре скло вікон 1-го поверху школи №130 (малюється ПІСЛЯ гравців і будівель — видно крізь вікна в обидва боки!)
+        if (this.dynGlassMesh.len > 0) {
+          this._upload("dynGlass", this.dynGlassMesh.view(), gl.DYNAMIC_DRAW);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          gl.uniform1f(this.uAlpha, timeIdx === 2 ? 0.22 : 0.27);
+          drawLayer("dynGlass", 8.0, 0, 0);
+          gl.uniform1f(this.uAlpha, 1.0);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        }
 
         // 4. ГОЛОГРАММЫ ХРОНОСКАНЕРА «ХРОНО-72» + 3D-ЛУЧ (проявляются строго в луче!)
         if (scData && scData.active && this.holoBaked) {
@@ -17476,7 +18068,9 @@
         const st = activeTouches.get(t.identifier);
         if (st && st.kind === "look" && st.moved < 18 && (nowT - st.t0) < 350) {
           activeTouches.delete(t.identifier);
-          uiVis.registerScreenTap(t.clientX, t.clientY);
+          if (!schoolWinCtrl.handleTap(t.clientX, t.clientY)) {
+            uiVis.registerScreenTap(t.clientX, t.clientY);
+          }
           return;
         }
       }
@@ -17514,7 +18108,9 @@
         const nowM = performance.now();
         mouseDrag = false;
         if (e.button === 0 && mouseMoved < 12 && (nowM - mouseDownTs) < 350 && (nowM - lastTouchTs) > 600) {
-          uiVis.registerScreenTap(e.clientX, e.clientY);
+          if (!schoolWinCtrl.handleTap(e.clientX, e.clientY)) {
+            uiVis.registerScreenTap(e.clientX, e.clientY);
+          }
         }
       }
       mouseBtnHeld = null;
@@ -17653,6 +18249,7 @@
       }
 
       if (metrotram.ready) metrotram.update(dt);
+      schoolWinCtrl.update(dt);
 
       const inpClimb = pressed.has("UP") || pressedKeys.has("KeyE") || pressedKeys.has("Space");
       const inpDesc  = pressed.has("DOWN") || pressedKeys.has("KeyQ") || pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
@@ -18232,7 +18829,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v29.1 | Школа №130 (відкритий 1-й поверх) + ЗАЗ-968`;
+        zaz.bannerText = `WebGL v30 | Школа №130: вивіска, прозорі вікна (1 тап — відчинити, 2 — кватирка)`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
