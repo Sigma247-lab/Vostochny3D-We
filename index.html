@@ -8790,10 +8790,13 @@
                   baseCol = mix(baseCol, skyTint, 0.26 * midFade);
                 }
               }
-              // 6 = динамічні об'єкти (ЗАЗ-968, трамваї 2М, гравці — легкий глянець фарби)
+              // 6 = динамічні об'єкти (ЗАЗ-968, трамваї 2М, гравці — металік, лак і мокрі відблиски)
               else if (uLayerId > 5.5 && uLayerId < 6.5) {
-                float sheen = 0.04 * (0.5 + 0.5 * sin(vWorldPos.y * 4.5 + (vWorldPos.x + vWorldPos.z) * 0.8));
-                baseCol += uSkyTop * sheen * nearFade;
+                float flk = hash21(floor(vWorldPos.xz * 26.0 + vWorldPos.y * 22.0));
+                float metalSpark = (flk - 0.5) * 0.032 * nearFade;
+                float envBand = 0.5 + 0.5 * sin(vWorldPos.y * 5.2 + (vWorldPos.x - vWorldPos.z) * 0.9);
+                vec3 envCol = mix(uFogCol, uSkyTop, 0.45 + 0.35 * envBand);
+                baseCol = clamp(baseCol * (1.0 + metalSpark) + envCol * (0.045 + 0.075 * uWetness) * nearFade, 0.0, 1.0);
               }
             }
 
@@ -10077,7 +10080,7 @@
 
         // 3. Динамические объекты (ЗАЗ-968, 2 красных трамвая 2М, огненные полосы, 3D-игроки мультиплеера)
         this.dynMesh.reset();
-        zazObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec);
+        zazObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec, camX, camY, camZ);
         if (currentEra === 2026 && metrotram && metrotram.ready) {
           metrotram.emitDynamicWebGL(this.dynMesh, timeIdx, tint, nowSec);
         }
@@ -10496,6 +10499,7 @@
         this.speed = 0.0;      // м/с (положительная вперёд, отрицательная назад)
         this.vy = 0.0;         // Вертикальная скорость в режиме полёта (м/с)
         this.steerAngle = 0.0; // -1..+1
+        this.wheelSpin = 0.0;  // Обертання коліс (рад)
         this.inCar = false;
         this.seat = 0;         // 0=Водитель, 1=Передний пасс., 2=Задний левый, 3=Задний правый
         this.lookYaw = 0.0;    // Поворот головы относительно направления машины
@@ -11210,6 +11214,7 @@
 
           const kVal = Math.min(1.0, dt * 10.0);
           this.speed += (rSpd - this.speed) * kVal;
+          this.wheelSpin = (this.wheelSpin + this.speed * dt / 0.285) % (Math.PI * 2);
           this.vy += (rVy - this.vy) * kVal;
           this.steerAngle += (rSteer - this.steerAngle) * kVal;
           this.flyPitch += (Number(rc.fp || 0) - this.flyPitch) * kVal;
@@ -11295,7 +11300,7 @@
         return false;
       }
 
-      emitWebGL(mesh, timeIdx, tint, nowSec) {
+      emitWebGL(mesh, timeIdx, tint, nowSec, viewX = camX, viewY = camY, viewZ = camZ) {
         // Огненные полосы (на рельефе или в воздухе, как у Делориана!)
         for (let i = 0; i < this.fireTrails.length; i++) {
           const tr = this.fireTrails[i];
@@ -11308,81 +11313,585 @@
 
         const { baseY, f3, r3, u3, airborne } = this.getCarFrame(nowSec);
         const isEvening = (timeIdx === 0 || timeIdx === 2);
-        const body = [122, 178, 206], roof = [142, 196, 222], glass = [68, 98, 124];
-        const chrome = [208, 214, 222], wheel = [30, 32, 36], reactor = [76, 82, 92];
+        const isNight = (timeIdx === 2);
         const fluxOn = (this.timeArmed || this.hoverMode);
-        const fluxCol = fluxOn ? [72, 236, 255] : [132, 144, 156];
-        const hlCol = this.headlights ? [255, 250, 212] : [220, 214, 178];
+        const hiCar = (typeof realisticGfx === "undefined" || realisticGfx);
+
+        // Вектор сонця та палітра середовища для реалістичного автомобільного лаку, хрому й скла
+        const sunAz = isNight ? 2.35 : ((timeIdx === 0 && weather && weather.goldenLabel === "СВІТАНОК") ? 1.45 : -2.25);
+        const sunEl = isNight ? 0.36 : (timeIdx === 0 ? 0.18 : 0.50);
+        const sunX = Math.sin(sunAz) * Math.cos(sunEl);
+        const sunY = Math.sin(sunEl);
+        const sunZ = Math.cos(sunAz) * Math.cos(sunEl);
+        const skyRefl = isNight ? [0.16, 0.24, 0.42] : (timeIdx === 0 ? [0.95, 0.68, 0.48] : [0.68, 0.86, 1.00]);
+        const gndRefl = isNight ? [0.05, 0.06, 0.08] : (timeIdx === 0 ? [0.28, 0.22, 0.18] : [0.24, 0.26, 0.24]);
+        const specCol = isNight ? [0.40, 0.52, 0.76] : (timeIdx === 0 ? [1.00, 0.80, 0.56] : [1.00, 0.98, 0.92]);
+
+        // Палітра матеріалів справжнього ЗАЗ-968 «Вухастий» («Блакитна Адріатика»)
+        const MAT = {
+          paint:     { c: [106, 174, 212], spec: 0.62, shin: 36, fres: 0.28, skyMix: 0.24 },
+          paintRoof: { c: [118, 184, 222], spec: 0.68, shin: 40, fres: 0.32, skyMix: 0.30 },
+          paintDeep: { c: [84,  144, 180], spec: 0.42, shin: 28, fres: 0.20, skyMix: 0.18 },
+          paintTrim: { c: [64,  112, 144], spec: 0.30, shin: 20, fres: 0.12, skyMix: 0.12 },
+          chrome:    { c: [198, 208, 220], spec: 1.15, shin: 64, fres: 0.55, skyMix: 0.52 },
+          glass:     { c: [38,  60,  78],  spec: 0.95, shin: 56, fres: 0.56, skyMix: 0.50 },
+          rubber:    { c: [26,  28,  32],  spec: 0.10, shin: 10, fres: 0.05, skyMix: 0.05 },
+          tire:      { c: [30,  32,  36],  spec: 0.14, shin: 12, fres: 0.06, skyMix: 0.06 },
+          steel:     { c: [158, 166, 176], spec: 0.45, shin: 24, fres: 0.22, skyMix: 0.20 },
+          darkMetal: { c: [58,  64,  72],  spec: 0.35, shin: 24, fres: 0.16, skyMix: 0.14 },
+          grille:    { c: [18,  21,  26],  spec: 0.06, shin: 8,  fres: 0.02, skyMix: 0.02 },
+          plate:     { c: [232, 236, 240], spec: 0.25, shin: 18, fres: 0.08, skyMix: 0.08 },
+          redEmblem: { c: [196, 36,  38],  spec: 0.55, shin: 32, fres: 0.22, skyMix: 0.18 },
+          exhaust:   { c: [148, 152, 158], spec: 0.65, shin: 36, fres: 0.28, skyMix: 0.22 }
+        };
 
         const pt = (lr, lu, lf) => [
           this.x + r3[0] * lr + u3[0] * lu + f3[0] * lf,
           baseY + r3[1] * lr + u3[1] * lu + f3[1] * lf,
           this.z + r3[2] * lr + u3[2] * lu + f3[2] * lf
         ];
-        const addTiltedBox = (lr, lf, w, l, y0, y1, col, top = null, em = false) => {
+        const dirW = (lr, lu, lf) => {
+          const x = r3[0] * lr + u3[0] * lu + f3[0] * lf;
+          const y = r3[1] * lr + u3[1] * lu + f3[1] * lf;
+          const z = r3[2] * lr + u3[2] * lu + f3[2] * lf;
+          const l = Math.hypot(x, y, z) || 1.0;
+          return [x / l, y / l, z / l];
+        };
+
+        // Фізично коректне освітлення кожної грані/вершини авто (сонце + горизонт неба + блік лаку/хрому)
+        const shadePt = (pW, nW, mat, emRgb = null) => {
+          if (emRgb) return [emRgb[0] / 255, emRgb[1] / 255, emRgb[2] / 255];
+          const nx = nW[0], ny = nW[1], nz = nW[2];
+          const ndl = Math.max(0.0, nx * sunX + ny * sunY + nz * sunZ);
+          const hemi = Math.max(0.0, Math.min(1.0, ny * 0.5 + 0.5));
+          const amb = isNight ? 0.34 : (timeIdx === 0 ? 0.52 : 0.56);
+          const diff = amb + (isNight ? 0.22 : 0.56) * ndl + (hemi - 0.5) * 0.20;
+
+          let r = (mat.c[0] / 255) * diff * tint[0];
+          let gv = (mat.c[1] / 255) * diff * tint[1];
+          let b = (mat.c[2] / 255) * diff * tint[2];
+
+          if (hiCar) {
+            const vx = viewX - pW[0], vy = viewY - pW[1], vz = viewZ - pW[2];
+            const vl = Math.hypot(vx, vy, vz) || 1.0;
+            const ivx = vx / vl, ivy = vy / vl, ivz = vz / vl;
+            const ndv = Math.max(0.0, nx * ivx + ny * ivy + nz * ivz);
+            const fres = Math.pow(1.0 - ndv, 3.0) * mat.fres;
+
+            // Рефлекс неба зверху і темного асфальту знизу (створює ефект полірованого металу)
+            const envK = mat.skyMix * (0.28 + 0.72 * hemi) + fres;
+            const eR = gndRefl[0] + (skyRefl[0] - gndRefl[0]) * hemi;
+            const eG = gndRefl[1] + (skyRefl[1] - gndRefl[1]) * hemi;
+            const eB = gndRefl[2] + (skyRefl[2] - gndRefl[2]) * hemi;
+            const mixAmt = Math.min(0.68, envK * (isNight ? 0.65 : 1.0));
+            r = r * (1.0 - mixAmt) + eR * mixAmt;
+            gv = gv * (1.0 - mixAmt) + eG * mixAmt;
+            b = b * (1.0 - mixAmt) + eB * mixAmt;
+
+            // Чіткий сонячний відблиск (Blinn-Phong)
+            let hx = sunX + ivx, hy = sunY + ivy, hz = sunZ + ivz;
+            const hl = Math.hypot(hx, hy, hz) || 1.0;
+            const ndh = Math.max(0.0, (nx * hx + ny * hy + nz * hz) / hl);
+            const sp = Math.pow(ndh, mat.shin) * mat.spec * (isNight ? 0.28 : 1.0);
+            r += specCol[0] * sp;
+            gv += specCol[1] * sp;
+            b += specCol[2] * sp;
+          }
+          return [Math.max(0, Math.min(1, r)), Math.max(0, Math.min(1, gv)), Math.max(0, Math.min(1, b))];
+        };
+
+        const faceNormal = (a, b, c) => {
+          const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+          const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const l = Math.hypot(nx, ny, nz) || 1.0;
+          return [nx / l, ny / l, nz / l];
+        };
+
+        const addQ = (a, b, c, d, mat, emRgb = null, forceN = null) => {
+          const n = forceN || faceNormal(a, b, c);
+          const ctr = [(a[0] + b[0] + c[0] + d[0]) * 0.25, (a[1] + b[1] + c[1] + d[1]) * 0.25, (a[2] + b[2] + c[2] + d[2]) * 0.25];
+          const col = shadePt(ctr, n, mat, emRgb);
+          mesh.addQuad(a, b, c, d, col);
+        };
+
+        const addSmoothQ = (a, na, b, nb, c, nc, d, nd, mat) => {
+          const ca = shadePt(a, na, mat), cb = shadePt(b, nb, mat);
+          const cc = shadePt(c, nc, mat), cd = shadePt(d, nd, mat);
+          mesh.addTriGrad(a, ca, b, cb, c, cc);
+          mesh.addTriGrad(a, ca, c, cc, d, cd);
+        };
+
+        const addMatBox = (lr, lf, w, l, y0, y1, mat, topMat = null, emRgb = null) => {
           const hw = w * 0.5, hl = l * 0.5;
           const bl0 = pt(lr - hw, y0, lf - hl), br0 = pt(lr + hw, y0, lf - hl);
           const fr0 = pt(lr + hw, y0, lf + hl), fl0 = pt(lr - hw, y0, lf + hl);
           const bl1 = pt(lr - hw, y1, lf - hl), br1 = pt(lr + hw, y1, lf - hl);
           const fr1 = pt(lr + hw, y1, lf + hl), fl1 = pt(lr - hw, y1, lf + hl);
-          const mkC = (c, f) => {
-            const cc = (em === "always" || (em && (isEvening || fluxOn))) ? c : mulCol(c, f, tint);
-            return [cc[0] / 255, cc[1] / 255, cc[2] / 255];
-          };
-          const tc = top || col;
-          mesh.addQuad(fl0, fr0, fr1, fl1, mkC(col, 0.98));
-          mesh.addQuad(br0, bl0, bl1, br1, mkC(col, 0.68));
-          mesh.addQuad(bl0, fl0, fl1, bl1, mkC(col, 0.80));
-          mesh.addQuad(fr0, br0, br1, fr1, mkC(col, 0.84));
-          mesh.addQuad(fl1, fr1, br1, bl1, mkC(tc, 1.05));
-          if (y0 > 0.35 || airborne) mesh.addQuad(bl0, br0, fr0, fl0, mkC(col, 0.55));
+          const tm = topMat || mat;
+          addQ(fl0, fr0, fr1, fl1, mat, emRgb, f3);
+          addQ(br0, bl0, bl1, br1, mat, emRgb, [-f3[0], -f3[1], -f3[2]]);
+          addQ(bl0, fl0, fl1, bl1, mat, emRgb, [-r3[0], -r3[1], -r3[2]]);
+          addQ(fr0, br0, br1, fr1, mat, emRgb, r3);
+          addQ(fl1, fr1, br1, bl1, tm, emRgb, u3);
+          if (y0 > 0.30 || airborne) addQ(bl0, br0, fr0, fl0, mat, emRgb, [-u3[0], -u3[1], -u3[2]]);
         };
 
-        addTiltedBox(0, 0.0, 1.50, 3.77, 0.24, 0.80, body, roof);
-        addTiltedBox(0, -0.05, 1.32, 1.86, 0.80, 1.38, glass, roof);
-        addTiltedBox(0, 1.92, 1.52, 0.12, 0.30, 0.44, chrome);
-        addTiltedBox(0, -1.92, 1.52, 0.12, 0.30, 0.44, chrome);
-        addTiltedBox(-0.79, -0.88, 0.10, 0.56, 0.52, 0.78, [96, 148, 174]);
-        addTiltedBox( 0.79, -0.88, 0.10, 0.56, 0.52, 0.78, [96, 148, 174]);
-        // Передние фары, передні поворотники, бічні повторювачі на крилах та задні комбіновані ліхтарі ЗАЗ-968
-        const bl = this.getBlinkerState();
-        const ambOff = [148, 82, 18], ambOn = [255, 184, 18], ambTop = [255, 228, 92];
-        const lAmb = bl.left ? ambOn : ambOff, lTop = bl.left ? ambTop : ambOff;
-        const rAmb = bl.right ? ambOn : ambOff, rTop = bl.right ? ambTop : ambOff;
-        // Головні передні фари
-        addTiltedBox(-0.54, 1.89, 0.25, 0.08, 0.55, 0.75, hlCol, hlCol, this.headlights ? "always" : true);
-        addTiltedBox( 0.54, 1.89, 0.25, 0.08, 0.55, 0.75, hlCol, hlCol, this.headlights ? "always" : true);
-        // Передні бурштинові поворотники під фарами (фірмовий стиль ЗАЗ-968)
-        addTiltedBox(-0.58, 1.895, 0.22, 0.085, 0.44, 0.52, lAmb, lTop, bl.left ? "always" : false);
-        addTiltedBox( 0.58, 1.895, 0.22, 0.085, 0.44, 0.52, rAmb, rTop, bl.right ? "always" : false);
-        // Бічні повторювачі поворотів на передніх крилах
-        addTiltedBox(-0.765, 1.24, 0.055, 0.16, 0.59, 0.66, lAmb, lTop, bl.left ? "always" : false);
-        addTiltedBox( 0.765, 1.24, 0.055, 0.16, 0.59, 0.66, rAmb, rTop, bl.right ? "always" : false);
-        // Задні червоні габарити/стопи (внутрішня секція) + задні бурштинові поворотники (зовнішня секція)
-        addTiltedBox(-0.46, -1.89, 0.21, 0.065, 0.50, 0.66, [224, 46, 42], null, true);
-        addTiltedBox( 0.46, -1.89, 0.21, 0.065, 0.50, 0.66, [224, 46, 42], null, true);
-        addTiltedBox(-0.66, -1.895, 0.16, 0.075, 0.50, 0.66, lAmb, lTop, bl.left ? "always" : false);
-        addTiltedBox( 0.66, -1.895, 0.16, 0.075, 0.50, 0.66, rAmb, rTop, bl.right ? "always" : false);
+        // ====================================================================
+        // 1. СКУЛЬПТУРНИЙ НИЖНІЙ КУЗОВ ЗАЗ-968 (9 ПРОФІЛЬНИХ ПЕРЕРІЗІВ БЕЗ «КВАДРАТА»!)
+        // ====================================================================
+        const stations = [
+          // [lf,   wBot, yBot, wSill, ySill, wMid,  yMid,  wTop,  yTop,  yCrown]
+          [ 1.84,   0.54, 0.30, 0.62,  0.40,  0.655, 0.54,  0.59,  0.60,  0.635 ], // Ніс авто
+          [ 1.72,   0.62, 0.24, 0.70,  0.36,  0.730, 0.57,  0.665, 0.70,  0.738 ], // Брівка фар
+          [ 1.42,   0.65, 0.21, 0.725, 0.34,  0.755, 0.60,  0.695, 0.76,  0.798 ], // Переднє крило
+          [ 0.92,   0.66, 0.20, 0.735, 0.34,  0.760, 0.61,  0.705, 0.80,  0.822 ], // Основа лобового
+          [ 0.05,   0.66, 0.20, 0.735, 0.34,  0.760, 0.61,  0.705, 0.80,  0.815 ], // Середина дверей
+          [-0.84,   0.66, 0.20, 0.735, 0.34,  0.760, 0.61,  0.705, 0.80,  0.820 ], // Основа заднього скла
+          [-1.36,   0.65, 0.21, 0.725, 0.34,  0.750, 0.60,  0.690, 0.77,  0.802 ], // Заднє крило
+          [-1.74,   0.61, 0.25, 0.685, 0.37,  0.710, 0.57,  0.645, 0.72,  0.750 ], // Задній кут
+          [-1.84,   0.54, 0.30, 0.61,  0.41,  0.645, 0.54,  0.585, 0.66,  0.685 ]  // Задня панель
+        ];
 
-        // 4 колеса: при включённом полёте плавно складываются горизонтально как у Делориана + голубой антиграв!
-        const ha = this.hoverAnim;
-        const wW = 0.22 + ha * 0.36;
-        const wH = 0.60 - ha * 0.38;
-        const wY0 = -0.04 + ha * 0.10;
-        for (const [wx, wf] of [[-0.73, 1.15], [0.73, 1.15], [-0.73, -1.15], [0.73, -1.15]]) {
-          addTiltedBox(wx, wf, wW, 0.56, wY0, wY0 + wH, wheel);
-          if (ha > 0.25) {
-            addTiltedBox(wx, wf, wW * 0.78, 0.42, wY0 - 0.06, wY0 + 0.02, [82, 240, 255], [160, 252, 255], "always");
+        // Точки перерізу (зліва направо, 9 точок на кожну станцію) + плавні нормалі
+        const rings = [];
+        const ringN = [];
+        for (let i = 0; i < stations.length; i++) {
+          const [lf, wB, yB, wS, yS, wM, yM, wT, yT, yC] = stations[i];
+          const prof = [
+            [-wB, yB], [-wS, yS], [-wM, yM], [-wT, yT], [0, yC],
+            [ wT, yT], [ wM, yM], [ wS, yS], [ wB, yB]
+          ];
+          const nLoc = [
+            [-0.55, -0.83], [-0.95, -0.30], [-0.98, 0.16], [-0.46, 0.88], [0.0, 1.0],
+            [ 0.46,  0.88], [ 0.98,  0.16], [ 0.95, -0.30], [0.55, -0.83]
+          ];
+          const fSlope = (i === 0) ? 0.28 : (i === 1 ? 0.16 : (i === stations.length - 1 ? -0.25 : (i === stations.length - 2 ? -0.14 : 0.0)));
+          const rPts = [], rNrm = [];
+          for (let k = 0; k < prof.length; k++) {
+            rPts.push(pt(prof[k][0], prof[k][1], lf));
+            rNrm.push(dirW(nLoc[k][0], nLoc[k][1], (k >= 3 && k <= 5) ? fSlope : 0.0));
+          }
+          rings.push(rPts);
+          ringN.push(rNrm);
+        }
+
+        // Зшиваємо секції кузова з плавним відблиском на капоті, крилах і боковинах
+        for (let i = 0; i < rings.length - 1; i++) {
+          const r0 = rings[i], r1 = rings[i + 1];
+          const n0 = ringN[i], n1 = ringN[i + 1];
+          for (let k = 0; k < r0.length - 1; k++) {
+            // Нижні пороги (k=0, 7) трохи темніші; верх капота/багажника (k=3, 4) — глянцевий лак!
+            const isLowerSill = (k === 0 || k === 7);
+            const isBeltSharp = (k === 1 || k === 2 || k === 5 || k === 6);
+            const mat = isLowerSill ? MAT.paintDeep : MAT.paint;
+            if (isBeltSharp) {
+              // Підкреслюємо фірмову бічну лінію (виштамповку) ЗАЗ-968
+              addSmoothQ(r0[k], n0[k], r1[k], n1[k], r1[k + 1], n1[k + 1], r0[k + 1], n0[k + 1], mat);
+            } else {
+              addSmoothQ(r0[k], n0[k], r1[k], n1[k], r1[k + 1], n1[k + 1], r0[k + 1], n0[k + 1], mat);
+            }
+          }
+          // Днище кузова (темний метал)
+          addQ(r0[0], r0[8], r1[8], r1[0], MAT.darkMetal, null, [-u3[0], -u3[1], -u3[2]]);
+        }
+
+        // Закриваємо передню й задню торцеві панелі кузова (заокруглений передок і корма)
+        {
+          const rf = rings[0];
+          const fCtr = pt(0, 0.46, 1.86);
+          const fN = f3;
+          for (let k = 0; k < rf.length - 1; k++) {
+            mesh.addTriGrad(fCtr, shadePt(fCtr, fN, MAT.paint), rf[k + 1], shadePt(rf[k + 1], fN, MAT.paint), rf[k], shadePt(rf[k], fN, MAT.paint));
+          }
+          mesh.addTriGrad(fCtr, shadePt(fCtr, fN, MAT.paintDeep), rf[0], shadePt(rf[0], fN, MAT.paintDeep), rf[8], shadePt(rf[8], fN, MAT.paintDeep));
+
+          const rb = rings[rings.length - 1];
+          const bCtr = pt(0, 0.49, -1.86);
+          const bN = [-f3[0], -f3[1], -f3[2]];
+          for (let k = 0; k < rb.length - 1; k++) {
+            mesh.addTriGrad(bCtr, shadePt(bCtr, bN, MAT.paint), rb[k], shadePt(rb[k], bN, MAT.paint), rb[k + 1], shadePt(rb[k + 1], bN, MAT.paint));
+          }
+          mesh.addTriGrad(bCtr, shadePt(bCtr, bN, MAT.paintDeep), rb[8], shadePt(rb[8], bN, MAT.paintDeep), rb[0], shadePt(rb[0], bN, MAT.paintDeep));
+        }
+
+        // Фірмове центральне ребро на передньому капоті (багажнику ЗАЗ-968)
+        {
+          const h0 = pt(0, 0.818, 0.96), h1 = pt(0, 0.728, 1.72);
+          const hl0 = pt(-0.18, 0.806, 0.96), hr0 = pt(0.18, 0.806, 0.96);
+          const hl1 = pt(-0.10, 0.718, 1.72), hr1 = pt(0.10, 0.718, 1.72);
+          addQ(hl0, hl1, h1, h0, MAT.paintRoof, null, dirW(-0.22, 0.96, 0.16));
+          addQ(h0, h1, hr1, hr0, MAT.paintRoof, null, dirW( 0.22, 0.96, 0.16));
+        }
+
+        // Решітка охолодження двигуна ззаду (6 горизонтальних жабр на капоті ЗАЗ-968)
+        for (let lv = 0; lv < 6; lv++) {
+          const lfL = -1.04 - lv * 0.105;
+          const yL = 0.808 - lv * 0.011;
+          addMatBox(0, lfL, 0.74, 0.048, yL - 0.01, yL + 0.016, MAT.grille, MAT.grille);
+        }
+
+        // Темні колісні арки (вирізи у крилах) + тонкі брівки арок
+        for (const sSide of [-1, 1]) {
+          const sN = [r3[0] * sSide, r3[1] * sSide, r3[2] * sSide];
+          for (const axF of [1.08, -1.08]) {
+            const rArch = 0.345, rLip = 0.382;
+            const cY = 0.285;
+            const archSegs = 8;
+            const xArc = sSide * 0.756;
+            const xLip = sSide * 0.768;
+            for (let s = 0; s < archSegs; s++) {
+              const a0 = (s / archSegs) * Math.PI;
+              const a1 = ((s + 1) / archSegs) * Math.PI;
+              const f0 = axF + Math.cos(a0) * rArch, y0 = cY + Math.sin(a0) * rArch;
+              const f1 = axF + Math.cos(a1) * rArch, y1 = cY + Math.sin(a1) * rArch;
+              // Внутрішня тінь арки за колесом
+              mesh.addTri(pt(xArc, cY - 0.05, axF), pt(xArc, y0, f0), pt(xArc, y1, f1), [0.06, 0.06, 0.07]);
+              // Округла виштамповка брівки крила над колесом
+              const lf0 = axF + Math.cos(a0) * rLip, ly0 = cY + Math.sin(a0) * rLip;
+              const lf1 = axF + Math.cos(a1) * rLip, ly1 = cY + Math.sin(a1) * rLip;
+              addQ(pt(xArc, y0, f0), pt(xArc, y1, f1), pt(xLip, ly1, lf1), pt(xLip, ly0, lf0), MAT.paintDeep, null, sN);
+            }
           }
         }
-        // Задние реакторы и шины потока
-        addTiltedBox(-0.44, -1.46, 0.34, 0.82, 0.78, 1.18, reactor, [112, 118, 128]);
-        addTiltedBox( 0.44, -1.46, 0.34, 0.82, 0.78, 1.18, reactor, [112, 118, 128]);
-        addTiltedBox( 0.00, -1.30, 0.42, 0.42, 0.80, 1.24, [188, 194, 202], fluxCol, fluxOn ? "always" : false);
-        addTiltedBox(-0.78,  0.00, 0.07, 3.10, 0.36, 0.44, fluxCol, fluxCol, fluxOn ? "always" : false);
-        addTiltedBox( 0.78,  0.00, 0.07, 3.10, 0.36, 0.44, fluxCol, fluxCol, fluxOn ? "always" : false);
-      }
 
+        // Хромований бічний молдинг вздовж поясної лінії + шви 2-дверного кузова + хромовані ручки дверей
+        for (const sSide of [-1, 1]) {
+          const sN = [r3[0] * sSide, r3[1] * sSide, r3[2] * sSide];
+          // Тонкий блискучий молдинг
+          addMatBox(sSide * 0.764, 0.0, 0.022, 3.36, 0.595, 0.620, MAT.chrome, MAT.chrome);
+          // Темні щілини дверей (передня кромка +0.58, задня -0.42)
+          for (const dLf of [0.58, -0.42]) {
+            addQ(
+              pt(sSide * 0.763, 0.25, dLf - 0.009), pt(sSide * 0.763, 0.25, dLf + 0.009),
+              pt(sSide * 0.752, 0.79, dLf + 0.009), pt(sSide * 0.752, 0.79, dLf - 0.009),
+              MAT.grille, null, sN
+            );
+          }
+          // Хромована ручка дверей
+          addMatBox(sSide * 0.774, -0.26, 0.036, 0.16, 0.695, 0.730, MAT.chrome, MAT.chrome);
+          // Кругле хромоване бічне дзеркало на тонкій ніжці
+          addMatBox(sSide * 0.77, 0.50, 0.11, 0.025, 0.81, 0.85, MAT.chrome, MAT.chrome);
+          addMatBox(sSide * 0.84, 0.49, 0.045, 0.11, 0.84, 0.925, MAT.chrome, MAT.chrome);
+          addQ(
+            pt(sSide * 0.818, 0.848, 0.432), pt(sSide * 0.862, 0.848, 0.432),
+            pt(sSide * 0.862, 0.918, 0.432), pt(sSide * 0.818, 0.918, 0.432),
+            MAT.glass, null, [-f3[0], -f3[1], -f3[2]]
+          );
+        }
+
+        // ====================================================================
+        // 2. ФІРМОВІ «ВУХА» ЗАЗ-968 (СКУЛЬПТУРНІ ПОВІТРОЗАБІРНИКИ НА БОКАХ)
+        // ====================================================================
+        for (const sSide of [-1, 1]) {
+          const xBase = sSide * 0.750;
+          const xOut  = sSide * 0.865;
+          const fFront = -0.60, fBack = -1.24;
+          const yBotF = 0.52, yTopF = 0.76;
+          const yBotB = 0.57, yTopB = 0.73;
+
+          const pFLB = pt(xBase, yBotF, fFront), pFLT = pt(xBase, yTopF, fFront);
+          const pFOB = pt(xOut,  yBotF + 0.02, fFront + 0.02), pFOT = pt(xOut,  yTopF - 0.02, fFront + 0.02);
+          const pBB  = pt(xBase, yBotB, fBack),  pBT  = pt(xBase, yTopB, fBack);
+          const pBOB = pt(xBase + sSide * 0.025, yBotB, fBack), pBOT = pt(xBase + sSide * 0.025, yTopB, fBack);
+
+          // Зовнішня обтічна стінка «вуха»
+          addQ(pFOB, pBOB, pBOT, pFOT, MAT.paint, null, dirW(sSide * 0.94, 0.14, -0.30));
+          // Верхній і нижній скоси «вуха»
+          addQ(pFLT, pFOT, pBOT, pBT, MAT.paintRoof, null, dirW(sSide * 0.35, 0.92, -0.14));
+          addQ(pFOB, pFLB, pBB, pBOB, MAT.paintDeep, null, dirW(sSide * 0.35, -0.92, -0.14));
+          // Темний вхідний отвір повітрозабірника спереду + хромована окантовка
+          addQ(pFLB, pFOB, pFOT, pFLT, MAT.grille, null, f3);
+          addMatBox(sSide * 0.858, fFront + 0.025, 0.022, 0.025, yBotF + 0.02, yTopF - 0.02, MAT.chrome, MAT.chrome);
+        }
+
+        // ====================================================================
+        // 3. СКУЛЬПТУРНИЙ САЛОН / КАБІНА (ПОХИЛЕ ЛОБОВЕ, СКЛО, СТІЙКИ, ОПУКЛИЙ ДАХ)
+        // ====================================================================
+        {
+          const yBase = 0.795;
+          const yRoofE = 1.315, yRoofC = 1.368;
+          const wB = 0.695, wR = 0.565, wRF = 0.545, wRR = 0.535;
+          const fWF_B = 0.92, fWF_T = 0.52;  // Лобове скло (реальний нахил ~35°)
+          const fWR_B = -0.92, fWR_T = -0.56; // Заднє скло
+
+          // Вершини основи кабіни та периметра даху
+          const FLB = pt(-wB, yBase, fWF_B), FRB = pt(wB, yBase, fWF_B);
+          const RLB = pt(-wB, yBase, fWR_B), RRB = pt(wB, yBase, fWR_B);
+
+          const FLT = pt(-wRF, yRoofE, fWF_T), FRT = pt(wRF, yRoofE, fWF_T);
+          const MLT = pt(-wR,  yRoofE + 0.012, -0.02), MRT = pt(wR, yRoofE + 0.012, -0.02);
+          const RLT = pt(-wRR, yRoofE, fWR_T), RRT = pt(wRR, yRoofE, fWR_T);
+
+          const FCT = pt(0, yRoofC - 0.015, fWF_T + 0.04);
+          const MCT = pt(0, yRoofC, -0.02);
+          const RCT = pt(0, yRoofC - 0.018, fWR_T - 0.04);
+
+          // 3.1. Опуклий пофарбований дах (4 плавні панелі з відблиском неба)
+          const nRoofL = dirW(-0.22, 0.97, 0.0), nRoofR = dirW(0.22, 0.97, 0.0), nRoofC = u3;
+          addSmoothQ(FLT, nRoofL, FCT, nRoofC, MCT, nRoofC, MLT, nRoofL, MAT.paintRoof);
+          addSmoothQ(FCT, nRoofC, FRT, nRoofR, MRT, nRoofR, MCT, nRoofC, MAT.paintRoof);
+          addSmoothQ(MLT, nRoofL, MCT, nRoofC, RCT, nRoofC, RLT, nRoofL, MAT.paintRoof);
+          addSmoothQ(MCT, nRoofC, MRT, nRoofR, RRT, nRoofR, RCT, nRoofC, MAT.paintRoof);
+
+          // Хромовані водостоки по краях даху
+          for (const sSide of [-1, 1]) {
+            const p0 = pt(sSide * (wRF + 0.014), yRoofE - 0.005, fWF_T - 0.02);
+            const p1 = pt(sSide * (wR  + 0.014), yRoofE + 0.006, -0.02);
+            const p2 = pt(sSide * (wRR + 0.014), yRoofE - 0.005, fWR_T + 0.02);
+            mesh.addRibbon3D(p0, p1, r3[0] * sSide, u3[1] * 0.4, r3[2] * sSide, 0.016, shadePt(p1, u3, MAT.chrome));
+            mesh.addRibbon3D(p1, p2, r3[0] * sSide, u3[1] * 0.4, r3[2] * sSide, 0.016, shadePt(p1, u3, MAT.chrome));
+          }
+
+          // 3.2. Похиле панорамне лобове скло (з гумовим ущільнювачем, відблиском і 2 двірниками!)
+          const nWS = dirW(0, 0.60, 0.80);
+          addQ(FLB, FRB, FRT, FLT, MAT.rubber, null, nWS); // Чорний ущільнювач по контуру
+          const ws0 = pt(-wB + 0.055, yBase + 0.035, fWF_B - 0.020);
+          const ws1 = pt( wB - 0.055, yBase + 0.035, fWF_B - 0.020);
+          const ws2 = pt( wRF - 0.048, yRoofE - 0.030, fWF_T + 0.032);
+          const ws3 = pt(-wRF + 0.048, yRoofE - 0.030, fWF_T + 0.032);
+          addQ(ws0, ws1, ws2, ws3, MAT.glass, null, nWS);
+          // Двірники на лобовому склі
+          for (const wx of [-0.28, 0.16]) {
+            const wb0 = pt(wx, yBase + 0.032, fWF_B - 0.012);
+            const wb1 = pt(wx + 0.28, yBase + 0.078, fWF_B - 0.044);
+            mesh.addRibbon3D(wb0, wb1, nWS[0], nWS[1], nWS[2], 0.012, [0.10, 0.11, 0.13]);
+          }
+
+          // 3.3. Похиле заднє скло (з гумовим ущільнювачем)
+          const nRW = dirW(0, 0.56, -0.83);
+          addQ(RRB, RLB, RLT, RRT, MAT.rubber, null, nRW);
+          const rw0 = pt( wB - 0.065, yBase + 0.035, fWR_B + 0.018);
+          const rw1 = pt(-wB + 0.065, yBase + 0.035, fWR_B + 0.018);
+          const rw2 = pt(-wRR + 0.055, yRoofE - 0.032, fWR_T - 0.028);
+          const rw3 = pt( wRR - 0.055, yRoofE - 0.032, fWR_T - 0.028);
+          addQ(rw0, rw1, rw2, rw3, MAT.glass, null, nRW);
+
+          // 3.4. Бічні стінки кабіни (похилі вікна + стійки A, B, C + форточка!)
+          for (const sSide of [-1, 1]) {
+            const nSideG = dirW(sSide * 0.96, 0.28, 0.0);
+            const xB = sSide * wB, xT = sSide * wR;
+            const sLerp = (f) => {
+              const t = (f - fWR_B) / (fWF_B - fWR_B);
+              return sSide * (wRR + (wRF - wRR) * t);
+            };
+            // Базове темне скло по всьому борту
+            const gB0 = pt(xB, yBase + 0.02, fWF_B - 0.06);
+            const gB1 = pt(xB, yBase + 0.02, fWR_B + 0.08);
+            const gT1 = pt(sSide * wRR, yRoofE - 0.025, fWR_T + 0.04);
+            const gT0 = pt(sSide * wRF, yRoofE - 0.025, fWF_T - 0.04);
+            if (sSide > 0) addQ(gB0, gB1, gT1, gT0, MAT.glass, null, nSideG);
+            else           addQ(gB1, gB0, gT0, gT1, MAT.glass, null, nSideG);
+
+            // Хромована нижня окантовка бічного скла
+            const cOut = sSide * 0.012;
+            const addPillar = (fBotA, fBotB, fTopA, fTopB, matP) => {
+              const a0 = pt(xB + cOut, yBase, fBotA), b0 = pt(xB + cOut, yBase, fBotB);
+              const b1 = pt(sLerp(fTopB) + cOut, yRoofE, fTopB), a1 = pt(sLerp(fTopA) + cOut, yRoofE, fTopA);
+              if (sSide > 0) addQ(a0, b0, b1, a1, matP, null, nSideG);
+              else           addQ(b0, a0, a1, b1, matP, null, nSideG);
+            };
+            // Передня стійка A (пофарбована в колір кузова)
+            addPillar(fWF_B + 0.01, fWF_B - 0.085, fWF_T + 0.02, fWF_T - 0.065, MAT.paint);
+            // Тонка перемичка кватирки (форточки) переднього вікна
+            addPillar(0.49, 0.465, 0.43, 0.405, MAT.chrome);
+            // Середня стійка B
+            addPillar(-0.36, -0.44, -0.26, -0.34, MAT.paint);
+            // Широка класична задня стійка C ЗАЗ-968
+            addPillar(fWR_B + 0.14, fWR_B - 0.01, fWR_T + 0.12, fWR_T - 0.02, MAT.paint);
+          }
+        }
+
+        // ====================================================================
+        // 4. КРУГЛІ ФАРИ, «УСМІШКА» ХРОМУ, ВИГНУТІ БАМПЕРИ З КЛИКАМИ, НОМЕРИ ТА ЛІХТАРІ
+        // ====================================================================
+        const bl = this.getBlinkerState();
+        const hlCol = this.headlights ? [255, 250, 212] : [214, 212, 186];
+        const ambOff = [152, 84, 18], ambOn = [255, 186, 20];
+
+        // 4.1. Круглі хромовані фари (10-гранні ободки + опукла скляна оптика!)
+        for (const sSide of [-1, 1]) {
+          const cxH = sSide * 0.515, cyH = 0.595, czH = 1.815;
+          const rRim = 0.118, rLens = 0.094, depthH = 0.055;
+          const segsH = 10;
+          const lensCenter = pt(cxH, cyH, czH + depthH + 0.018);
+          const lensEm = this.headlights ? hlCol : (isEvening ? [220, 212, 168] : null);
+          const lensMat = MAT.glass;
+          for (let s = 0; s < segsH; s++) {
+            const a0 = (s / segsH) * Math.PI * 2, a1 = ((s + 1) / segsH) * Math.PI * 2;
+            const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+            const b0 = pt(cxH + c0 * rRim, cyH + s0 * rRim, czH - 0.02);
+            const b1 = pt(cxH + c1 * rRim, cyH + s1 * rRim, czH - 0.02);
+            const t0 = pt(cxH + c0 * rRim, cyH + s0 * rRim, czH + depthH);
+            const t1 = pt(cxH + c1 * rRim, cyH + s1 * rRim, czH + depthH);
+            const i0 = pt(cxH + c0 * rLens, cyH + s0 * rLens, czH + depthH);
+            const i1 = pt(cxH + c1 * rLens, cyH + s1 * rLens, czH + depthH);
+            addQ(b0, b1, t1, t0, MAT.chrome, null, dirW((c0 + c1) * 0.5, (s0 + s1) * 0.5, 0.2));
+            addQ(t0, t1, i1, i0, MAT.chrome, null, f3);
+            mesh.addTri(lensCenter, i0, i1, shadePt(lensCenter, f3, lensMat, lensEm));
+          }
+        }
+
+        // 4.2. Фірмова хромована декоративна решітка-«усмішка» ЗАЗ-968 + емблема ЗАЗ по центру
+        addMatBox(0, 1.855, 0.74, 0.032, 0.565, 0.602, MAT.chrome, MAT.chrome);
+        addMatBox(0, 1.862, 0.66, 0.022, 0.576, 0.592, MAT.grille, MAT.grille);
+        addMatBox(0, 1.868, 0.11, 0.028, 0.545, 0.625, MAT.chrome, MAT.chrome);
+        addMatBox(0, 1.878, 0.075, 0.016, 0.558, 0.612, MAT.redEmblem, MAT.redEmblem);
+
+        // 4.3. Передні поворотники під фарами + бічні повторювачі на крилах
+        addMatBox(-0.55, 1.845, 0.19, 0.055, 0.445, 0.500, MAT.chrome, MAT.chrome, bl.left ? ambOn : ambOff);
+        addMatBox( 0.55, 1.845, 0.19, 0.055, 0.445, 0.500, MAT.chrome, MAT.chrome, bl.right ? ambOn : ambOff);
+        addMatBox(-0.762, 1.32, 0.042, 0.14, 0.615, 0.665, MAT.chrome, MAT.chrome, bl.left ? ambOn : ambOff);
+        addMatBox( 0.762, 1.32, 0.042, 0.14, 0.615, 0.665, MAT.chrome, MAT.chrome, bl.right ? ambOn : ambOff);
+
+        // 4.4. Задні комбіновані ліхтарі ЗАЗ-968 (хромований корпус + червоний стоп + бурштиновий поворот + білий задній хід)
+        const revOn = (this.speed < -0.2);
+        for (const sSide of [-1, 1]) {
+          const isLitTurn = (sSide < 0 ? bl.left : bl.right);
+          // Хромована оправа ліхтаря
+          addMatBox(sSide * 0.50, -1.855, 0.36, 0.052, 0.495, 0.640, MAT.chrome, MAT.chrome);
+          // Червона секція (габарит / стоп)
+          addMatBox(sSide * 0.43, -1.868, 0.16, 0.040, 0.512, 0.622, MAT.redEmblem, MAT.redEmblem, (isEvening || this.headlights) ? [242, 42, 38] : [188, 32, 30]);
+          // Зовнішня бурштинова секція (поворотник)
+          addMatBox(sSide * 0.59, -1.868, 0.13, 0.042, 0.512, 0.622, MAT.chrome, MAT.chrome, isLitTurn ? ambOn : ambOff);
+          // Маленький білий ліхтар заднього ходу
+          addMatBox(sSide * 0.31, -1.864, 0.065, 0.035, 0.525, 0.605, MAT.plate, MAT.plate, revOn ? [255, 252, 236] : null);
+        }
+
+        // 4.5. Вигнуті хромовані бампери спереду та ззаду + вертикальні «клики» з гумовими накладками
+        for (const endS of [1, -1]) {
+          const bF = endS * 1.915;
+          const bC = endS * 1.845;
+          const bSide = endS * 1.66;
+          // Центральна балка бампера
+          addMatBox(0, bF, 1.24, 0.085, 0.315, 0.415, MAT.chrome, MAT.chrome);
+          // Вигнуті бічні кутики бампера, що обгортають крила
+          for (const sSide of [-1, 1]) {
+            const pA0 = pt(sSide * 0.60, 0.315, bF), pA1 = pt(sSide * 0.60, 0.415, bF);
+            const pB0 = pt(sSide * 0.74, 0.315, bC), pB1 = pt(sSide * 0.74, 0.415, bC);
+            const pC0 = pt(sSide * 0.76, 0.315, bSide), pC1 = pt(sSide * 0.76, 0.415, bSide);
+            addQ(pA0, pB0, pB1, pA1, MAT.chrome, null, dirW(sSide * 0.65, 0, endS * 0.75));
+            addQ(pB0, pC0, pC1, pB1, MAT.chrome, null, dirW(sSide, 0, 0));
+            // Класичні «клики» бампера ЗАЗ-968
+            addMatBox(sSide * 0.40, bF + endS * 0.045, 0.068, 0.075, 0.285, 0.465, MAT.chrome, MAT.chrome);
+            addMatBox(sSide * 0.40, bF + endS * 0.075, 0.056, 0.032, 0.305, 0.445, MAT.rubber, MAT.rubber);
+          }
+        }
+
+        // 4.6. Номерні знаки спереду та ззаду + вихлопна труба
+        addMatBox(0, 1.875, 0.42, 0.025, 0.265, 0.375, MAT.rubber, MAT.rubber);
+        addMatBox(0, 1.886, 0.38, 0.015, 0.278, 0.362, MAT.plate, MAT.plate);
+        addMatBox(0, -1.872, 0.42, 0.025, 0.445, 0.555, MAT.rubber, MAT.rubber);
+        addMatBox(0, -1.883, 0.38, 0.015, 0.458, 0.542, MAT.plate, MAT.plate);
+        // Хромована вихлопна труба знизу ліворуч ззаду
+        addMatBox(-0.42, -1.87, 0.065, 0.22, 0.175, 0.235, MAT.exhaust, MAT.exhaust);
+
+        // ====================================================================
+        // 5. СПРАВЖНІ КРУГЛІ 3D-КОЛЕСА (ОБЕРТАЮТЬСЯ, ПОВЕРТАЮТЬСЯ ТА СКЛАДАЮТЬСЯ В ПОЛЬОТІ!)
+        // ====================================================================
+        const ha = this.hoverAnim;
+        const wheelPositions = [
+          { x: -0.71, f:  1.08, side: -1, front: true  },
+          { x:  0.71, f:  1.08, side:  1, front: true  },
+          { x: -0.71, f: -1.08, side: -1, front: false },
+          { x:  0.71, f: -1.08, side:  1, front: false }
+        ];
+        const R_TIRE = 0.285, R_RIM = 0.180, R_CAP = 0.112, W_HALF = 0.090;
+        const W_SEGS = 12;
+        const foldAng = ha * (Math.PI * 0.5);
+        const cosFold = Math.cos(foldAng), sinFold = Math.sin(foldAng);
+
+        for (let wi = 0; wi < 4; wi++) {
+          const wp = wheelPositions[wi];
+          const steer = (wp.front && ha < 0.35) ? (this.steerAngle * 0.46 * (1.0 - ha / 0.35)) : 0.0;
+          const cSt = Math.cos(steer), sSt = Math.sin(steer);
+          const cyW = 0.285 + ha * 0.04;
+          const cxW = wp.x + wp.side * ha * 0.06;
+
+          // Базис колеса в локальних координатах кузова:
+          // wAx = вісь колеса (назовні від авто), wFwd & wUp = площина обертання колеса
+          // При ha -> 1 колесо плавно повертається горизонтально (wAx стає вертикально вниз!)
+          const axR = wp.side * cSt * cosFold;
+          const axU = -sinFold;
+          const axF = -wp.side * sSt * cosFold;
+
+          const uR = wp.side * cSt * sinFold;
+          const uU = cosFold;
+          const uF = -wp.side * sSt * sinFold;
+
+          const fR = sSt;
+          const fU = 0.0;
+          const fF = cSt;
+
+          const wPt = (ax, radU, radF) => pt(
+            cxW + axR * ax + uR * radU + fR * radF,
+            cyW + axU * ax + uU * radU + fU * radF,
+            wp.f + axF * ax + uF * radU + fF * radF
+          );
+          const axOutW = dirW(axR, axU, axF);
+          const axInW  = [-axOutW[0], -axOutW[1], -axOutW[2]];
+          const hubCenter = wPt(W_HALF + 0.026, 0, 0);
+          const inCenter  = wPt(-W_HALF, 0, 0);
+
+          for (let s = 0; s < W_SEGS; s++) {
+            const a0 = this.wheelSpin + (s / W_SEGS) * Math.PI * 2;
+            const a1 = this.wheelSpin + ((s + 1) / W_SEGS) * Math.PI * 2;
+            const ca0 = Math.cos(a0), sa0 = Math.sin(a0);
+            const ca1 = Math.cos(a1), sa1 = Math.sin(a1);
+            const radN = dirW(
+              uR * (sa0 + sa1) * 0.5 + fR * (ca0 + ca1) * 0.5,
+              uU * (sa0 + sa1) * 0.5 + fU * (ca0 + ca1) * 0.5,
+              uF * (sa0 + sa1) * 0.5 + fF * (ca0 + ca1) * 0.5
+            );
+
+            // Протектор шини (темна гума)
+            const tO0 = wPt( W_HALF, sa0 * R_TIRE, ca0 * R_TIRE);
+            const tO1 = wPt( W_HALF, sa1 * R_TIRE, ca1 * R_TIRE);
+            const tI0 = wPt(-W_HALF, sa0 * R_TIRE, ca0 * R_TIRE);
+            const tI1 = wPt(-W_HALF, sa1 * R_TIRE, ca1 * R_TIRE);
+            addQ(tI0, tO0, tO1, tI1, MAT.tire, null, radN);
+
+            // Боковина шини (від протектора до обода диска)
+            const rO0 = wPt(W_HALF - 0.008, sa0 * R_RIM, ca0 * R_RIM);
+            const rO1 = wPt(W_HALF - 0.008, sa1 * R_RIM, ca1 * R_RIM);
+            addQ(tO0, rO0, rO1, tO1, MAT.rubber, null, axOutW);
+
+            // Сталевий штампований диск із 4 вентиляційними прорізами (щоб було видно обертання!)
+            const cO0 = wPt(W_HALF + 0.004, sa0 * R_CAP, ca0 * R_CAP);
+            const cO1 = wPt(W_HALF + 0.004, sa1 * R_CAP, ca1 * R_CAP);
+            const isVent = (s % 3 === 0);
+            addQ(rO0, cO0, cO1, rO1, isVent ? MAT.darkMetal : MAT.steel, null, axOutW);
+
+            // Опуклий хромований радянський ковпак (колпак) у центрі колеса!
+            mesh.addTri(hubCenter, cO0, cO1, shadePt(hubCenter, axOutW, MAT.chrome));
+
+            // Внутрішня сторона колеса (у режимі польоту — яскраве антигравітаційне кільце!)
+            if (ha > 0.20) {
+              const gCol = (s % 2 === 0) ? [82, 240, 255] : [168, 252, 255];
+              mesh.addTri(inCenter, tI1, tI0, shadePt(inCenter, axInW, MAT.chrome, gCol));
+            } else {
+              mesh.addTri(inCenter, tI1, tI0, shadePt(inCenter, axInW, MAT.rubber));
+            }
+          }
+        }
+
+        // ====================================================================
+        // 6. ОБЛАДНАННЯ МАШИНИ ЧАСУ НА КОРМІ ЗАЗ-968 (ЯК У ДЕЛОРІАНА)
+        // ====================================================================
+        const fluxEm = fluxOn ? [72, 236, 255] : null;
+        const fluxMat = fluxOn ? MAT.chrome : MAT.steel;
+        // Два обтічних кормових реактори на задньому капоті
+        for (const sSide of [-1, 1]) {
+          addMatBox(sSide * 0.42, -1.36, 0.28, 0.72, 0.77, 1.08, MAT.darkMetal, MAT.steel);
+          addMatBox(sSide * 0.42, -1.72, 0.22, 0.06, 0.81, 1.03, MAT.grille, MAT.grille, fluxOn ? [68, 224, 255] : null);
+        }
+        // Центральний потоковий накопичувач за заднім склом
+        addMatBox(0.00, -1.16, 0.34, 0.34, 0.79, 1.18, MAT.steel, fluxMat, fluxEm);
+        addMatBox(0.00, -1.16, 0.22, 0.22, 1.18, 1.27, MAT.chrome, MAT.chrome, fluxEm);
+        // Потокові шини вздовж порогів кузова
+        addMatBox(-0.755, 0.0, 0.042, 2.75, 0.335, 0.385, fluxMat, fluxMat, fluxEm);
+        addMatBox( 0.755, 0.0, 0.042, 2.75, 0.335, 0.385, fluxMat, fluxMat, fluxEm);
+      }
       update(dt, gas, brake, left, right, climb, descend, buildings, bounds, isLooking) {
         if (!this.yInit && terrain) {
           this.y = terrain.getY(this.x, this.z);
@@ -11570,6 +12079,9 @@
           if (this.vy < 0) this.vy = 0;
         }
 
+        if (!this.hoverMode) {
+          this.wheelSpin = (this.wheelSpin + this.speed * dt / 0.285) % (Math.PI * 2);
+        }
         const yawDelta = mod(this.yaw - prevYaw + Math.PI, Math.PI * 2) - Math.PI;
         this._updateTurnSignals(dt, yawDelta, isDriver);
 
@@ -11691,14 +12203,14 @@
         ];
         const lamps = [];
         if (bl.left) {
-          lamps.push({ p: pt(-0.58, 0.48,  1.95), n: f3, radM: 0.42 });
-          lamps.push({ p: pt(-0.80, 0.625, 1.24), n: [-r3[0], -r3[1], -r3[2]], radM: 0.28 });
-          lamps.push({ p: pt(-0.66, 0.58, -1.95), n: [-f3[0], -f3[1], -f3[2]], radM: 0.42 });
+          lamps.push({ p: pt(-0.55, 0.472,  1.89), n: f3, radM: 0.42 });
+          lamps.push({ p: pt(-0.79, 0.640,  1.32), n: [-r3[0], -r3[1], -r3[2]], radM: 0.28 });
+          lamps.push({ p: pt(-0.59, 0.567, -1.91), n: [-f3[0], -f3[1], -f3[2]], radM: 0.42 });
         }
         if (bl.right) {
-          lamps.push({ p: pt( 0.58, 0.48,  1.95), n: f3, radM: 0.42 });
-          lamps.push({ p: pt( 0.80, 0.625, 1.24), n: r3, radM: 0.28 });
-          lamps.push({ p: pt( 0.66, 0.58, -1.95), n: [-f3[0], -f3[1], -f3[2]], radM: 0.42 });
+          lamps.push({ p: pt( 0.55, 0.472,  1.89), n: f3, radM: 0.42 });
+          lamps.push({ p: pt( 0.79, 0.640,  1.32), n: r3, radM: 0.28 });
+          lamps.push({ p: pt( 0.59, 0.567, -1.91), n: [-f3[0], -f3[1], -f3[2]], radM: 0.42 });
         }
 
         const brightK = (tIdx === 2) ? 1.0 : (tIdx === 0 ? 0.78 : 0.48);
@@ -11780,20 +12292,85 @@
           drawPoly2D(ctx2d, [[0, 0], [W * 0.05, 0], [W * 0.025, H], [0, H]], "rgba(24,30,38,0.82)");
           drawPoly2D(ctx2d, [[W, 0], [W * 0.95, 0], [W * 0.975, H], [W, H]], "rgba(24,30,38,0.82)");
 
-          // Зеркало заднего вида
-          ctx2d.fillStyle = "rgba(32,40,52,0.9)";
-          ctx2d.fillRect(W * 0.5 - 38, Math.max(14, H * 0.03), 76, 18);
-          ctx2d.strokeStyle = "rgba(180,200,220,0.7)";
-          ctx2d.lineWidth = 1.5;
-          ctx2d.strokeRect(W * 0.5 - 38, Math.max(14, H * 0.03), 76, 18);
+          // Хромоване дзеркало заднього виду з легким відблиском скла
+          {
+            const mX = W * 0.5 - 42, mY = Math.max(14, H * 0.028), mW = 84, mH = 20;
+            const mGr = ctx2d.createLinearGradient(mX, mY, mX, mY + mH);
+            mGr.addColorStop(0, "rgba(76,104,132,0.92)");
+            mGr.addColorStop(0.55, "rgba(38,52,68,0.92)");
+            mGr.addColorStop(1, "rgba(24,30,40,0.94)");
+            ctx2d.fillStyle = mGr;
+            ctx2d.beginPath();
+            ctx2d.roundRect ? ctx2d.roundRect(mX, mY, mW, mH, 5) : ctx2d.rect(mX, mY, mW, mH);
+            ctx2d.fill();
+            ctx2d.strokeStyle = "rgba(205,218,234,0.78)";
+            ctx2d.lineWidth = 2;
+            ctx2d.stroke();
+          }
 
           if (isFront) {
-            // Капот Запорожца спереди
-            drawPoly2D(ctx2d, [[W * 0.16, dashY], [W * 0.84, dashY], [W * 0.72, dashY - H * 0.06], [W * 0.28, dashY - H * 0.06]], "rgba(118,172,200,0.88)", "rgba(70,104,124,0.8)", 2);
-            // Торпедо салона
-            ctx2d.fillStyle = "rgba(26,30,38,0.92)";
+            // Реалістичний рельєфний капот ЗАЗ-968 із металевим глянцем, виштамповкою, крилами та двірниками
+            {
+              const hTop = dashY - H * 0.072;
+              const hoodGrad = ctx2d.createLinearGradient(0, hTop, 0, dashY);
+              if (timeIdx === 2) {
+                hoodGrad.addColorStop(0.0, "rgba(66,104,132,0.94)");
+                hoodGrad.addColorStop(0.45, "rgba(44,74,98,0.95)");
+                hoodGrad.addColorStop(1.0, "rgba(30,50,68,0.96)");
+              } else if (timeIdx === 0) {
+                hoodGrad.addColorStop(0.0, "rgba(186,184,186,0.94)");
+                hoodGrad.addColorStop(0.35, "rgba(124,166,192,0.95)");
+                hoodGrad.addColorStop(1.0, "rgba(80,118,144,0.96)");
+              } else {
+                hoodGrad.addColorStop(0.0, "rgba(166,214,242,0.94)");
+                hoodGrad.addColorStop(0.38, "rgba(112,174,210,0.95)");
+                hoodGrad.addColorStop(1.0, "rgba(74,126,162,0.96)");
+              }
+              ctx2d.save();
+              ctx2d.beginPath();
+              ctx2d.moveTo(W * 0.11, dashY);
+              ctx2d.quadraticCurveTo(W * 0.17, hTop + H * 0.012, W * 0.25, hTop + H * 0.008);
+              ctx2d.quadraticCurveTo(W * 0.50, hTop - H * 0.012, W * 0.75, hTop + H * 0.008);
+              ctx2d.quadraticCurveTo(W * 0.83, hTop + H * 0.012, W * 0.89, dashY);
+              ctx2d.closePath();
+              ctx2d.fillStyle = hoodGrad;
+              ctx2d.fill();
+              ctx2d.strokeStyle = "rgba(46,72,94,0.85)";
+              ctx2d.lineWidth = 1.6;
+              ctx2d.stroke();
+
+              // Фірмове центральне ребро капота ЗАЗ-968 та шви крил
+              ctx2d.strokeStyle = "rgba(225,244,255,0.34)";
+              ctx2d.lineWidth = 2;
+              ctx2d.beginPath();
+              ctx2d.moveTo(W * 0.50, hTop - H * 0.003);
+              ctx2d.lineTo(W * 0.50, dashY - 2);
+              ctx2d.stroke();
+              ctx2d.strokeStyle = "rgba(32,54,72,0.52)";
+              ctx2d.lineWidth = 1.3;
+              ctx2d.beginPath();
+              ctx2d.moveTo(W * 0.23, dashY); ctx2d.lineTo(W * 0.29, hTop + H * 0.007);
+              ctx2d.moveTo(W * 0.77, dashY); ctx2d.lineTo(W * 0.71, hTop + H * 0.007);
+              ctx2d.stroke();
+
+              // Двірники біля нижньої кромки лобового скла
+              ctx2d.strokeStyle = "rgba(18,22,28,0.92)";
+              ctx2d.lineWidth = 3.2;
+              ctx2d.lineCap = "round";
+              ctx2d.beginPath();
+              ctx2d.moveTo(W * 0.24, dashY - 3); ctx2d.lineTo(W * 0.44, dashY - 12);
+              ctx2d.moveTo(W * 0.52, dashY - 3); ctx2d.lineTo(W * 0.72, dashY - 12);
+              ctx2d.stroke();
+              ctx2d.restore();
+            }
+            // Торпедо салона (з м’яким шкірозамінником і козирком)
+            const dashGrad = ctx2d.createLinearGradient(0, dashY, 0, H);
+            dashGrad.addColorStop(0.0, "rgba(38,44,54,0.95)");
+            dashGrad.addColorStop(0.25, "rgba(24,28,36,0.96)");
+            dashGrad.addColorStop(1.0, "rgba(16,19,26,0.97)");
+            ctx2d.fillStyle = dashGrad;
             ctx2d.fillRect(0, dashY, W, H - dashY);
-            ctx2d.strokeStyle = this.hoverMode ? "rgba(78,232,255,0.75)" : "rgba(120,145,170,0.55)";
+            ctx2d.strokeStyle = this.hoverMode ? "rgba(78,232,255,0.78)" : "rgba(148,172,196,0.55)";
             ctx2d.lineWidth = 2;
             ctx2d.beginPath(); ctx2d.moveTo(0, dashY); ctx2d.lineTo(W, dashY); ctx2d.stroke();
 
@@ -11848,8 +12425,16 @@
             ctx2d.moveTo(-wheelR, 0); ctx2d.lineTo(wheelR, 0);
             ctx2d.moveTo(0, 0); ctx2d.lineTo(0, wheelR);
             ctx2d.stroke();
-            ctx2d.fillStyle = "#364050";
-            ctx2d.beginPath(); ctx2d.arc(0, 0, wheelR * 0.24, 0, Math.PI * 2); ctx2d.fill();
+            ctx2d.strokeStyle = "#b8c6d6";
+            ctx2d.lineWidth = 2.2;
+            ctx2d.beginPath(); ctx2d.arc(0, 0, wheelR * 0.56, 0.15, Math.PI - 0.15); ctx2d.stroke();
+            ctx2d.fillStyle = "#2b3340";
+            ctx2d.beginPath(); ctx2d.arc(0, 0, wheelR * 0.26, 0, Math.PI * 2); ctx2d.fill();
+            ctx2d.strokeStyle = "#cfd8e4";
+            ctx2d.lineWidth = 1.6;
+            ctx2d.stroke();
+            ctx2d.fillStyle = "#c42628";
+            ctx2d.beginPath(); ctx2d.arc(0, 0, wheelR * 0.11, 0, Math.PI * 2); ctx2d.fill();
             ctx2d.restore();
           } else {
             // Задний ряд: спинки передних сидений
@@ -17297,7 +17882,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v27 | Поворотники й аварійка ЗАЗ-968 зі звуком реле`;
+        zaz.bannerText = `WebGL v28 | Реалістичний 3D ЗАЗ-968 «Вухастий» (кузов, хром, колеса)`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
