@@ -2064,8 +2064,7 @@
       if (Math.abs(x - b.cx) > b.rad + 1.0 || Math.abs(z - b.cz) > b.rad + 1.0) return false;
       if (!pointInPoly(x, z, b.poly)) return false;
       // Якщо гравець знаходиться у підвальному спортзалі New Power — він НЕ на 1-му поверсі школи
-      const np = b.newPower;
-      if (np && np.readyHeights && typeof camY !== "undefined" && (camY - 1.58) < np.yCeil - 0.05) return false;
+      if (isInsideNewPower(x, z)) return false;
       return true;
     }
 
@@ -2102,9 +2101,8 @@
       const si = b.schoolInterior;
       const yInFloor = (b.yFloor || 0.0) + si.floorRelY;
 
-      // Якщо гравець внизу (у підвалі New Power) — 1-й поверх школи над ним не перехоплює підлогу
-      const np = b.newPower;
-      if (np && np.readyHeights && curFootY < np.yCeil - 0.05) return null;
+      // Якщо гравець безпосередньо внизу у підвалі New Power — 1-й поверх школи над ним не перехоплює підлогу
+      if (isInsideNewPowerRoom(x, z, curFootY)) return null;
 
       if (pointInPoly(x, z, b.poly)) {
         return yInFloor;
@@ -19938,7 +19936,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v32 | Спортзал New Power у підвалі школи №130`;
+        zaz.bannerText = `WebGL v32.1 | Школа №130 (сходи виправлено) + New Power`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
