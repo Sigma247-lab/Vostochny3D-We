@@ -971,6 +971,201 @@
       line-height: 1.4;
       text-align: center;
     }
+    #dictatorModal {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(10, 6, 10, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      touch-action: auto;
+    }
+    #dictatorModal.open {
+      display: flex;
+    }
+    .dict-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #241418 0%, #161018 100%);
+      color: #f8ece8;
+      border: 1.5px solid rgba(235, 96, 72, 0.55);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+      -webkit-overflow-scrolling: touch;
+    }
+    .dict-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .dict-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffd97a;
+      letter-spacing: 0.3px;
+    }
+    .dict-sub {
+      font-size: 12px;
+      color: #e6b4a8;
+      margin-top: 2px;
+    }
+    .dict-master-btn {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(255, 180, 120, 0.45);
+      background: #362026;
+      color: #f8ece8;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .dict-master-btn.on {
+      background: linear-gradient(90deg, #a81f24 0%, #c83228 100%);
+      border-color: #ffd97a;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(220, 48, 42, 0.45);
+    }
+    .dict-role-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+    .dict-role-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(220, 150, 130, 0.28);
+      background: rgba(28, 18, 24, 0.9);
+      color: #d6b6ae;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .dict-role-btn.active {
+      background: rgba(176, 42, 38, 0.55);
+      border-color: #ffd97a;
+      color: #ffffff;
+    }
+    .dict-role-btn.rebel.active {
+      background: rgba(34, 114, 158, 0.55);
+      border-color: #8ee6ff;
+      color: #ffffff;
+    }
+    .dict-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(14, 10, 16, 0.72);
+      border: 1px solid rgba(235, 148, 110, 0.28);
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffdfa0;
+      margin-bottom: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .dict-sec-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #f4a488;
+      margin-bottom: 6px;
+    }
+    .dict-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+    .dict-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(210, 140, 128, 0.24);
+      background: rgba(24, 16, 22, 0.92);
+      color: #caa8a0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .dict-chip.on {
+      background: rgba(178, 36, 36, 0.48);
+      border-color: rgba(255, 206, 112, 0.72);
+      color: #fff6e8;
+    }
+    .dict-chip-st {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #aa8e88;
+      flex-shrink: 0;
+    }
+    .dict-chip.on .dict-chip-st {
+      background: rgba(255, 204, 72, 0.28);
+      color: #ffe384;
+    }
+    .dict-broadcast-row {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .dict-broadcast-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(235, 148, 112, 0.36);
+      background: #120c12;
+      color: #fff;
+      font-size: 13px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .dict-broadcast-row button {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 214, 120, 0.55);
+      background: #b62828;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dict-act-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .dict-act-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 204, 148, 0.35);
+      background: #2f1e26;
+      color: #f8e4d8;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -1040,6 +1235,16 @@
         </div>
         <div class="climate-live-info" id="gfxModeInfo" style="margin-bottom:0">Тіні будівель і дерев, 3D-бордюри, текстури асфальту, мокрі калюжі в дощ та об’ємне небо.</div>
       </div>
+      <div class="sound-box" style="border-color:rgba(235,98,74,0.45)">
+        <div class="climate-head">
+          <span>Режим Диктатури</span>
+        </div>
+        <div class="sound-row" style="margin-bottom:4px">
+          <button class="btn-sound-toggle" id="btnDictToggleSettings" type="button">🏛 Диктатура: ВИМК</button>
+          <button class="btn-refresh-wx" id="btnDictOpenFromSettings" type="button" title="Відкрити панель указів" style="width:auto;padding:8px 11px;font-size:12.5px">⚖ Укази</button>
+        </div>
+        <div class="climate-live-info" id="dictSettingsInfo" style="margin-bottom:0">Укази Вождя, блокпости зі шлагбаумами, агітплакати, мигалка й сирена на ЗАЗ, підпілля та захоплення Штабу.</div>
+      </div>
       <div class="modal-btns">
         <button class="btn-save" id="btnSaveSettings" type="button">Зберегти</button>
         <button class="btn-connect" id="btnToggleNetModal" type="button">Увімкнути Інтернет</button>
@@ -1047,7 +1252,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (кнопка 🧭 на карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (кнопка 🧭 на карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК, <b>J</b> Панель Диктатури, <b>0</b> Сирена спецтранспорту.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -1129,6 +1334,39 @@
       <div class="fm-nav-actions">
         <button class="fm-nav-go" id="btnFmNavGo" type="button">🧭 Прокласти маршрут</button>
         <button class="fm-nav-clear" id="btnFmNavClear" type="button" style="display:none">✕ Скинути маршрут</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dictatorModal" aria-label="Панель Східної Диктатури">
+    <div class="dict-card">
+      <div class="dict-header">
+        <div>
+          <div class="dict-title">🏛 Східна Диктатура</div>
+          <div class="dict-sub" id="dictModalSub">Режим влади, указів, блокпостів та підпілля</div>
+        </div>
+        <button class="modal-close" id="btnCloseDictModal" type="button">&times;</button>
+      </div>
+      <button class="dict-master-btn" id="btnDictMaster" type="button">🏛 Режим Диктатури: ВИМК</button>
+      <div class="dict-role-row">
+        <button class="dict-role-btn active" id="btnDictRoleLeader" type="button">👑 Вождь (Диктатор)</button>
+        <button class="dict-role-btn rebel" id="btnDictRoleRebel" type="button">✊ Повстанець (Підпілля)</button>
+      </div>
+      <div class="dict-stats" id="dictStatsRow">Режим вимкнено — увімкни кнопку вище</div>
+      <div class="dict-sec-title">Укази режиму (діють на весь район)</div>
+      <div class="dict-grid" id="dictDecreesGrid"></div>
+      <div class="dict-sec-title">Оголошення по гучномовцях</div>
+      <div class="dict-broadcast-row">
+        <input id="inpDictBroadcast" type="text" maxlength="90" placeholder="Введи текст указу для всього Східного..." autocomplete="off" />
+        <button id="btnDictBroadcast" type="button">📢 Оголосити</button>
+      </div>
+      <div class="dict-act-row">
+        <button class="dict-act-btn" id="btnDictActionA" type="button">🔄 Відновити плакати</button>
+        <button class="dict-act-btn" id="btnDictActionB" type="button">🧭 Маршрут до Штабу</button>
+      </div>
+      <div class="uiv-hint" style="background:rgba(16,10,16,0.75);color:#d8b4ac">
+        <b>Повстанець:</b> підходь до червоних агітстендів і тапай по них, щоб зривати плакати, або захопи прапор біля Штабу.<br/>
+        <b>Вождь:</b> видавай укази, вмикай мигалку і сирену на ЗАЗ (клавіша <b>0</b>) та контролюй блокпости!
       </div>
     </div>
   </div>
@@ -5364,6 +5602,8 @@
         };
         const myChatBatch = (typeof chat !== "undefined" && chat) ? chat.getMyRecentPayload() : null;
         if (myChatBatch && myChatBatch.length) pkt.ch = myChatBatch;
+        const myDictPkt = (typeof dictator !== "undefined" && dictator) ? dictator.getNetPayload() : null;
+        if (myDictPkt) pkt.dc = myDictPkt;
 
         const isAuth = this.isLocalCarAuthority();
         const isActiveDrv = (typeof zaz !== "undefined" && zaz && zaz.inCar && zaz.seat === 0 && isAuth);
@@ -5494,6 +5734,9 @@
           p.carSeat = carSeat; p.carDoorLock = carDoorLock;
           p.tramId = tramId; p.tramS = tramS; p.tramV = tramV;
           p.era = era; p.carJumpId = carJumpId; p.lastSeen = now;
+        }
+        if (data.dc && typeof dictator !== "undefined" && dictator) {
+          dictator.ingestRemotePeer(name, data.dc);
         }
       }
 
@@ -6178,6 +6421,25 @@
         drFilt.connect(drGain).connect(this.masterGain);
         drOscA.start(); drOscB.start();
 
+        // 9. СИРЕНА СПЕЦТРАНСПОРТУ ДИКТАТУРИ (двотональний перелив + радіо-рупор)
+        const sirOsc = ctx.createOscillator();
+        sirOsc.type = "sawtooth";
+        sirOsc.frequency.value = 640;
+        const sirLfo = ctx.createOscillator();
+        sirLfo.type = "triangle";
+        sirLfo.frequency.value = 1.45;
+        const sirLfoG = ctx.createGain();
+        sirLfoG.gain.value = 185;
+        sirLfo.connect(sirLfoG).connect(sirOsc.frequency);
+        const sirFilt = ctx.createBiquadFilter();
+        sirFilt.type = "bandpass";
+        sirFilt.frequency.value = 920;
+        sirFilt.Q.value = 2.2;
+        const sirGain = ctx.createGain();
+        sirGain.gain.value = 0;
+        sirOsc.connect(sirFilt).connect(sirGain).connect(this.masterGain);
+        sirOsc.start(); sirLfo.start();
+
         this.loops = {
           windFilt, windGain,
           rainBodyFilt, rainBodyGain, rainCabFilt, rainTopGain,
@@ -6187,7 +6449,8 @@
           fluxOsc, fluxOsc2, fluxFilt, fluxGain,
           tramMotA, tramMotB, tramMotFilt, tramMotGain, tramRailGain,
           scanOscA, scanOscB, scanGain,
-          drOscA, drOscB, drFilt, drGain
+          drOscA, drOscB, drFilt, drGain,
+          sirOsc, sirLfo, sirFilt, sirGain
         };
         this.ready = true;
       }
@@ -6400,6 +6663,15 @@
           }
         } else {
           L.scanGain.gain.setTargetAtTime(0.0, now, 0.08);
+        }
+
+        // 4.5. СИРЕНА СПЕЦТРАНСПОРТУ ДИКТАТУРИ
+        if (currentEra === 2026 && typeof dictator !== "undefined" && dictator && dictator.enabled && (dictator.sirenOn || dictator.alarmTimer > 0)) {
+          const sirAtt = (dictator.alarmTimer > 0) ? 0.55 : (inCar ? 0.85 : Math.max(0.10, carAtt * 0.90));
+          L.sirGain.gain.setTargetAtTime(0.082 * sirAtt, now, 0.08);
+          L.sirLfo.frequency.setTargetAtTime(dictator.alarmTimer > 0 ? 2.1 : 1.45, now, 0.10);
+        } else if (L.sirGain) {
+          L.sirGain.gain.setTargetAtTime(0.0, now, 0.09);
         }
 
         // 5. РЕЖИМ ДРОНА
@@ -7367,6 +7639,66 @@
         }
       }
 
+      playDictatorFanfare(kind = "decree") {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        if (kind === "alarm") {
+          [[0, 780], [0.11, 520]].forEach(([dt0, fr]) => {
+            const t = now + dt0;
+            const o = ctx.createOscillator();
+            const f = ctx.createBiquadFilter();
+            const gN = ctx.createGain();
+            o.type = "sawtooth";
+            o.frequency.value = fr;
+            f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 1.8;
+            gN.gain.setValueAtTime(0.001, t);
+            gN.gain.linearRampToValueAtTime(0.11, t + 0.012);
+            gN.gain.exponentialRampToValueAtTime(0.0008, t + 0.11);
+            o.connect(f).connect(gN).connect(this.masterGain);
+            o.start(t); o.stop(t + 0.12);
+          });
+          return;
+        }
+        const notes = (kind === "overthrow")
+          ? [[0, 392.0, 0.14], [0.13, 523.25, 0.14], [0.26, 659.25, 0.18], [0.42, 783.99, 0.42]]
+          : [[0, 293.66, 0.13], [0.14, 349.23, 0.13], [0.28, 440.0, 0.34]];
+        for (const [dt0, fr, dur] of notes) {
+          const t = now + dt0;
+          const o = ctx.createOscillator();
+          const f = ctx.createBiquadFilter();
+          const gN = ctx.createGain();
+          o.type = kind === "overthrow" ? "triangle" : "sawtooth";
+          o.frequency.value = fr;
+          f.type = "bandpass";
+          f.frequency.value = kind === "overthrow" ? 1350 : 980;
+          f.Q.value = 1.6;
+          gN.gain.setValueAtTime(0.001, t);
+          gN.gain.linearRampToValueAtTime(0.10, t + 0.02);
+          gN.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+          o.connect(f).connect(gN).connect(this.masterGain);
+          o.start(t); o.stop(t + dur + 0.03);
+        }
+      }
+
+      playPosterRip() {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = this.bufPink;
+        const f = ctx.createBiquadFilter();
+        f.type = "bandpass";
+        f.frequency.setValueAtTime(1950, now);
+        f.frequency.exponentialRampToValueAtTime(640, now + 0.24);
+        f.Q.value = 1.5;
+        const gN = ctx.createGain();
+        gN.gain.setValueAtTime(0.001, now);
+        gN.gain.linearRampToValueAtTime(0.22, now + 0.02);
+        gN.gain.linearRampToValueAtTime(0.14, now + 0.12);
+        gN.gain.exponentialRampToValueAtTime(0.0008, now + 0.27);
+        src.connect(f).connect(gN).connect(this.masterGain);
+        src.start(now, Math.random() * 1.4, 0.30);
+      }
+
       playUiClick(kind = "tap") {
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
@@ -7549,6 +7881,7 @@
       renderClimateModal();
       renderSoundModal();
       renderGfxModal();
+      renderDictSettings();
       settingsModal.classList.add("open");
       sfx.playUiClick("open");
     }
@@ -8060,8 +8393,9 @@
               { key: "chat",    label: "Чат 💬" },
               { key: "gear",    label: "Налаштування ⚙" },
               { key: "fs",      label: "Повний екран ⛶" },
-              { key: "scanner", label: "Хроносканер 📡" },
-              { key: "nav",     label: "Навігатор 🧭" }
+              { key: "scanner",  label: "Хроносканер 📡" },
+              { key: "dictator", label: "Диктатура 🏛" },
+              { key: "nav",      label: "Навігатор 🧭" }
             ]
           },
           {
@@ -8237,6 +8571,819 @@
     document.getElementById("btnHideAllUi").addEventListener("click", () => uiVis.setAll(false));
     document.getElementById("btnShowAllUi").addEventListener("click", () => uiVis.setAll(true));
     uiVisModal.addEventListener("click", (e) => { if (e.target === uiVisModal) uiVis.close(); });
+
+    // ========================================================================
+    // РЕЖИМ «СХІДНА ДИКТАТУРА» (УКАЗИ, ШТАБ, АГІТПЛАКАТИ, БЛОКПОСТИ, СИРЕНА, ПІДПІЛЛЯ)
+    // ========================================================================
+    const DICT_PREFS_KEY = "vostochny_3d_dictator_v1";
+    const dictatorModal = document.getElementById("dictatorModal");
+    const btnDictMaster = document.getElementById("btnDictMaster");
+    const btnDictRoleLeader = document.getElementById("btnDictRoleLeader");
+    const btnDictRoleRebel = document.getElementById("btnDictRoleRebel");
+    const dictModalSub = document.getElementById("dictModalSub");
+    const dictStatsRow = document.getElementById("dictStatsRow");
+    const dictDecreesGrid = document.getElementById("dictDecreesGrid");
+    const inpDictBroadcast = document.getElementById("inpDictBroadcast");
+    const btnDictBroadcast = document.getElementById("btnDictBroadcast");
+    const btnDictActionA = document.getElementById("btnDictActionA");
+    const btnDictActionB = document.getElementById("btnDictActionB");
+    const btnDictToggleSettings = document.getElementById("btnDictToggleSettings");
+    const btnDictOpenFromSettings = document.getElementById("btnDictOpenFromSettings");
+
+    class DictatorshipManager {
+      constructor() {
+        this.enabled = false;
+        this.isLeader = true;       // true = Вождь (Диктатор), false = Повстанець (Підпілля)
+        this.overthrown = false;    // Чи повалено режим захопленням Штабу
+        this.leaderName = "";
+        this.decrees = {
+          curfew: false,      // 🌙 Комендантська година
+          noHop: false,       // 🚫 Заборона стрибків
+          speedLimit: false,  // 🐢 Ліміт 35 км/год
+          forceLights: false, // ☀ Обов’язкові фари
+          propaganda: true,   // 📢 Пропаганда в ефірі
+          siren: false        // 🚨 Сирена та мигалка ЗАЗ
+        };
+        this.DECREE_DEFS = [
+          { key: "curfew",      icon: "🌙", label: "Комендантська год." },
+          { key: "noHop",       icon: "🚫", label: "Заборона стрибків" },
+          { key: "speedLimit",  icon: "🐢", label: "Ліміт 35 км/год" },
+          { key: "forceLights", icon: "☀", label: "Обов’язкові фари" },
+          { key: "propaganda",  icon: "📢", label: "Пропаганда" },
+          { key: "siren",       icon: "🚨", label: "Сирена і мигалка" }
+        ];
+        this.SLOGANS = [
+          "📢 УВАГА! Кожен двір Східного під пильним наглядом Штабу!",
+          "📢 НАКАЗ №1: Дотримуйтесь порядку на вул. Лісового та біля VARUS!",
+          "📢 СЛАВА СХІДНІЙ ДИКТАТУРІ! Порушникам указів — негайний штраф!",
+          "📢 НАГАДУВАННЯ: Вікна школи №130 та підвал New Power на обліку!",
+          "📢 УВАГА ГРОМАДЯНИ! Блокпости працюють цілодобово. Тримайте перепустку!",
+          "📢 ДИСЦИПЛІНА — СИЛА РАЙОНУ! Про всі заколоти повідомляйте Вождю!"
+        ];
+
+        this.sirenOn = false;
+        this.treasury = 1200;
+        this.fines = 0;
+        this.wanted = 0;          // 0..5 зірок розшуку
+        this.alarmTimer = 0.0;
+        this.fineCd = 0.0;
+        this.propTimer = 18.0;
+        this.incomeTimer = 0.0;
+        this.broadcastText = "";
+        this.broadcastTimer = 0.0;
+        this.broadcastTs = 0;
+        this._lastRemoteBcastTs = 0;
+        this.isOpen = false;
+        this.readyWorld = false;
+
+        this.hq = null;           // { x, z, y, yaw }
+        this.posters = [];        // [{ id, x, z, y, yaw, intact, label }]
+        this.checkpoints = [];    // [{ x, z, y, tx, tz, nx, nz, w, barAnim }]
+        this.actionBtnRect = null;
+        this.actionHint = null;
+
+        this._loadPrefs();
+      }
+
+      _loadPrefs() {
+        try {
+          const raw = localStorage.getItem(DICT_PREFS_KEY);
+          if (!raw) return;
+          const obj = JSON.parse(raw);
+          if (obj && typeof obj === "object") {
+            if (typeof obj.enabled === "boolean") this.enabled = obj.enabled;
+            if (typeof obj.isLeader === "boolean") this.isLeader = obj.isLeader;
+            if (obj.decrees && typeof obj.decrees === "object") {
+              for (const d of this.DECREE_DEFS) {
+                if (typeof obj.decrees[d.key] === "boolean") this.decrees[d.key] = obj.decrees[d.key];
+              }
+            }
+            this.sirenOn = !!this.decrees.siren;
+          }
+        } catch (_) {}
+      }
+
+      _savePrefs() {
+        try {
+          localStorage.setItem(DICT_PREFS_KEY, JSON.stringify({
+            enabled: this.enabled,
+            isLeader: this.isLeader,
+            decrees: this.decrees
+          }));
+        } catch (_) {}
+      }
+
+      initWorld(w26, terr) {
+        if (!w26 || !terr) return;
+        const blds = w26.buildings || [];
+        const isSpotFree = (x, z, clearance = 3.2) => {
+          for (let i = 0; i < blds.length; i++) {
+            const b = blds[i];
+            if (Math.abs(x - b.cx) > b.rad + clearance || Math.abs(z - b.cz) > b.rad + clearance) continue;
+            if (distToBuilding(x, z, b) < clearance) return false;
+          }
+          if (typeof isInsideNewPowerPit === "function" && isInsideNewPowerPit(x, z, clearance)) return false;
+          return true;
+        };
+        const findFreeNear = (x0, z0, clearance = 3.4, maxR = 32) => {
+          if (isSpotFree(x0, z0, clearance)) return [x0, z0];
+          for (let r = 3; r <= maxR; r += 3) {
+            for (let a = 0; a < 12; a++) {
+              const ang = (a / 12) * Math.PI * 2;
+              const px = x0 + Math.cos(ang) * r, pz = z0 + Math.sin(ang) * r;
+              if (isSpotFree(px, pz, clearance)) return [px, pz];
+            }
+          }
+          return [x0, z0];
+        };
+
+        // 1. Головний Штаб Диктатури (площа між вул. Лісового 25, Школою №130 та VARUS)
+        const [vx, vz] = latlonToXZ(DATA.VARUS_LAT, DATA.VARUS_LON);
+        const [sx, sz] = latlonToXZ(DATA.SCHOOL_130_LAT, DATA.SCHOOL_130_LON);
+        const hqTargetX = (vx + sx) * 0.5 + 14.0;
+        const hqTargetZ = (vz + sz) * 0.5 + 32.0;
+        const [hqX, hqZ] = findFreeNear(hqTargetX, hqTargetZ, 4.6, 48);
+        this.hq = { x: hqX, z: hqZ, y: terr.getY(hqX, hqZ), yaw: 0.35 };
+
+        // 2. 8 вуличних агітстендів з плакатами та гучномовцями по всьому Східному-2, 3
+        const posterSeeds = [
+          [12, -16, "Двір Лісового, 25"],
+          [vx - 24, vz + 26, "Площа біля VARUS"],
+          [sx + 28, sz + 42, "Біля Школи №130"],
+          [vx + 36, vz - 48, "Алея Східного-2"],
+          [-75, -95, "Центральний проїзд"],
+          [65, 55, "Двір Східного-3"],
+          [-115, 72, "Сквер біля АТБ"],
+          [110, -145, "Південний проспект"]
+        ];
+        this.posters = [];
+        for (let i = 0; i < posterSeeds.length; i++) {
+          const [tx, tz, lbl] = posterSeeds[i];
+          const [px, pz] = findFreeNear(tx, tz, 2.8, 38);
+          this.posters.push({
+            id: i,
+            x: px, z: pz, y: terr.getY(px, pz),
+            yaw: Math.atan2(hqX - px, hqZ - pz),
+            intact: true,
+            label: lbl
+          });
+        }
+
+        // 3. 3 Блокпости зі шлагбаумами на головних дорогах мікрорайону
+        this.checkpoints = [];
+        const cpTargets = [
+          [vx - 18, vz + 78],
+          [sx - 45, sz + 88],
+          [42, -55]
+        ];
+        const mainRoads = (w26.rawRoads || []).filter(r => r.pts && r.pts.length >= 2 && r.w >= 6.0);
+        for (let ci = 0; ci < cpTargets.length; ci++) {
+          const [cx0, cz0] = cpTargets[ci];
+          let best = null, bestD = 1e9;
+          for (let ri = 0; ri < mainRoads.length; ri++) {
+            const r = mainRoads[ri];
+            for (let k = 0; k < r.pts.length - 1; k++) {
+              const a = r.pts[k], c = r.pts[k + 1];
+              const dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz);
+              if (l < 8.0) continue;
+              const mx = (a[0] + c[0]) * 0.5, mz = (a[1] + c[1]) * 0.5;
+              const d = Math.hypot(mx - cx0, mz - cz0);
+              if (d < bestD && isSpotFree(mx, mz, 3.2)) {
+                const tooClose = this.checkpoints.some(cp => Math.hypot(cp.x - mx, cp.z - mz) < 65.0);
+                if (!tooClose) {
+                  bestD = d;
+                  best = { x: mx, z: mz, tx: dx / l, tz: dz / l, nx: -dz / l, nz: dx / l, w: Math.min(7.5, Math.max(5.2, r.w * 0.78)) };
+                }
+              }
+            }
+          }
+          if (best) {
+            best.y = terr.getY(best.x, best.z);
+            best.barAnim = 0.0;
+            this.checkpoints.push(best);
+          }
+        }
+        this.readyWorld = true;
+      }
+
+      getIntactPosterCount() {
+        let c = 0;
+        for (let i = 0; i < this.posters.length; i++) if (this.posters[i].intact) c++;
+        return c;
+      }
+
+      getActiveDecreeCount() {
+        let c = 0;
+        for (const d of this.DECREE_DEFS) if (this.decrees[d.key]) c++;
+        return c;
+      }
+
+      setEnabled(on, silent = false) {
+        this.enabled = !!on;
+        this.sirenOn = this.enabled && !!this.decrees.siren;
+        if (this.enabled && !this.leaderName) this.leaderName = net.name || "Вождь";
+        if (!this.enabled) {
+          this.alarmTimer = 0;
+          this.broadcastTimer = 0;
+        }
+        this._savePrefs();
+        this.renderModal();
+        if (typeof renderDictSettings === "function") renderDictSettings();
+        if (!silent) {
+          if (this.enabled) {
+            sfx.playDictatorFanfare("decree");
+            this.announce(this.isLeader
+              ? `🏛 СХІДНУ ДИКТАТУРУ ВСТАНОВЛЕНО! Вождь: ${net.name}`
+              : `✊ ПІДПІЛЛЯ АКТИВОВАНО! Зривай плакати та захопи Штаб!`);
+          } else {
+            sfx.playUiClick("close");
+            if (zaz) { zaz.bannerText = "🕊 Режим Диктатури вимкнено — вільна прогулянка"; zaz.bannerTimer = 2.4; }
+          }
+        }
+        if (net.mode === "inet") net.requestImmediateSync();
+      }
+
+      setRole(isLeader) {
+        this.isLeader = !!isLeader;
+        if (this.isLeader) {
+          this.leaderName = net.name || "Вождь";
+          this.wanted = 0;
+          this.alarmTimer = 0;
+        }
+        this._savePrefs();
+        this.renderModal();
+        sfx.playUiClick("toggle");
+        if (this.enabled) {
+          this.announce(this.isLeader
+            ? `👑 Ти — ВОЖДЬ Східного! Керуй указами, сиреною і блокпостами`
+            : `✊ Ти у ПІДПІЛЛІ! Порушуй укази, зривай плакати та захопи Штаб!`);
+        }
+      }
+
+      toggleDecree(key) {
+        if (!this.enabled) this.setEnabled(true, true);
+        if (!this.isLeader) {
+          this.announce("⛔ Укази може видавати лише Вождь (перемкни роль зверху)!", true);
+          return;
+        }
+        this.decrees[key] = !this.decrees[key];
+        if (key === "siren") this.sirenOn = this.decrees.siren;
+        if (key === "curfew" && this.decrees.curfew) {
+          weather.onManualOverride(false);
+          timeIdx = 2; // Комендантська година одразу вмикає нічну атмосферу!
+        }
+        if (key === "noHop" && this.decrees.noHop && typeof hop !== "undefined") {
+          hop.enabled = false;
+        }
+        this._savePrefs();
+        this.renderModal();
+        const def = this.DECREE_DEFS.find(d => d.key === key);
+        if (def) {
+          sfx.playDictatorFanfare(key === "siren" && this.sirenOn ? "alarm" : "decree");
+          this.announce(`📜 УКАЗ ВОЖДЯ: ${def.icon} ${def.label} — ${this.decrees[key] ? "УВІМКНЕНО" : "СКАСОВАНО"}`);
+        }
+        if (net.mode === "inet") net.requestImmediateSync();
+      }
+
+      toggleSirenShortcut() {
+        if (!this.enabled) this.setEnabled(true, true);
+        this.decrees.siren = !this.decrees.siren;
+        this.sirenOn = this.decrees.siren;
+        this._savePrefs();
+        this.renderModal();
+        sfx.playCarSwitch(this.sirenOn);
+        if (zaz) {
+          zaz.bannerText = this.sirenOn ? "🚨 СИРЕНА ТА МИГАЛКА ЗАЗ УВІМКНЕНО" : "🚨 СИРЕНА ВИМКНЕНА";
+          zaz.bannerTimer = 2.0;
+        }
+        if (net.mode === "inet") net.requestImmediateSync();
+      }
+
+      announce(text, isAlarm = false, pushChat = false) {
+        this.broadcastText = String(text || "").slice(0, 110);
+        this.broadcastTimer = isAlarm ? 3.8 : 5.4;
+        this.broadcastTs = Date.now();
+        if (pushChat && typeof chat !== "undefined" && chat) {
+          chat.send(`🏛 [УКАЗ] ${text}`);
+        }
+      }
+
+      issueCustomBroadcast(rawTxt) {
+        const txt = String(rawTxt || "").replace(/\s+/g, " ").trim().slice(0, 90);
+        if (!txt) return;
+        if (!this.enabled) this.setEnabled(true, true);
+        if (inpDictBroadcast) inpDictBroadcast.value = "";
+        sfx.playDictatorFanfare("decree");
+        this.announce(`📢 УКАЗ ВОЖДЯ: ${txt}`, false, net.mode === "inet");
+        if (net.mode === "inet") net.requestImmediateSync();
+      }
+
+      restorePosters() {
+        for (let i = 0; i < this.posters.length; i++) this.posters[i].intact = true;
+        this.overthrown = false;
+        sfx.playDictatorFanfare("decree");
+        this.announce("🚩 Усі агітплакати відновлено, порядок на Східному зміцнено!");
+        this.renderModal();
+      }
+
+      payFinesOrSurrender() {
+        this.wanted = 0;
+        this.fines = 0;
+        this.alarmTimer = 0;
+        sfx.playUiClick("toggle");
+        this.announce("🕊 Штрафи сплачено, розшук знято!");
+        this.renderModal();
+      }
+
+      routeToHQ() {
+        if (!this.hq || typeof navigator3d === "undefined" || !navigator3d) return;
+        if (!this.enabled) this.setEnabled(true, true);
+        const mode = (zaz && zaz.inCar) ? "car" : "walk";
+        navigator3d.startRoute(this.hq.x, this.hq.z, "🏛 Штаб Диктатури", mode, camX, camZ);
+        this.close();
+      }
+
+      getNetPayload() {
+        if (!this.enabled || !this.isLeader) return null;
+        let mask = 0;
+        this.DECREE_DEFS.forEach((d, idx) => { if (this.decrees[d.key]) mask |= (1 << idx); });
+        return {
+          m: mask,
+          o: this.overthrown ? 1 : 0,
+          bt: this.broadcastTimer > 0.2 ? this.broadcastText.slice(0, 80) : "",
+          bts: this.broadcastTs
+        };
+      }
+
+      ingestRemotePeer(peerName, dc) {
+        if (!dc || typeof dc !== "object" || !this.enabled || this.isLeader) return;
+        this.leaderName = peerName || this.leaderName || "Вождь";
+        const mask = Number(dc.m || 0);
+        this.DECREE_DEFS.forEach((d, idx) => { this.decrees[d.key] = !!(mask & (1 << idx)); });
+        this.sirenOn = !!this.decrees.siren;
+        this.overthrown = !!dc.o;
+        if (dc.bt && dc.bts && dc.bts > this._lastRemoteBcastTs) {
+          this._lastRemoteBcastTs = dc.bts;
+          this.broadcastText = String(dc.bt);
+          this.broadcastTimer = 5.0;
+          sfx.playDictatorFanfare("decree");
+        }
+      }
+
+      open() {
+        if (this.isOpen) return;
+        this.isOpen = true;
+        pressedKeys.clear();
+        activeTouches.clear();
+        mouseDrag = false;
+        mouseBtnHeld = null;
+        this.renderModal();
+        dictatorModal.classList.add("open");
+        sfx.playUiClick("open");
+      }
+
+      close() {
+        if (!this.isOpen) return;
+        this.isOpen = false;
+        dictatorModal.classList.remove("open");
+        sfx.playUiClick("close");
+      }
+
+      renderModal() {
+        if (!dictatorModal) return;
+        btnDictMaster.textContent = this.enabled ? "🏛 Режим Диктатури: УВІМК" : "🏛 Режим Диктатури: ВИМК";
+        btnDictMaster.classList.toggle("on", this.enabled);
+        btnDictRoleLeader.classList.toggle("active", this.isLeader);
+        btnDictRoleRebel.classList.toggle("active", !this.isLeader);
+
+        const intact = this.getIntactPosterCount();
+        const totalP = this.posters.length || 8;
+        if (!this.enabled) {
+          dictModalSub.textContent = "Вимкнено · звичайний режим прогулянки по Східному-2, 3";
+          dictStatsRow.textContent = "Увімкни режим вище, щоб на районі з’явилися Штаб, блокпости, плакати та укази.";
+        } else {
+          dictModalSub.textContent = this.overthrown
+            ? "🕊 Режим повалено! Район вільний (Вождь може відновити владу)"
+            : (this.isLeader
+              ? `👑 При владі: ${net.name} · Діє указів: ${this.getActiveDecreeCount()}`
+              : `✊ Підпілля проти режиму (${this.leaderName || "Вождь"})`);
+          const stars = this.wanted > 0 ? "★".repeat(this.wanted) : "немає";
+          dictStatsRow.textContent = this.isLeader
+            ? `💰 Казна: ${this.treasury} грн  ·  🚩 Плакати: ${intact}/${totalP}  ·  🚧 Блокпостів: ${this.checkpoints.length}`
+            : `⚠ Розшук: ${stars}  ·  💸 Штрафи: ${this.fines} грн  ·  🚩 Зірвано: ${totalP - intact}/${totalP}`;
+        }
+
+        dictDecreesGrid.innerHTML = "";
+        for (const d of this.DECREE_DEFS) {
+          const on = !!this.decrees[d.key];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "dict-chip" + (on ? " on" : "");
+          const spL = document.createElement("span");
+          spL.textContent = `${d.icon} ${d.label}`;
+          const spR = document.createElement("span");
+          spR.className = "dict-chip-st";
+          spR.textContent = on ? "ДІЄ" : "ВИМК";
+          btn.appendChild(spL);
+          btn.appendChild(spR);
+          btn.addEventListener("click", () => this.toggleDecree(d.key));
+          dictDecreesGrid.appendChild(btn);
+        }
+
+        btnDictActionA.textContent = this.isLeader ? "🔄 Відновити плакати" : "🕊 Сплатити штрафи";
+      }
+
+      _triggerViolation(reason, fineAmt) {
+        if (this.fineCd > 0) return;
+        this.fineCd = 4.8;
+        this.fines += fineAmt;
+        this.wanted = Math.min(5, this.wanted + 1);
+        this.alarmTimer = 2.6;
+        sfx.playDictatorFanfare("alarm");
+        this.announce(`🚨 ПОРУШЕННЯ: ${reason} (+${fineAmt} грн · Розшук ${"★".repeat(this.wanted)})`, true);
+      }
+
+      triggerContextAction() {
+        if (!this.enabled || currentEra !== 2026 || !this.actionHint) return false;
+        const h = this.actionHint;
+        if (h.kind === "poster") {
+          h.poster.intact = false;
+          sfx.playPosterRip();
+          this.wanted = Math.min(5, this.wanted + 1);
+          this.alarmTimer = 2.2;
+          const left = this.getIntactPosterCount();
+          this.announce(left === 0
+            ? "✊ УСІ АГІТПЛАКАТИ ЗІРВАНО! Біжи до Штабу, щоб повалити режим!"
+            : `✊ Плакат зірвано (${this.posters.length - left}/${this.posters.length})! Розшук ${"★".repeat(this.wanted)}`, true);
+          return true;
+        }
+        if (h.kind === "hq") {
+          if (!this.overthrown) {
+            this.overthrown = true;
+            this.wanted = 0;
+            this.alarmTimer = 0;
+            this.decrees.curfew = false;
+            this.decrees.siren = false;
+            this.sirenOn = false;
+            sfx.playDictatorFanfare("overthrow");
+            this.announce("🕊 ПЕРЕВОРОТ УСПІШНИЙ! Штаб захоплено — Східний-2, 3 знову вільний!");
+          } else {
+            this.overthrown = false;
+            this.isLeader = true;
+            this.leaderName = net.name || "Вождь";
+            sfx.playDictatorFanfare("decree");
+            this.announce(`👑 ${this.leaderName} знову підняв прапор Диктатури над Штабом!`);
+          }
+          this.renderModal();
+          return true;
+        }
+        return false;
+      }
+
+      handleTap(px, py) {
+        if (!this.enabled || currentEra !== 2026) return false;
+        // 1. Тап по контекстній кнопці «ЗІРВАТИ ПЛАКАТ / ЗАХОПИТИ ШТАБ»
+        if (this.actionHint && this.actionBtnRect && rectHit(this.actionBtnRect, px, py)) {
+          return this.triggerContextAction();
+        }
+        // 2. Прямий тап по агітстенду або прапору Штабу в 3D (якщо стоїш поруч!)
+        if (!droneMode && !zaz.inCar && this.actionHint) {
+          const effP = Math.max(-1.32, Math.min(1.22, pitch));
+          const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+          const cosP = Math.cos(effP), sinP = Math.sin(effP);
+          const crx = (px - HALF_W) / Math.max(1.0, FOV);
+          const cry = (HALF_H - py) / Math.max(1.0, FOV);
+          const dy0 = cry * cosP + sinP;
+          const rz0 = -cry * sinP + cosP;
+          const dx0 = crx * cosY + rz0 * sinY;
+          const dz0 = -crx * sinY + rz0 * cosY;
+          const rl = Math.hypot(dx0, dy0, dz0) || 1.0;
+          const rdx = dx0 / rl, rdy = dy0 / rl, rdz = dz0 / rl;
+          const tgt = this.actionHint.kind === "poster" ? this.actionHint.poster : this.hq;
+          if (tgt) {
+            const tx = tgt.x - camX, ty = (tgt.y + 1.8) - camY, tz = tgt.z - camZ;
+            const proj = tx * rdx + ty * rdy + tz * rdz;
+            if (proj > 0.2 && proj < 8.5) {
+              const perp = Math.hypot(tx - rdx * proj, ty - rdy * proj, tz - rdz * proj);
+              if (perp < 1.65) {
+                uiVis._tapCount = 0;
+                return this.triggerContextAction();
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      update(dt, nowSec) {
+        if (!this.enabled || currentEra !== 2026) {
+          this.actionHint = null;
+          return;
+        }
+        if (this.broadcastTimer > 0) this.broadcastTimer = Math.max(0, this.broadcastTimer - dt);
+        if (this.alarmTimer > 0) this.alarmTimer = Math.max(0, this.alarmTimer - dt);
+        if (this.fineCd > 0) this.fineCd = Math.max(0, this.fineCd - dt);
+
+        // 1. Пасивна казна Вождя (за кожен цілий плакат!)
+        if (this.isLeader && !this.overthrown) {
+          this.incomeTimer += dt;
+          if (this.incomeTimer >= 6.0) {
+            this.incomeTimer = 0.0;
+            this.treasury += 40 + this.getIntactPosterCount() * 15;
+          }
+        }
+
+        // 2. Періодичні оголошення пропаганди по гучномовцях
+        if (this.decrees.propaganda && !this.overthrown) {
+          this.propTimer -= dt;
+          if (this.propTimer <= 0) {
+            this.propTimer = 28.0 + Math.random() * 14.0;
+            if (this.broadcastTimer <= 0.1) {
+              const sl = this.SLOGANS[Math.floor(Math.random() * this.SLOGANS.length)];
+              sfx.playDictatorFanfare("decree");
+              this.announce(sl, false);
+            }
+          }
+        }
+
+        // 3. Контроль виконання Указів (для Повстанця — реальні штрафи і розшук!)
+        if (!this.isLeader && !this.overthrown && !droneMode) {
+          const indoors = isInsideSchool130(camX, camZ) || isInsideNewPower(camX, camZ, camY - hop.eyeY);
+          if (this.decrees.curfew && timeIdx === 2 && !indoors && !(metrotram && metrotram.ridingTram)) {
+            this._triggerViolation("Комендантська година! Негайно в укриття", 300);
+          } else if (this.decrees.noHop && hop.enabled && !zaz.inCar) {
+            hop.enabled = false;
+            this._triggerViolation("Стрибки заборонено указом Вождя", 150);
+          } else if (this.decrees.speedLimit && zaz.inCar && zaz.seat === 0 && zaz.getKmh() > 36.5) {
+            this._triggerViolation("Перевищення ліміту 35 км/год", 400);
+          } else if (this.decrees.forceLights && zaz.inCar && zaz.seat === 0 && zaz.getKmh() > 6.0 && !zaz.headlights) {
+            this._triggerViolation("Їзда без увімкнених фар", 200);
+          }
+        }
+
+        // 4. Анімація шлагбаумів на блокпостах (відкриваються Вождю / мигалці / без розшуку!)
+        const px = zaz.inCar ? zaz.x : camX;
+        const pz = zaz.inCar ? zaz.z : camZ;
+        const allowPass = this.isLeader || this.sirenOn || this.overthrown || (this.wanted === 0 && !this.decrees.curfew);
+        for (let i = 0; i < this.checkpoints.length; i++) {
+          const cp = this.checkpoints[i];
+          const d = Math.hypot(px - cp.x, pz - cp.z);
+          const targetOpen = (d < 13.5 && allowPass) ? 1.0 : 0.0;
+          cp.barAnim += (targetOpen - cp.barAnim) * Math.min(1.0, dt * 5.0);
+        }
+
+        // 5. Пошук найближчого інтерактивного об’єкта (плакат або Штаб)
+        this.actionHint = null;
+        if (!droneMode && !zaz.inCar) {
+          if (this.hq && Math.hypot(camX - this.hq.x, camZ - this.hq.z) <= 6.8) {
+            if (!this.isLeader && !this.overthrown) {
+              this.actionHint = { kind: "hq", label: "✊ ЗАХОПИТИ ШТАБ" };
+            } else if (this.overthrown) {
+              this.actionHint = { kind: "hq", label: "👑 ПІДНЯТИ ПРАПОР" };
+            }
+          }
+          if (!this.actionHint && !this.isLeader && !this.overthrown) {
+            let bestP = null, bestD = 5.4;
+            for (let i = 0; i < this.posters.length; i++) {
+              const p = this.posters[i];
+              if (!p.intact) continue;
+              const d = Math.hypot(camX - p.x, camZ - p.z);
+              if (d < bestD) { bestD = d; bestP = p; }
+            }
+            if (bestP) this.actionHint = { kind: "poster", poster: bestP, label: "✊ ЗІРВАТИ ПЛАКАТ" };
+          }
+        }
+      }
+
+      emitWebGL(mesh, timeIdx, tint, nowSec) {
+        if (!this.enabled || currentEra !== 2026 || !this.readyWorld) return;
+        const isNight = (timeIdx === 2);
+        const mkC = (rgbArr, sh = 1.0, em = false) => {
+          const cc = em ? rgbArr : mulCol(rgbArr, sh, tint);
+          return [cc[0] / 255, cc[1] / 255, cc[2] / 255];
+        };
+        const addBoxO = (cx, cz, tx, tz, nx, nz, w, d, y0, y1, col, top = null, em = false) => {
+          const hw = w * 0.5, hd = d * 0.5;
+          const p = (u, v, y) => [cx + tx * u + nx * v, y, cz + tz * u + nz * v];
+          const f0 = p(-hw, hd, y0), f1 = p(hw, hd, y0), f2 = p(hw, hd, y1), f3 = p(-hw, hd, y1);
+          const b0 = p(-hw, -hd, y0), b1 = p(hw, -hd, y0), b2 = p(hw, -hd, y1), b3 = p(-hw, -hd, y1);
+          mesh.addQuad(f0, f1, f2, f3, mkC(col, 0.96, em));
+          mesh.addQuad(b1, b0, b3, b2, mkC(col, 0.72, em));
+          mesh.addQuad(b0, f0, f3, b3, mkC(col, 0.84, em));
+          mesh.addQuad(f1, b1, b2, f2, mkC(col, 0.88, em));
+          mesh.addQuad(f3, f2, b2, b3, mkC(top || col, 1.05, em));
+        };
+
+        const crimson = [188, 28, 32], gold = [244, 198, 48], darkSteel = [38, 42, 48], white = [238, 240, 244];
+
+        // 1. ГОЛОВНИЙ ШТАБ ДИКТАТУРИ (подіум, червона доріжка, високий флагшток, анімований прапор і гучномовці)
+        if (this.hq) {
+          const h = this.hq;
+          const tx = Math.cos(h.yaw), tz = -Math.sin(h.yaw);
+          const nx = Math.sin(h.yaw), nz = Math.cos(h.yaw);
+          // Двоступеневий кам'яний постамент + червоний килим
+          addBoxO(h.x, h.z, tx, tz, nx, nz, 4.6, 3.8, h.y - 0.5, h.y + 0.28, [86, 90, 96], [116, 120, 128]);
+          addBoxO(h.x, h.z, tx, tz, nx, nz, 3.6, 2.8, h.y + 0.28, h.y + 0.56, [72, 76, 82], this.overthrown ? [56, 134, 196] : crimson);
+          // Трибуна з мікрофоном
+          addBoxO(h.x + nx * 0.95, h.z + nz * 0.95, tx, tz, nx, nz, 1.05, 0.58, h.y + 0.56, h.y + 1.62, darkSteel, gold);
+          addBoxO(h.x + nx * 1.25, h.z + nz * 1.25, tx, tz, nx, nz, 0.56, 0.05, h.y + 0.88, h.y + 1.38, this.overthrown ? [32, 118, 214] : crimson, gold, isNight);
+          // Флагшток 8.5м
+          addBoxO(h.x - nx * 0.65, h.z - nz * 0.65, tx, tz, nx, nz, 0.16, 0.16, h.y + 0.56, h.y + 8.8, [212, 218, 224], gold);
+          addBoxO(h.x - nx * 0.65, h.z - nz * 0.65, tx, tz, nx, nz, 0.26, 0.26, h.y + 8.75, h.y + 9.02, gold, gold, isNight);
+          // Живий прапор, що майорить на вітрі (3 сегменти)
+          const fBaseX = h.x - nx * 0.65, fBaseZ = h.z - nz * 0.65;
+          const fY0 = h.y + 6.95, fY1 = h.y + 8.65;
+          const colTop = this.overthrown ? [24, 108, 214] : crimson;
+          const colBot = this.overthrown ? [248, 206, 36] : [142, 18, 22];
+          for (let fs = 0; fs < 3; fs++) {
+            const l0 = 0.08 + fs * 0.92, l1 = l0 + 0.92;
+            const w0 = Math.sin(nowSec * 4.2 - fs * 0.9) * (0.14 * fs);
+            const w1 = Math.sin(nowSec * 4.2 - (fs + 1) * 0.9) * (0.14 * (fs + 1));
+            const p00 = [fBaseX + tx * l0 + nx * w0, fY0, fBaseZ + tz * l0 + nz * w0];
+            const p10 = [fBaseX + tx * l1 + nx * w1, fY0, fBaseZ + tz * l1 + nz * w1];
+            const p1m = [fBaseX + tx * l1 + nx * w1, (fY0 + fY1) * 0.5, fBaseZ + tz * l1 + nz * w1];
+            const p0m = [fBaseX + tx * l0 + nx * w0, (fY0 + fY1) * 0.5, fBaseZ + tz * l0 + nz * w0];
+            const p11 = [fBaseX + tx * l1 + nx * w1, fY1, fBaseZ + tz * l1 + nz * w1];
+            const p01 = [fBaseX + tx * l0 + nx * w0, fY1, fBaseZ + tz * l0 + nz * w0];
+            const cT = mkC(colTop, 1.0, isNight), cB = mkC(colBot, 0.95, isNight);
+            mesh.addQuad(p0m, p1m, p11, p01, cT);
+            mesh.addQuad(p1m, p0m, p01, p11, cT);
+            mesh.addQuad(p00, p10, p1m, p0m, cB);
+            mesh.addQuad(p10, p00, p0m, p1m, cB);
+          }
+          // 2 бічні гучномовці на стовпах
+          for (const side of [-1.75, 1.75]) {
+            const lx = h.x + tx * side - nx * 0.55, lz = h.z + tz * side - nz * 0.55;
+            addBoxO(lx, lz, tx, tz, nx, nz, 0.14, 0.14, h.y + 0.56, h.y + 4.35, darkSteel);
+            addBoxO(lx + nx * 0.22, lz + nz * 0.22, tx, tz, nx, nz, 0.52, 0.44, h.y + 3.95, h.y + 4.42, [196, 202, 210], darkSteel);
+          }
+        }
+
+        // 2. 8 ВУЛИЧНИХ АГІТСТЕНДІВ ІЗ ПЛАКАТАМИ ТА ГУЧНОМОВЦЯМИ
+        for (let i = 0; i < this.posters.length; i++) {
+          const p = this.posters[i];
+          const tx = Math.cos(p.yaw), tz = -Math.sin(p.yaw);
+          const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw);
+          // Дві опори і каркас стенду
+          addBoxO(p.x - tx * 1.15, p.z - tz * 1.15, tx, tz, nx, nz, 0.12, 0.12, p.y - 0.3, p.y + 3.35, darkSteel);
+          addBoxO(p.x + tx * 1.15, p.z + tz * 1.15, tx, tz, nx, nz, 0.12, 0.12, p.y - 0.3, p.y + 3.35, darkSteel);
+          addBoxO(p.x, p.z, tx, tz, nx, nz, 2.55, 0.18, p.y + 3.15, p.y + 3.40, darkSteel, gold);
+          // Рупор гучномовця зверху
+          addBoxO(p.x, p.z, tx, tz, nx, nz, 0.34, 0.42, p.y + 3.40, p.y + 3.74, [186, 192, 200], darkSteel);
+
+          if (p.intact) {
+            // Яскравий червоно-золотий агітплакат з обох боків
+            addBoxO(p.x, p.z, tx, tz, nx, nz, 2.22, 0.12, p.y + 0.92, p.y + 3.12, crimson, crimson, isNight);
+            // Золотий герб / рамка і горизонтальна стрічка лозунгу
+            addBoxO(p.x, p.z, tx, tz, nx, nz, 2.02, 0.15, p.y + 1.08, p.y + 1.38, gold, gold, isNight);
+            addBoxO(p.x, p.z, tx, tz, nx, nz, 0.72, 0.16, p.y + 1.78, p.y + 2.52, gold, gold, isNight);
+            addBoxO(p.x, p.z, tx, tz, nx, nz, 0.44, 0.18, p.y + 1.92, p.y + 2.38, [30, 26, 28], [30, 26, 28]);
+          } else {
+            // Зірваний плакат (голий каркас + залишки паперу на землі)
+            addBoxO(p.x, p.z, tx, tz, nx, nz, 2.15, 0.06, p.y + 0.96, p.y + 1.25, [76, 72, 74]);
+            addBoxO(p.x + nx * 0.65, p.z + nz * 0.65, tx, tz, nx, nz, 0.85, 0.55, p.y + 0.01, p.y + 0.05, crimson);
+          }
+        }
+
+        // 3. 3 БЛОКПОСТИ РЕЖИМУ ЗІ ШЛАГБАУМАМИ (АВТОМАТИЧНО ПІДІЙМАЮТЬСЯ!)
+        for (let i = 0; i < this.checkpoints.length; i++) {
+          const cp = this.checkpoints[i];
+          const tx = cp.tx, tz = cp.tz, nx = cp.nx, nz = cp.nz;
+          const halfW = cp.w * 0.5;
+          // Будка варти збоку дороги
+          const bx = cp.x + nx * (halfW + 1.35), bz = cp.z + nz * (halfW + 1.35);
+          addBoxO(bx, bz, tx, tz, nx, nz, 2.1, 1.9, cp.y - 0.5, cp.y + 2.45, [54, 58, 66], darkSteel);
+          addBoxO(bx, bz, tx, tz, nx, nz, 2.18, 1.98, cp.y + 2.12, cp.y + 2.42, crimson, crimson, isNight);
+          addBoxO(bx - nx * 0.96, bz - nz * 0.96, tx, tz, nx, nz, 1.35, 0.06, cp.y + 1.15, cp.y + 1.95, isNight ? [246, 224, 152] : [98, 138, 168], null, isNight);
+
+          // Тумба шлагбаума (з боку будки) та стійка-упор з протилежного боку
+          const pivX = cp.x + nx * (halfW + 0.15), pivZ = cp.z + nz * (halfW + 0.15);
+          addBoxO(pivX, pivZ, tx, tz, nx, nz, 0.42, 0.42, cp.y - 0.3, cp.y + 1.12, crimson, gold);
+          addBoxO(cp.x - nx * (halfW + 0.15), cp.z - nz * (halfW + 0.15), tx, tz, nx, nz, 0.22, 0.22, cp.y - 0.3, cp.y + 0.98, darkSteel, gold);
+
+          // Рухома смугаста стріла шлагбаума (повертається вгору на 76°)
+          const ang = cp.barAnim * 1.32;
+          const cA = Math.cos(ang), sA = Math.sin(ang);
+          const barLen = cp.w + 0.25;
+          const segs = 6;
+          for (let s = 0; s < segs; s++) {
+            const d0 = (s / segs) * barLen, d1 = ((s + 1) / segs) * barLen;
+            const p0 = [pivX - nx * (d0 * cA), cp.y + 0.96 + d0 * sA, pivZ - nz * (d0 * cA)];
+            const p1 = [pivX - nx * (d1 * cA), cp.y + 0.96 + d1 * sA, pivZ - nz * (d1 * cA)];
+            const colBar = (s % 2 === 0) ? crimson : white;
+            mesh.addRibbon3D(p0, p1, tx, 0, tz, 0.075, mkC(colBar, 1.0, isNight && s % 2 === 0));
+            mesh.addRibbon3D(p0, p1, 0, cA, 0, 0.065, mkC(colBar, 0.92, false));
+          }
+        }
+      }
+
+      drawHUD(ctx2d, w, h, uiObj, mapR) {
+        if (!this.enabled || currentEra !== 2026) {
+          this.actionBtnRect = null;
+          return;
+        }
+
+        // 1. Компактна верхня стрічка статусу режиму (центр зверху, не перекриває FPS і міні-карту)
+        const intact = this.getIntactPosterCount();
+        const roleTxt = this.overthrown
+          ? "🕊 РЕЖИМ ПОВАЛЕНО"
+          : (this.isLeader
+            ? `👑 ВОЖДЬ · 💰 ${this.treasury} грн · 🚩 ${intact}/${this.posters.length}`
+            : `✊ ПІДПІЛЛЯ · ${this.wanted > 0 ? "★".repeat(this.wanted) : "ТИХО"} · 🚩 ${this.posters.length - intact}/${this.posters.length}`);
+        const activeIcons = this.DECREE_DEFS.filter(d => this.decrees[d.key]).map(d => d.icon).join("");
+        const badgeTxt = activeIcons ? `${roleTxt}  [${activeIcons}]` : roleTxt;
+
+        ctx2d.save();
+        ctx2d.font = "700 12px sans-serif";
+        const tw = Math.min(w - 28, ctx2d.measureText(badgeTxt).width + 22);
+        const bx = Math.max(8, Math.min(w - tw - 8, (w - tw) * 0.5));
+        const by = (w < 680) ? 62 : 10;
+        const canDrawTop = (w >= 680)
+          ? (bx > 442 && (!mapR || bx + tw < mapR.x - 8))
+          : false;
+        const pillY = canDrawTop ? 10 : ((uiObj && uiObj.btnCar) ? Math.min(h - 190, 62) : 62);
+
+        if (canDrawTop) {
+          drawRoundRect(
+            { x: bx, y: pillY, w: tw, h: 28 },
+            this.overthrown ? "rgba(26,98,148,0.88)" : (this.alarmTimer > 0 ? "rgba(196,28,32,0.94)" : "rgba(74,18,24,0.88)"),
+            this.overthrown ? "rgb(142,232,255)" : "rgb(255,212,116)",
+            badgeTxt,
+            "700 12px sans-serif"
+          );
+        }
+
+        // 2. Драматичний червоно-золотий банер указу / пропаганди / порушення
+        if (this.broadcastTimer > 0 && this.broadcastText) {
+          const alpha = Math.min(1.0, this.broadcastTimer * 1.4);
+          ctx2d.globalAlpha = alpha;
+          ctx2d.font = "800 13px sans-serif";
+          const bw = Math.min(w - 24, Math.max(220, ctx2d.measureText(this.broadcastText).width + 28));
+          const bY = canDrawTop ? 44 : 62;
+          drawRoundRect(
+            { x: (w - bw) * 0.5, y: bY, w: bw, h: 32 },
+            this.alarmTimer > 0 ? "rgba(198,26,32,0.95)" : "rgba(116,18,24,0.94)",
+            "rgb(255,216,112)",
+            this.broadcastText,
+            "800 13px sans-serif"
+          );
+          ctx2d.globalAlpha = 1.0;
+        }
+
+        // 3. Контекстна кнопка дії біля плаката або Штабу
+        if (this.actionHint) {
+          const aw = 186, ah = 42;
+          const ax = Math.floor((w - aw) * 0.5);
+          const ay = Math.max(106, Math.floor(h * 0.68));
+          this.actionBtnRect = { x: ax, y: ay, w: aw, h: ah };
+          drawRoundRect(
+            this.actionBtnRect,
+            this.actionHint.kind === "hq" ? "rgba(28,118,176,0.95)" : "rgba(198,42,38,0.95)",
+            "rgb(255,228,136)",
+            this.actionHint.label,
+            "800 13px sans-serif"
+          );
+        } else {
+          this.actionBtnRect = null;
+        }
+        ctx2d.restore();
+      }
+    }
+
+    const dictator = new DictatorshipManager();
+
+    function renderDictSettings() {
+      if (!btnDictToggleSettings) return;
+      btnDictToggleSettings.textContent = dictator.enabled ? "🏛 Диктатура: УВІМК" : "🏛 Диктатура: ВИМК";
+      btnDictToggleSettings.classList.toggle("on", dictator.enabled);
+    }
+    if (btnDictToggleSettings) {
+      btnDictToggleSettings.addEventListener("click", () => {
+        sfx.unlock();
+        dictator.setEnabled(!dictator.enabled);
+      });
+    }
+    if (btnDictOpenFromSettings) {
+      btnDictOpenFromSettings.addEventListener("click", () => {
+        closeSettingsModal();
+        dictator.open();
+      });
+    }
+    document.getElementById("btnCloseDictModal").addEventListener("click", () => dictator.close());
+    dictatorModal.addEventListener("click", (e) => { if (e.target === dictatorModal) dictator.close(); });
+    btnDictMaster.addEventListener("click", () => { sfx.unlock(); dictator.setEnabled(!dictator.enabled); });
+    btnDictRoleLeader.addEventListener("click", () => dictator.setRole(true));
+    btnDictRoleRebel.addEventListener("click", () => dictator.setRole(false));
+    btnDictBroadcast.addEventListener("click", () => dictator.issueCustomBroadcast(inpDictBroadcast.value));
+    inpDictBroadcast.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); dictator.issueCustomBroadcast(inpDictBroadcast.value); }
+      else if (e.key === "Escape") { e.preventDefault(); dictator.close(); }
+    });
+    btnDictActionA.addEventListener("click", () => {
+      if (dictator.isLeader) dictator.restorePosters();
+      else dictator.payFinesOrSurrender();
+    });
+    btnDictActionB.addEventListener("click", () => dictator.routeToHQ());
 
 
     // ========================================================================
@@ -12082,6 +13229,9 @@
         if (currentEra === 2026 && typeof schoolWinCtrl !== "undefined" && schoolWinCtrl) {
           schoolWinCtrl.emitWebGL(this.dynMesh, this.dynGlassMesh, timeIdx, tint);
         }
+        if (currentEra === 2026 && typeof dictator !== "undefined" && dictator) {
+          dictator.emitWebGL(this.dynMesh, timeIdx, tint, nowSec);
+        }
         netObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec);
         if (typeof navigator3d !== "undefined" && navigator3d) {
           navigator3d.emitWebGL(this.dynMesh, camX, camY, camZ, nowSec);
@@ -13789,6 +14939,17 @@
           }
         }
 
+        // 4.55. Спецмигалка на даху ЗАЗ-968 у режимі Диктатури (синьо-червона люстра!)
+        if (currentEra === 2026 && typeof dictator !== "undefined" && dictator && dictator.enabled && (dictator.isLeader || dictator.sirenOn)) {
+          const sirPhase = ((nowSec * 7.2) | 0) & 1;
+          const bOn = dictator.sirenOn && sirPhase === 0;
+          const rOn = dictator.sirenOn && sirPhase === 1;
+          addMatBox(0, 0.08, 0.72, 0.16, 1.385, 1.430, MAT.chrome, MAT.chrome);
+          addMatBox(-0.22, 0.08, 0.25, 0.14, 1.430, 1.505, MAT.glass, MAT.glass, bOn ? [44, 148, 255] : [32, 74, 142]);
+          addMatBox( 0.00, 0.08, 0.16, 0.14, 1.430, 1.495, MAT.plate, MAT.plate, dictator.sirenOn ? [246, 232, 186] : null);
+          addMatBox( 0.22, 0.08, 0.25, 0.14, 1.430, 1.505, MAT.glass, MAT.glass, rOn ? [255, 42, 48] : [142, 32, 36]);
+        }
+
         // 4.6. Номерні знаки спереду та ззаду + вихлопна труба
         addMatBox(0, 1.875, 0.42, 0.025, 0.265, 0.375, MAT.rubber, MAT.rubber);
         addMatBox(0, 1.886, 0.38, 0.015, 0.278, 0.362, MAT.plate, MAT.plate);
@@ -14295,6 +15456,19 @@
               ctx2d.fillStyle = glR;
               ctx2d.fillRect(W * 0.5, Math.max(0, dashY - rGlow), W * 0.5, rGlow + 24);
             }
+          }
+
+          // Відблиск синьо-червоної спецмигалки на верхній кромці лобового скла ЗАЗ
+          if (currentEra === 2026 && typeof dictator !== "undefined" && dictator && dictator.enabled && dictator.sirenOn) {
+            const sp = ((nowSec * 7.2) | 0) & 1;
+            const sA = (timeIdx === 2) ? 0.22 : (timeIdx === 0 ? 0.14 : 0.07);
+            const sxG = sp === 0 ? W * 0.30 : W * 0.70;
+            const sgC = sp === 0 ? `rgba(48,148,255,${sA})` : `rgba(255,46,52,${sA})`;
+            const grS = ctx2d.createRadialGradient(sxG, 18, 8, sxG, 24, Math.min(W, H) * 0.42);
+            grS.addColorStop(0.0, sgC);
+            grS.addColorStop(1.0, "rgba(0,0,0,0)");
+            ctx2d.fillStyle = grS;
+            ctx2d.fillRect(0, 0, W, Math.floor(H * 0.42));
           }
 
           // Стойки лобового стекла и крыша салона
@@ -16587,6 +17761,11 @@
         btnWeather: btnWeatherRect,
         btnAutoEnv: btnAutoEnvRect
       };
+      const scR = ui.btnScanner;
+      const dictX = scR.x + scR.w + 8;
+      ui.btnDictator = (dictX + sqS <= W - curMapSz - 18)
+        ? { x: dictX, y: scR.y, w: sqS, h: sqS }
+        : { x: 14, y: 66 + (netH + 8) * 3, w: sqS, h: sqS };
 
       if (world2026) rebuildMinimap();
     }
@@ -18703,6 +19882,21 @@
           const npM = school130Building.newPower;
           drawPillLabel(npM.entX, npM.entZ, "🏋 New Power", "#ffd8b8", "rgba(96,42,24,0.90)", 10);
         }
+        if (!is72 && dictator.enabled && dictator.readyWorld) {
+          if (dictator.hq) {
+            drawPillLabel(dictator.hq.x, dictator.hq.z, dictator.overthrown ? "🕊 Вільний Штаб" : "🏛 Штаб Диктатури", "#ffe48a", "rgba(138,24,28,0.92)", 11);
+          }
+          if (this.zoom >= 1.5) {
+            for (const p of dictator.posters) {
+              if (!p.intact) continue;
+              const [sxP, syP] = this._worldToScreen(p.x, p.z);
+              c.fillStyle = "rgb(236,44,40)";
+              c.fillRect(sxP - 4, syP - 4, 8, 8);
+              c.strokeStyle = "#ffd97a"; c.lineWidth = 1.2;
+              c.strokeRect(sxP - 4, syP - 4, 8, 8);
+            }
+          }
+        }
 
         // Точные номера домов прямо на зданиях при приближении (zoom >= 2.1)
         if (!is72 && this.zoom >= 2.1 && this.zoom < 5.4) {
@@ -19100,6 +20294,7 @@
       if (uiVis.isOn("gear") && rectHit(ui.btnGear, px, py)) { openSettingsModal(); return true; }
       if (uiVis.isOn("chat") && rectHit(ui.btnChat, px, py)) { chat.open(); return true; }
       if (uiVis.isOn("scanner") && rectHit(ui.btnScanner, px, py)) { chrono.toggle(); return true; }
+      if (uiVis.isOn("dictator") && ui.btnDictator && !(zaz.inCar && ui.btnDictator.x === 14) && rectHit(ui.btnDictator, px, py)) { dictator.open(); return true; }
       if (uiVis.isOn("fs") && !TG && rectHit(ui.btnFs, px, py)) { toggleFullscreen(); return true; }
       if (uiVis.isOn("minimap") && mapRect && rectHit(mapRect, px, py)) { sfx.playUiClick("open"); fullMap.open(); return true; }
       return false;
@@ -19159,7 +20354,7 @@
         const st = activeTouches.get(t.identifier);
         if (st && st.kind === "look" && st.moved < 18 && (nowT - st.t0) < 350) {
           activeTouches.delete(t.identifier);
-          if (!schoolWinCtrl.handleTap(t.clientX, t.clientY)) {
+          if (!dictator.handleTap(t.clientX, t.clientY) && !schoolWinCtrl.handleTap(t.clientX, t.clientY)) {
             uiVis.registerScreenTap(t.clientX, t.clientY);
           }
           return;
@@ -19199,7 +20394,7 @@
         const nowM = performance.now();
         mouseDrag = false;
         if (e.button === 0 && mouseMoved < 12 && (nowM - mouseDownTs) < 350 && (nowM - lastTouchTs) > 600) {
-          if (!schoolWinCtrl.handleTap(e.clientX, e.clientY)) {
+          if (!dictator.handleTap(e.clientX, e.clientY) && !schoolWinCtrl.handleTap(e.clientX, e.clientY)) {
             uiVis.registerScreenTap(e.clientX, e.clientY);
           }
         }
@@ -19220,6 +20415,10 @@
       }
       if (chatModal.classList.contains("open")) {
         if (e.key === "Escape") { e.preventDefault(); chat.close(); }
+        return;
+      }
+      if (dictator.isOpen) {
+        if (e.key === "Escape" || e.code === "KeyJ") { e.preventDefault(); dictator.close(); }
         return;
       }
       if (uiVis.isOpen) {
@@ -19284,6 +20483,10 @@
         chrono.toggle();
       } else if (k === "KeyO") {
         sfx.toggle(true);
+      } else if (k === "KeyJ") {
+        dictator.open();
+      } else if (k === "Digit0") {
+        dictator.toggleSirenShortcut();
       } else if (k === "Space" && zaz.inCar && zaz.hoverMode) {
         e.preventDefault();
       }
@@ -19341,6 +20544,7 @@
 
       if (metrotram.ready) metrotram.update(dt);
       schoolWinCtrl.update(dt);
+      dictator.update(dt, now * 0.001);
 
       const inpClimb = pressed.has("UP") || pressedKeys.has("KeyE") || pressedKeys.has("Space");
       const inpDesc  = pressed.has("DOWN") || pressedKeys.has("KeyQ") || pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
@@ -19651,6 +20855,15 @@
           ui.btnScanner.compact ? btnFont : smFont
         );
       }
+      if (uiVis.isOn("dictator") && ui.btnDictator && !(zaz.inCar && ui.btnDictator.x === 14)) {
+        drawRoundRect(
+          ui.btnDictator,
+          dictator.enabled ? (dictator.overthrown ? "rgba(32,118,168,0.94)" : "rgba(166,28,32,0.94)") : "rgba(44,52,68,0.84)",
+          dictator.enabled ? "rgb(255,214,112)" : "rgb(190,205,225)",
+          "🏛",
+          btnFont
+        );
+      }
 
       // Кнопки Запорожца и Машины времени
       const distCar = Math.hypot(camX - zaz.x, camZ - zaz.z);
@@ -19777,6 +20990,29 @@
 
         // Маршрут навігатора на міні-карті
         navigator3d.drawOnMinimap(g, mapRect, toMini);
+        // Мітки режиму Диктатури на міні-карті (Штаб і цілі агітплакати)
+        if (currentEra === 2026 && dictator.enabled && dictator.readyWorld) {
+          for (let i = 0; i < dictator.posters.length; i++) {
+            const p = dictator.posters[i];
+            if (!p.intact) continue;
+            const [pmx0, pmy0] = toMini(p.x, p.z);
+            const pxs0 = mapRect.x + pmx0, pys0 = mapRect.y + pmy0;
+            if (rectHit(mapRect, pxs0, pys0)) {
+              g.fillStyle = "rgb(232,46,42)";
+              g.fillRect(pxs0 - 2.5, pys0 - 2.5, 5, 5);
+            }
+          }
+          if (dictator.hq) {
+            const [hmx, hmy] = toMini(dictator.hq.x, dictator.hq.z);
+            const hxs = mapRect.x + hmx, hys = mapRect.y + hmy;
+            if (rectHit(mapRect, hxs, hys)) {
+              g.beginPath(); g.arc(hxs, hys, 5, 0, Math.PI * 2);
+              g.fillStyle = dictator.overthrown ? "rgb(56,162,238)" : "rgb(255,208,52)";
+              g.fill();
+              g.strokeStyle = "rgb(188,24,28)"; g.lineWidth = 1.6; g.stroke();
+            }
+          }
+        }
 
         // Два красных трамвая 2М на мини-карте
         if (currentEra === 2026 && metrotram.ready) {
@@ -19878,6 +21114,7 @@
         }
       }
       navigator3d.drawHUD(g, W, H, ui, mapRect);
+      dictator.drawHUD(g, W, H, ui, mapRect);
       if (net.statusMsg && uiVis.isOn("net")) {
         let row0Right = ui.btnChat.x + ui.btnChat.w;
         if (!TG && ui.btnFs.y === ui.btnNet.y) row0Right = Math.max(row0Right, ui.btnFs.x + ui.btnFs.w);
@@ -19909,6 +21146,7 @@
         metrotram.initWithTerrain(terrain);
         applyTerrainToWorld(world2026, PROPS, terrain);
         applyTerrainToWorld(world1972, world1972.props, terrain);
+        dictator.initWorld(world2026, terrain);
         if (glRenderer.ready) {
           setLoadingStatus("Збірка 3D WebGL-світу...", "Апаратний Z-буфер і прив’язка доріг до рельєфу");
           await new Promise(r => setTimeout(r, 20));
@@ -19936,7 +21174,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v32.1 | Школа №130 (сходи виправлено) + New Power`;
+        zaz.bannerText = `WebGL v33 | Додано режим «Східна Диктатура» (кнопка 🏛 або J)`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
