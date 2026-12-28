@@ -1190,7 +1190,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>J</b> (або <b>4</b>) Тепловізор LWIR (<b>5</b> палітра, <b>6</b> авто-шкала, <b>7</b> контури MSX), <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>J</b> (або <b>4</b>) Тепловізор LWIR (<b>5</b> палітра, <b>6</b> авто-шкала, <b>7</b> контури MSX, <b>8</b>/колесо зум 1×–4×, <b>9</b> 3D-мітка, <b>0</b> очистити мітки), <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -10164,15 +10164,44 @@
           vec3 thermalPalette(float x, float mode) {
             float t = clamp(x, 0.0, 1.0);
             if (mode > 1.5 && mode < 2.5) {
-              // White-Hot (тактичний білий-гарячий)
-              return vec3(pow(t, 0.92));
+              // 2 = Arctic (FLIR Арктика: глибокий синій -> бірюза -> золото -> білий)
+              vec3 a0 = vec3(0.02, 0.04, 0.16);
+              vec3 a1 = vec3(0.04, 0.26, 0.58);
+              vec3 a2 = vec3(0.14, 0.64, 0.82);
+              vec3 a3 = vec3(0.76, 0.84, 0.72);
+              vec3 a4 = vec3(0.98, 0.62, 0.12);
+              vec3 a5 = vec3(1.00, 0.98, 0.92);
+              if (t < 0.22) return mix(a0, a1, t / 0.22);
+              if (t < 0.46) return mix(a1, a2, (t - 0.22) / 0.24);
+              if (t < 0.68) return mix(a2, a3, (t - 0.46) / 0.22);
+              if (t < 0.86) return mix(a3, a4, (t - 0.68) / 0.18);
+              return mix(a4, a5, (t - 0.86) / 0.14);
             }
             if (mode > 2.5 && mode < 3.5) {
-              // Black-Hot (чорний-гарячий)
+              // 3 = Isotherm Red-Hot (монохромний фон + вогняна підсвітка гарячих цілей!)
+              if (t < 0.66) {
+                float g = 0.06 + pow(t / 0.66, 0.90) * 0.72;
+                return vec3(g * 0.94, g * 0.98, g * 1.04);
+              }
+              float h = (t - 0.66) / 0.34;
+              vec3 r0 = vec3(0.74, 0.10, 0.08);
+              vec3 r1 = vec3(0.98, 0.34, 0.04);
+              vec3 r2 = vec3(1.00, 0.88, 0.18);
+              vec3 r3 = vec3(1.00, 1.00, 0.96);
+              if (h < 0.35) return mix(r0, r1, h / 0.35);
+              if (h < 0.78) return mix(r1, r2, (h - 0.35) / 0.43);
+              return mix(r2, r3, (h - 0.78) / 0.22);
+            }
+            if (mode > 3.5 && mode < 4.5) {
+              // 4 = White-Hot (тактичний білий-гарячий)
+              return vec3(pow(t, 0.92));
+            }
+            if (mode > 4.5 && mode < 5.5) {
+              // 5 = Black-Hot (тактичний чорний-гарячий)
               return vec3(pow(1.0 - t, 0.92));
             }
-            if (mode > 3.5) {
-              // Rainbow HC (інженерний висококонтрастний спектр)
+            if (mode > 5.5) {
+              // 6 = Rainbow HC (інженерний висококонтрастний спектр)
               vec3 c0 = vec3(0.05, 0.04, 0.24);
               vec3 c1 = vec3(0.02, 0.42, 0.88);
               vec3 c2 = vec3(0.06, 0.80, 0.56);
@@ -10185,7 +10214,7 @@
               if (t < 0.86) return mix(c3, c4, (t - 0.64) / 0.22);
               return mix(c4, c5, (t - 0.86) / 0.14);
             }
-            // Ironbow (класична наукова палітра FLIR «Залізо»)
+            // 1 = Ironbow (класична наукова палітра FLIR «Залізо»)
             vec3 k0 = vec3(0.02, 0.01, 0.07);
             vec3 k1 = vec3(0.24, 0.04, 0.44);
             vec3 k2 = vec3(0.68, 0.12, 0.44);
@@ -10371,6 +10400,25 @@
             // ================================================================
             if (uThCfg.x > 0.5) {
               float tAir    = uThEnv.x;
+              // 9 = теплові сліди шин ЗАЗ та кроків гравців (остигають за законом Ньютона!)
+              if (uLayerId > 8.5) {
+                float tTrailC = vCol.r * 260.0 - 40.0;
+                float trAlpha = vCol.g;
+                float tauTr = exp(-uThAtm.y * vDist);
+                float tSKt = clamp(tTrailC + 273.15, 190.0, 1200.0);
+                float tRKt = clamp(uThEnv.w + 273.15, 190.0, 420.0);
+                float tAKt = clamp(tAir + 273.15, 190.0, 420.0);
+                float s4t = tSKt * tSKt; s4t = s4t * s4t;
+                float r4t = tRKt * tRKt; r4t = r4t * r4t;
+                float a4t = tAKt * tAKt; a4t = a4t * a4t;
+                float wAppt = tauTr * (0.95 * s4t + 0.05 * r4t) + (1.0 - tauTr) * a4t;
+                float tAppt = pow(max(1.0, wAppt), 0.25) - 273.15;
+                float ntTr = clamp((tAppt - uThCfg.y) / max(2.0, uThCfg.z - uThCfg.y), 0.0, 1.0);
+                vec3 tcTr = thermalPalette(ntTr, uThCfg.x);
+                if (uThCfg.w > 0.01) tcTr = mix(tcTr, vec3(0.42, 0.44, 0.46), clamp(uThCfg.w, 0.0, 0.92));
+                gl_FragColor = vec4(tcTr, clamp(trAlpha * 0.88, 0.0, 0.92));
+                return;
+              }
               float solW    = uThEnv.y;
               float hConv   = uThEnv.z;
               float tSkyZen = uThEnv.w;
@@ -10477,18 +10525,25 @@
                     emiss  = 0.93;
                     albedo = clamp(0.26 + lumV * 0.32 - isBrick * 0.10, 0.18, 0.70);
                     svf    = 0.44;
-                    // Міжпанельні горизонтальні й вертикальні шви (реальні містки холоду / витоки тепла панельок!)
-                    float hSeam = 1.0 - smoothstep(0.0, 0.095, abs(fract(vWorldPos.y * 0.345) - 0.5));
+                    // Міжпанельні шви, індивідуальний обігрів квартир та радіатори під вікнами!
+                    float flPhase = fract(vWorldPos.y * 0.345);
+                    float hSeam = 1.0 - smoothstep(0.0, 0.095, abs(flPhase - 0.5));
                     float vSeam = 1.0 - smoothstep(0.0, 0.065, abs(fract((vWorldPos.x + vWorldPos.z) * 0.27) - 0.5));
                     float seamBoost = max(hSeam, vSeam * 0.65);
+                    float coolWall = smoothstep(2.0, 14.0, tIndoor - tAir);
+                    // Кожна квартира має власний режим опалення (тепліша/прохолодніша секція)
+                    vec2 aptCell = vec2(floor((vWorldPos.x + vWorldPos.z) * 0.27), floor(vWorldPos.y * 0.345));
+                    float aptHeat = hash21(aptCell + vec2(3.7, 9.1));
+                    // Смуга радіатора опалення під підвіконням (видима в холодну погоду на тепловізорі!)
+                    float radBand = smoothstep(0.18, 0.0, abs(flPhase - 0.22)) * smoothstep(0.30, 0.65, aptHeat) * coolWall;
                     float plinthHeat = smoothstep(3.2, 0.4, max(0.0, vWorldPos.y - uCam.y + 4.0)) * 0.55;
-                    uInt   = 1.35 + bldgVar * 1.05 + seamBoost * 2.15 + plinthHeat * 1.1;
+                    uInt   = 1.35 + bldgVar * 1.05 + aptHeat * 1.15 * coolWall + seamBoost * 2.15 + radBand * 2.6 + plinthHeat * 1.1;
                     #ifdef HAS_DERIV
                     sunFac = max(0.0, dot(surfN, uSunDir)) * 0.88 + 0.12;
                     #else
                     sunFac = clamp((lumV - 0.22) * 1.45, 0.08, 1.0);
                     #endif
-                    tBias  = -windFace * 1.45 + (bldgVar - 0.5) * 2.1 + isBrick * 1.1 - isSlate * 0.95 + seamBoost * (tIndoor > tAir + 4.0 ? 1.85 : -0.45);
+                    tBias  = -windFace * 1.55 + (bldgVar - 0.5) * 2.2 + (aptHeat - 0.5) * (1.2 + 1.8 * coolWall) + radBand * 2.2 + isBrick * 1.15 - isSlate * 0.95 + seamBoost * (tIndoor > tAir + 4.0 ? 1.85 : -0.45);
                     tRefl  = mix(tAir, tSkyHor, 0.55);
                   }
                   if (is1972 > 0.5) uInt *= 0.60;
@@ -10807,9 +10862,29 @@
 
           vec3 skyThermalPal(float x, float mode) {
             float t = clamp(x, 0.0, 1.0);
-            if (mode > 1.5 && mode < 2.5) return vec3(pow(t, 0.92));
-            if (mode > 2.5 && mode < 3.5) return vec3(pow(1.0 - t, 0.92));
-            if (mode > 3.5) {
+            if (mode > 1.5 && mode < 2.5) {
+              vec3 a0 = vec3(0.02, 0.04, 0.16), a1 = vec3(0.04, 0.26, 0.58), a2 = vec3(0.14, 0.64, 0.82);
+              vec3 a3 = vec3(0.76, 0.84, 0.72), a4 = vec3(0.98, 0.62, 0.12), a5 = vec3(1.00, 0.98, 0.92);
+              if (t < 0.22) return mix(a0, a1, t / 0.22);
+              if (t < 0.46) return mix(a1, a2, (t - 0.22) / 0.24);
+              if (t < 0.68) return mix(a2, a3, (t - 0.46) / 0.22);
+              if (t < 0.86) return mix(a3, a4, (t - 0.68) / 0.18);
+              return mix(a4, a5, (t - 0.86) / 0.14);
+            }
+            if (mode > 2.5 && mode < 3.5) {
+              if (t < 0.66) {
+                float g = 0.06 + pow(t / 0.66, 0.90) * 0.72;
+                return vec3(g * 0.94, g * 0.98, g * 1.04);
+              }
+              float h = (t - 0.66) / 0.34;
+              vec3 r0 = vec3(0.74, 0.10, 0.08), r1 = vec3(0.98, 0.34, 0.04), r2 = vec3(1.00, 0.88, 0.18), r3 = vec3(1.00, 1.00, 0.96);
+              if (h < 0.35) return mix(r0, r1, h / 0.35);
+              if (h < 0.78) return mix(r1, r2, (h - 0.35) / 0.43);
+              return mix(r2, r3, (h - 0.78) / 0.22);
+            }
+            if (mode > 3.5 && mode < 4.5) return vec3(pow(t, 0.92));
+            if (mode > 4.5 && mode < 5.5) return vec3(pow(1.0 - t, 0.92));
+            if (mode > 5.5) {
               vec3 c0 = vec3(0.05, 0.04, 0.24), c1 = vec3(0.02, 0.42, 0.88), c2 = vec3(0.06, 0.80, 0.56);
               vec3 c3 = vec3(0.95, 0.92, 0.14), c4 = vec3(0.96, 0.24, 0.08), c5 = vec3(1.00, 0.98, 0.96);
               if (t < 0.20) return mix(c0, c1, t / 0.20);
@@ -10995,7 +11070,8 @@
 
         this.dynShadowMesh = new MeshBuilder(2048);
         this.dynGlassMesh = new MeshBuilder(8192);
-        for (const k of ["terrain", "zones", "roads", "curbs", "shadows", "dynShadows", "world", "details", "metro", "dynamic", "dynGlass",
+        this.thTrailMesh = new MeshBuilder(4096);
+        for (const k of ["terrain", "zones", "roads", "curbs", "shadows", "dynShadows", "world", "details", "metro", "dynamic", "dynGlass", "thermalTrails",
                          "holoFill1972", "holoWire1972", "holoFill2026", "holoWire2026",
                          "holoDynFill", "holoDynWire", "holoBeam"]) {
           this.layers[k] = { buf: gl.createBuffer(), count: 0 };
@@ -12690,6 +12766,22 @@
         }
 
         drawLayer("curbs",   7.0, 0, 0);
+
+        // 2.6. Теплові сліди шин ЗАЗ та кроків гравців (остигають у реальному часі!)
+        if (thState && typeof thermalCam !== "undefined" && thermalCam) {
+          this.thTrailMesh.reset();
+          thermalCam.emitTrailsWebGL(this.thTrailMesh, currentEra);
+          if (this.thTrailMesh.len > 0) {
+            this._upload("thermalTrails", this.thTrailMesh.view(), gl.DYNAMIC_DRAW);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.depthMask(false);
+            drawLayer("thermalTrails", 9.0, -2.8, -4.5);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+            gl.disable(gl.POLYGON_OFFSET_FILL);
+          }
+        }
         drawLayer("world",   3.0, 0, 0);
         drawLayer("metro",   4.0, 0, 0);
         drawLayer("details", 5.0, -1.0, -2.0);
@@ -17091,20 +17183,25 @@
     class ThermalCamera {
       constructor() {
         this.active = false;
-        this.paletteIdx = 0; // 0=Ironbow, 1=White-Hot, 2=Black-Hot, 3=Rainbow HC
+        this.paletteIdx = 0; // 0=Ironbow, 1=Arctic, 2=Isotherm, 3=White-Hot, 4=Black-Hot, 5=Rainbow HC
         this.PALETTES = [
           { id: "iron",  name: "ЗАЛІЗО",     short: "IRON", mode: 1.0 },
-          { id: "whot",  name: "БІЛИЙ-ГАР.", short: "WHOT", mode: 2.0 },
-          { id: "bhot",  name: "ЧОРН.-ГАР.", short: "BHOT", mode: 3.0 },
-          { id: "rain",  name: "СПЕКТР",     short: "SPEC", mode: 4.0 }
+          { id: "arct",  name: "АРКТИКА",    short: "ARCT", mode: 2.0 },
+          { id: "iso",   name: "ІЗОТЕРМА",   short: "ISO",  mode: 3.0 },
+          { id: "whot",  name: "БІЛИЙ-ГАР.", short: "WHOT", mode: 4.0 },
+          { id: "bhot",  name: "ЧОРН.-ГАР.", short: "BHOT", mode: 5.0 },
+          { id: "rain",  name: "СПЕКТР",     short: "SPEC", mode: 6.0 }
         ];
-        this.autoGain = true;  // Автоматичний динамічний діапазон (AGC)
-        this.msxMode = true;   // FLIR MSX — чіткі архітектурні контури будівель і вікон поверх ІЧ
-        this.spanMin = -5.0;   // Поточна нижня межа шкали (°C)
-        this.spanMax = 28.0;   // Поточна верхня межа шкали (°C)
-        this.nucTimer = 0.0;   // Короткий ефект механічної шторки калібрування NUC
+        this.autoGain = true;   // Автоматичний перцентильний динамічний діапазон (AGC)
+        this.msxMode = true;    // FLIR MSX — архітектурні контури будівель і вікон поверх ІЧ
+        this.zoomLevels = [1.0, 2.0, 4.0];
+        this.zoomIdx = 0;       // 0=1×, 1=2×, 2=4×
+        this.zoomSmooth = 1.0;  // Плавна інтерполяція зуму
+        this.spanMin = -5.0;    // Нижня межа шкали (°C)
+        this.spanMax = 28.0;    // Верхня межа шкали (°C)
+        this.nucTimer = 0.0;    // Ефект механічної шторки калібрування NUC
 
-        // Динамічні температури вузлів транспорту (оновлюються постійно, навіть коли тепловізор вимкнено!)
+        // Динамічні температури вузлів транспорту (оновлюються постійно!)
         this.carInit = false;
         this.carEngTemp = 18.0;
         this.carExhaustTemp = 18.0;
@@ -17114,14 +17211,34 @@
         this.carFluxTemp = 18.0;
         this.tramBogieTemp = [28.0, 28.0];
 
-        // Результат точного вимірювання у центрі прицілу
+        // Теплові сліди шин ЗАЗ і кроків гравців (остигають у реальному часі за законом Ньютона!)
+        this.trails = [];       // { x, y, z, yaw, w, l, t0, baseT, age, maxAge, kind, era }
+        this._lastCarTrailX = null;
+        this._lastCarTrailZ = null;
+        this._lastFootX = null;
+        this._lastFootZ = null;
+        this._footSide = 1;
+        this._peerFootPos = new Map();
+
+        // 3D-мітки порівняння температур (до 4 шт., закріплені у світових 3D-координатах!)
+        this.pins = [];         // { id, x, y, z, tAppC, tSurfC, name, era, sx, sy }
+        this._nextPinId = 1;
+
+        // Графік історії температури прицілу (осцилограф / профіль за ~3 сек)
+        this.history = [];
+        this._histAcc = 0.0;
+
+        // Результат точного вимірювання у центрі прицілу + цілі у кадрі
         this.spot = null;
-        this.maxSpot = null; // Найгарячіша точка в кадрі { sx, sy, tAppC, label }
-        this.minSpot = null; // Найхолодніша точка в кадрі { sx, sy, tAppC, label }
+        this.maxSpot = null;
+        this.minSpot = null;
+        this.trackedPeers = []; // Живі гравці в полі зору для тактичної рамки
         this._scanAcc = 0.0;
         this._hudBtns = null;
+        this._pinHitBoxes = [];
+        this._lastCamPose = null;
 
-        // Попередньо виділені типізовані масиви для WebGL (0 алокацій на кадр)
+        // Типізовані масиви для WebGL (0 алокацій на кадр)
         this._hotPos = new Float32Array(32);
         this._hotVal = new Float32Array(32);
       }
@@ -17132,10 +17249,12 @@
           if (typeof chrono !== "undefined" && chrono && chrono.active) chrono.active = false;
           this.triggerNUC();
           if (typeof zaz !== "undefined" && zaz) {
-            zaz.bannerText = `🌡 ТЕПЛОВІЗОР LWIR (8–14 мкм) · ${this.PALETTES[this.paletteIdx].name}`;
+            zaz.bannerText = `🌡 ТЕПЛОВІЗОР LWIR (8–14 мкм) · ${this.PALETTES[this.paletteIdx].name} · ${this.zoomLevels[this.zoomIdx]}×`;
             zaz.bannerTimer = 2.4;
           }
         } else {
+          this.zoomIdx = 0;
+          this.zoomSmooth = 1.0;
           sfx.playThermalShutter();
         }
       }
@@ -17152,6 +17271,24 @@
           zaz.bannerText = `🌡 Палітра тепловізора: ${this.PALETTES[this.paletteIdx].name}`;
           zaz.bannerTimer = 1.8;
         }
+      }
+
+      nextZoom(dir = 1) {
+        if (dir === 0) return;
+        if (dir > 0) this.zoomIdx = (this.zoomIdx + 1) % this.zoomLevels.length;
+        else this.zoomIdx = (this.zoomIdx + this.zoomLevels.length - 1) % this.zoomLevels.length;
+        sfx.playUiClick("toggle");
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = `🔍 Тепловізор: збільшення ${this.zoomLevels[this.zoomIdx]}×`;
+          zaz.bannerTimer = 1.6;
+        }
+      }
+
+      stepZoomClamp(delta) {
+        const next = Math.max(0, Math.min(this.zoomLevels.length - 1, this.zoomIdx + delta));
+        if (next === this.zoomIdx) return;
+        this.zoomIdx = next;
+        sfx.playUiClick("tap");
       }
 
       toggleAutoGain() {
@@ -17181,13 +17318,50 @@
         }
       }
 
+      dropPin() {
+        if (!this.active || !this.spot || this.spot.isSky || !Number.isFinite(this.spot.hx)) {
+          sfx.playUiClick("tap");
+          if (typeof zaz !== "undefined" && zaz) {
+            zaz.bannerText = "📌 Наведіть приціл на поверхню (не в небо), щоб поставити мітку";
+            zaz.bannerTimer = 2.0;
+          }
+          return;
+        }
+        const sp = this.spot;
+        const pin = {
+          id: this._nextPinId++,
+          x: sp.hx, y: sp.hy, z: sp.hz,
+          tAppC: sp.tAppC,
+          tSurfC: sp.tSurfC,
+          name: sp.name.split("·")[0].trim().slice(0, 18),
+          era: currentEra
+        };
+        this.pins.push(pin);
+        if (this.pins.length > 4) this.pins.shift();
+        sfx.playUiClick("open");
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = `📌 Мітка P${pin.id}: ${this._fmtT(pin.tAppC)} (${pin.name})`;
+          zaz.bannerTimer = 2.0;
+        }
+      }
+
+      clearPins() {
+        if (!this.pins.length) return;
+        this.pins.length = 0;
+        this._nextPinId = 1;
+        sfx.playUiClick("close");
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = "🗑 Усі термо-мітки очищено";
+          zaz.bannerTimer = 1.6;
+        }
+      }
+
       // 1. Повний розрахунок метео- та радіаційних параметрів атмосфери
       getEnv() {
         const sIdx = (typeof seasons !== "undefined" && seasons) ? seasons.idx : 0; // 0 літо, 1 осінь, 2 зима, 3 весна
         const wIdx = (typeof weather !== "undefined" && weather) ? weather.idx : 0; // 0 ясно, 1 хмарно, 2 туман, 3 дощ, 4 гроза, 5 сніг
         const tIdx = (typeof timeIdx !== "undefined") ? timeIdx : 1; // 0 захід/світанок, 1 день, 2 ніч
 
-        // Базова температура повітря для Кривого Рогу (або реальна LIVE з Open-Meteo!)
         let tAir;
         if (weather && weather.autoMode && weather.live && weather.live.loaded && weather.live.tempC !== null) {
           tAir = Number(weather.live.tempC);
@@ -17207,7 +17381,6 @@
           else if (wIdx === 5) tAir = Math.min(tAir, -0.8);
         }
 
-        // Швидкість вітру (м/с)
         let windMs;
         if (weather && weather.autoMode && weather.live && weather.live.loaded && weather.live.windKmh !== null) {
           windMs = Math.max(0.4, Number(weather.live.windKmh) / 3.6);
@@ -17215,36 +17388,37 @@
           windMs = [2.4, 4.2, 0.9, 6.0, 13.5, 4.8][wIdx] || 2.5;
         }
 
-        // Коефіцієнт конвективного теплообміну (формула Вотмаффа–Чартерса–Проктора, Вт/(м²·К))
+        // Відносна вологість повітря (%) та точка роси (формула Магнуса)
+        const rhPct = [48, 66, 97, 92, 95, 86][wIdx] || 60;
+        const aM = 17.27, bM = 237.7;
+        const gam = (aM * tAir) / (bM + tAir) + Math.log(rhPct / 100.0);
+        const dewPointC = (bM * gam) / (aM - gam);
+
+        // Коефіцієнт конвективного теплообміну (Вотмафф–Чартерс–Проктор, Вт/(м²·К))
         const hConv = 5.7 + 3.8 * windMs;
 
-        // Сонячна інсоляція (Вт/м²) з урахуванням сезону, часу доби та хмарності
+        // Сонячна інсоляція (Вт/м²)
         const seasonSolPeak = [860.0, 520.0, 290.0, 620.0][sIdx % 4];
         const timeSolMul    = (tIdx === 1) ? 1.0 : ((tIdx === 0) ? 0.34 : 0.0);
         const cloudSolMul   = [1.0, 0.34, 0.22, 0.16, 0.08, 0.24][wIdx] || 0.5;
         const solarW        = seasonSolPeak * timeSolMul * cloudSolMul;
 
-        // Напрямок сонця (ідентичний WebGLWorldRenderer!)
         const sunAz = (tIdx === 2) ? 2.35 : ((tIdx === 0 && weather && weather.goldenLabel === "СВІТАНОК") ? 1.45 : -2.25);
         const sunEl = (tIdx === 2) ? 0.36 : ((tIdx === 0) ? 0.14 : 0.44);
         const sunDir = [Math.sin(sunAz) * Math.cos(sunEl), Math.sin(sunEl), Math.cos(sunAz) * Math.cos(sunEl)];
 
-        // Ефективна радіаційна температура неба в діапазоні LWIR 8–14 мкм (модель Бердала–Мартіна / Свінбенка)
+        // Ефективна радіаційна температура неба в LWIR 8–14 мкм
         const skyDepression = [24.5, 9.5, 4.2, 5.0, 3.8, 6.5][wIdx] || 15.0;
         const tSkyZen = tAir - skyDepression;
         const tSkyHor = tAir - (wIdx === 0 ? 2.8 : 1.0);
 
-        // Коефіцієнт ослаблення LWIR в атмосфері α (м⁻¹, закон Бугера–Ламберта–Бера τ(d)=exp(-α·d))
+        // Коефіцієнт ослаблення LWIR в атмосфері α (м⁻¹, Бугер–Ламберт–Бер)
         const atmAlpha = [0.00055, 0.00075, 0.0046, 0.0024, 0.0034, 0.0018][wIdx] || 0.0008;
-
-        // Вологість поверхні (дощ / гроза)
         const wetness = (wIdx === 4) ? 1.0 : ((wIdx === 3) ? 0.82 : ((wIdx === 2) ? 0.25 : 0.0));
-
-        // Температура опалюваних приміщень усередині будівель
         const indoorT = (sIdx === 2) ? 20.5 : (sIdx === 0 ? Math.max(22.5, tAir - 3.5) : 21.0);
 
         return {
-          sIdx, wIdx, tIdx, tAir, windMs, hConv, solarW, sunDir,
+          sIdx, wIdx, tIdx, tAir, windMs, rhPct, dewPointC, hConv, solarW, sunDir,
           tSkyZen, tSkyHor, atmAlpha, wetness, indoorT,
           isWinter: (sIdx === 2)
         };
@@ -17286,11 +17460,19 @@
         const a4 = tAK * tAK * tAK * tAK;
         const wSensor = tau * (emiss * s4 + (1.0 - emiss) * r4) + (1.0 - tau) * a4;
         const tAppC = Math.pow(Math.max(1.0, wSensor), 0.25) - 273.15;
-        return { tAppC, tau };
+        const radFluxWm2 = emiss * SIGMA_SB * s4;
+        return { tAppC, tau, radFluxWm2 };
       }
 
-      // 4. Неперервне оновлення динамічних температур двигуна ЗАЗ, шин, фар і трамваїв 2М
-      updatePhysics(dt, nowSec) {
+      _pushTrail(x, z, yaw, w, l, t0, baseT, maxAge, kind, era) {
+        if (!terrain) return;
+        const y = terrain.getY(x, z) + 0.085;
+        this.trails.push({ x, y, z, yaw, w, l, t0, baseT, age: 0.0, maxAge, kind, era });
+        if (this.trails.length > 130) this.trails.shift();
+      }
+
+      // 4. Неперервне оновлення динамічних температур транспорту + теплових слідів (ЗАЗ і кроки!)
+      updatePhysics(dt, nowSec, camX, camY, camZ) {
         const env = this.getEnv();
         if (!this.carInit) {
           this.carEngTemp = env.tAir + 4.0;
@@ -17304,6 +17486,11 @@
         }
         if (this.nucTimer > 0) this.nucTimer = Math.max(0.0, this.nucTimer - dt);
 
+        // Плавний оптичний зум
+        const tgtZoom = this.active ? this.zoomLevels[this.zoomIdx] : 1.0;
+        this.zoomSmooth += (tgtZoom - this.zoomSmooth) * Math.min(1.0, dt * 11.0);
+        if (Math.abs(this.zoomSmooth - tgtZoom) < 0.003) this.zoomSmooth = tgtZoom;
+
         // ЗАЗ-968 (двигун V4 повітряного охолодження МеМЗ-968)
         const carOcc = (typeof zaz !== "undefined" && zaz) && (zaz.inCar || (net && net.mode === "inet" && net.hasAnyRemoteOccupant()));
         const kmh = (typeof zaz !== "undefined" && zaz) ? zaz.getKmh() : 0.0;
@@ -17312,17 +17499,15 @@
         const windCool = 1.0 + env.windMs * 0.045 + kmh * 0.008;
 
         const targetEng = engRunning ? (Math.max(68.0, env.tAir + 66.0) + load * 46.0) : env.tAir;
-        const engRate = engRunning ? 0.14 : (0.018 * windCool);
-        this.carEngTemp += (targetEng - this.carEngTemp) * Math.min(1.0, dt * engRate);
+        this.carEngTemp += (targetEng - this.carEngTemp) * Math.min(1.0, dt * (engRunning ? 0.14 : 0.018 * windCool));
 
         const targetExh = engRunning ? (Math.max(105.0, env.tAir + 96.0) + load * 115.0) : env.tAir;
-        const exhRate = engRunning ? 0.22 : (0.042 * windCool);
-        this.carExhaustTemp += (targetExh - this.carExhaustTemp) * Math.min(1.0, dt * exhRate);
+        this.carExhaustTemp += (targetExh - this.carExhaustTemp) * Math.min(1.0, dt * (engRunning ? 0.22 : 0.042 * windCool));
 
         const onGroundCar = zaz && !zaz.hoverMode && zaz.getAgl() < 0.35;
         const roadBase = this.solveSurfaceTemp(env, { albedo: 0.12, emiss: 0.95, svf: 0.98, sunCos: Math.max(0, env.sunDir[1]), qEvap: env.wetness * 60.0 }).tSurf;
-        const targetTire = (onGroundCar && kmh > 1.0) ? (roadBase + 6.0 + Math.pow(load, 1.2) * 34.0) : roadBase;
-        this.carTireTemp += (targetTire - this.carTireTemp) * Math.min(1.0, dt * (kmh > 1.0 ? 0.11 : 0.03 * windCool));
+        const targetTire = (onGroundCar && kmh > 1.0) ? (roadBase + 6.5 + Math.pow(load, 1.15) * 34.0) : roadBase;
+        this.carTireTemp += (targetTire - this.carTireTemp) * Math.min(1.0, dt * (kmh > 1.0 ? 0.12 : 0.03 * windCool));
 
         const targetHl = (zaz && zaz.headlights) ? (env.tAir + 64.0) : env.tAir;
         this.carHlTemp += (targetHl - this.carHlTemp) * Math.min(1.0, dt * ((zaz && zaz.headlights) ? 0.35 : 0.08));
@@ -17333,7 +17518,68 @@
         const targetFlux = (zaz && zaz.timeArmed) ? (env.tAir + 45.0 + load * load * 260.0) : env.tAir;
         this.carFluxTemp += (targetFlux - this.carFluxTemp) * Math.min(1.0, dt * ((zaz && zaz.timeArmed) ? 0.65 : 0.14));
 
-        // Швидкісний трамвай 2М (тягові електродвигуни й гальмівні реостати візків)
+        // Запис теплих слідів шин ЗАЗ-968 на землі / асфальті
+        if (zaz && onGroundCar && kmh > 1.8) {
+          const dMove = (this._lastCarTrailX === null) ? 99 : Math.hypot(zaz.x - this._lastCarTrailX, zaz.z - this._lastCarTrailZ);
+          if (dMove >= 1.15) {
+            this._lastCarTrailX = zaz.x;
+            this._lastCarTrailZ = zaz.z;
+            const cEra = zaz.getCarEra();
+            const fx = Math.sin(zaz.yaw), fz = Math.cos(zaz.yaw);
+            const rx = Math.cos(zaz.yaw), rz = -Math.sin(zaz.yaw);
+            const tMark = Math.max(roadBase + 5.5, this.carTireTemp - 2.0);
+            for (const side of [-0.66, 0.66]) {
+              this._pushTrail(zaz.x + rx * side - fx * 0.9, zaz.z + rz * side - fz * 0.9, zaz.yaw, 0.30, 1.35, tMark, roadBase, 22.0, "tire", cEra);
+            }
+          }
+        }
+
+        // Запис теплових слідів кроків гравця (пішки по землі/асфальту/снігу)
+        if (!droneMode && (!zaz || !zaz.inCar) && (!metrotram || !metrotram.ridingTram) && terrain) {
+          const gyMe = terrain.getY(camX, camZ);
+          const onG = Math.abs((camY - hop.eyeY) - gyMe) < 0.35;
+          if (onG) {
+            const dF = (this._lastFootX === null) ? 99 : Math.hypot(camX - this._lastFootX, camZ - this._lastFootZ);
+            if (dF >= 0.85 && dF < 8.0) {
+              this._lastFootX = camX;
+              this._lastFootZ = camZ;
+              this._footSide = -this._footSide;
+              const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+              const tFoot = Math.max(roadBase + 6.5, Math.min(31.0, roadBase + 13.5));
+              this._pushTrail(camX + rx * 0.16 * this._footSide, camZ + rz * 0.16 * this._footSide, yaw, 0.18, 0.34, tFoot, roadBase, 16.0, "foot", currentEra);
+            } else if (dF >= 8.0) {
+              this._lastFootX = camX; this._lastFootZ = camZ;
+            }
+          }
+        }
+
+        // Теплові сліди кроків друзів у мультиплеєрі
+        if (typeof net !== "undefined" && net && net.mode === "inet" && terrain) {
+          for (const p of net.peers.values()) {
+            if (p.drone || p.carSeat >= 0 || p.tramId >= 0) continue;
+            const prev = this._peerFootPos.get(p.pid);
+            const dP = prev ? Math.hypot(p.x - prev.x, p.z - prev.z) : 99;
+            if (dP >= 0.90 && dP < 10.0) {
+              const sgn = prev ? -prev.s : 1;
+              this._peerFootPos.set(p.pid, { x: p.x, z: p.z, s: sgn });
+              const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+              const tFoot = Math.max(roadBase + 7.0, Math.min(31.5, roadBase + 14.0));
+              this._pushTrail(p.x + rx * 0.16 * sgn, p.z + rz * 0.16 * sgn, p.yaw, 0.18, 0.34, tFoot, roadBase, 16.0, "foot", net.getPeerEra(p));
+            } else if (!prev || dP >= 10.0) {
+              this._peerFootPos.set(p.pid, { x: p.x, z: p.z, s: 1 });
+            }
+          }
+        }
+
+        // Остигання всіх теплових слідів за законом Ньютона
+        const coolSpeed = 1.0 + env.windMs * 0.06 + env.wetness * 0.65;
+        for (let i = this.trails.length - 1; i >= 0; i--) {
+          const tr = this.trails[i];
+          tr.age += dt * coolSpeed;
+          if (tr.age >= tr.maxAge) this.trails.splice(i, 1);
+        }
+
+        // Швидкісний трамвай 2М
         if (typeof metrotram !== "undefined" && metrotram && metrotram.ready) {
           for (let i = 0; i < metrotram.trams.length; i++) {
             const tr = metrotram.trams[i];
@@ -17344,7 +17590,32 @@
         }
       }
 
-      // 5. Пакет даних для WebGL-шейдерів (синхронізований з фізичною моделлю 1-в-1)
+      // 4.5. Генерація WebGL-квадів для теплих слідів шин і кроків
+      emitTrailsWebGL(mesh, eraNow) {
+        if (!this.trails.length) return;
+        for (let i = 0; i < this.trails.length; i++) {
+          const tr = this.trails[i];
+          if (tr.era !== eraNow) continue;
+          const k = Math.exp(-(tr.age / tr.maxAge) * 2.65);
+          const fade = Math.max(0.0, 1.0 - tr.age / tr.maxAge);
+          if (fade < 0.04) continue;
+          const curT = tr.baseT + (tr.t0 - tr.baseT) * k;
+          const encT = Math.max(0.0, Math.min(1.0, (curT + 40.0) / 260.0));
+          const col = [encT, fade, 0.0];
+          const fx = Math.sin(tr.yaw) * (tr.l * 0.5), fz = Math.cos(tr.yaw) * (tr.l * 0.5);
+          const rx = Math.cos(tr.yaw) * (tr.w * 0.5), rz = -Math.sin(tr.yaw) * (tr.w * 0.5);
+          const y = tr.y;
+          mesh.addQuad(
+            [tr.x - rx - fx, y, tr.z - rz - fz],
+            [tr.x + rx - fx, y, tr.z + rz - fz],
+            [tr.x + rx + fx, y, tr.z + rz + fz],
+            [tr.x - rx + fx, y, tr.z - rz + fz],
+            col
+          );
+        }
+      }
+
+      // 5. Пакет даних для WebGL-шейдерів
       getShaderPacket(camX, camY, camZ, nowSec) {
         const env = this.getEnv();
         const hp = this._hotPos;
@@ -17352,13 +17623,11 @@
         hp.fill(0);
         hv.fill(0);
 
-        // Дані ЗАЗ-968
         let engX = 0, engY = -999, engZ = 0, carX = 0, carY = -999, carZ = 0, carYaw = 0;
         let carBodyT = env.tAir;
         if (typeof zaz !== "undefined" && zaz && (zaz.inCar || zaz.getCarEra() === currentEra)) {
           const cf = zaz.getCarFrame(nowSec);
           carX = zaz.x; carY = cf.baseY; carZ = zaz.z; carYaw = zaz.yaw;
-          // Задній двигун V4 знаходиться позаду (lf = -1.35, lu = 0.62)
           engX = zaz.x - cf.f3[0] * 1.35 + cf.u3[0] * 0.62;
           engY = cf.baseY - cf.f3[1] * 1.35 + cf.u3[1] * 0.62;
           engZ = zaz.z - cf.f3[2] * 1.35 + cf.u3[2] * 0.62;
@@ -17366,9 +17635,7 @@
           carBodyT = bodySol + Math.max(0.0, (this.carEngTemp - env.tAir) * 0.08);
         }
 
-        // Збираємо до 8 найближчих активних теплових об’єктів у сцені
         const cands = [];
-        // 5.1. Живі гравці мультиплеєра (найвищий пріоритет!)
         if (typeof net !== "undefined" && net && net.mode === "inet") {
           for (const p of net.peers.values()) {
             if (net.getPeerEra(p) !== currentEra) continue;
@@ -17379,7 +17646,6 @@
             cands.push({ pri: d * 0.25, x: p.x, y: pyG, z: p.z, rad: 0.68, temp: p.moving ? 35.6 : 34.8, kind: 1.0, yh: 0.95 });
           }
         }
-        // 5.2. Вогняні сліди після стрибка у часі ЗАЗ
         if (typeof zaz !== "undefined" && zaz && zaz.fireTrails && zaz.fireTrails.length) {
           for (let i = 0; i < zaz.fireTrails.length; i++) {
             const ft = zaz.fireTrails[i];
@@ -17389,7 +17655,6 @@
             cands.push({ pri: d * 0.3, x: ft.x, y: ft.y + 0.25, z: ft.z, rad: 2.2, temp: 220.0 + ft.life * 28.0, kind: 3.0, yh: 1.1 });
           }
         }
-        // 5.3. Швидкісні трамваї 2М (обидва вагони — теплі візки та салон)
         if (currentEra === 2026 && typeof metrotram !== "undefined" && metrotram && metrotram.ready) {
           for (let i = 0; i < metrotram.trams.length; i++) {
             const tr = metrotram.trams[i];
@@ -17401,7 +17666,6 @@
             }
           }
         }
-        // 5.4. Найближчі трансформаторні підстанції (ТП) — теплі корпуси
         const aw = activeWorld();
         if (aw && aw.buildings) {
           for (let i = 0; i < aw.buildings.length; i++) {
@@ -17413,7 +17677,6 @@
             cands.push({ pri: 35.0 + d, x: b.cx, y: by, z: b.cz, rad: Math.max(3.2, b.rad * 1.05), temp: env.tAir + 16.5, kind: 2.0, yh: b.h * 0.65 });
           }
         }
-        // 5.5. Теплий підвал спортзалу New Power і вхід у школу №130
         if (currentEra === 2026 && school130Building && school130Building.newPower && school130Building.newPower.readyHeights) {
           const np = school130Building.newPower;
           const dNp = Math.hypot(np.roomCutCx - camX, np.roomCutCz - camZ);
@@ -17453,7 +17716,6 @@
         };
       }
 
-      // Допоміжний перетин променя з вісьовим паралелепіпедом (AABB)
       _rayAABB(ox, oy, oz, dx, dy, dz, bx0, by0, bz0, bx1, by1, bz1) {
         let tmin = -1e9, tmax = 1e9;
         const axis = (o, d, lo, hi) => {
@@ -17489,7 +17751,7 @@
           }
         };
 
-        // A. Живі гравці мультиплеєра (обличчя 35°C, куртка 27°C, ноги, дрон 54°C)
+        // A. Живі гравці мультиплеєра
         if (typeof net !== "undefined" && net && net.mode === "inet") {
           for (const p of net.peers.values()) {
             if (net.getPeerEra(p) !== currentEra) continue;
@@ -17519,16 +17781,13 @@
               accept(tHit, {
                 name: `${p.name} · ${partName}`,
                 material: "Біологічне тепло",
-                tSurfC: tSurf,
-                emiss,
-                tReflC: env.tAir,
-                qSol: 0
+                tSurfC: tSurf, emiss, tReflC: env.tAir, qSol: 0
               });
             }
           }
         }
 
-        // B. ЗАЗ-968 (точне перетворення променя в локальні координати кузова: мотор, вихлоп, шини, скло, фари, антиграв!)
+        // B. ЗАЗ-968
         if (typeof zaz !== "undefined" && zaz && !zaz.inCar && zaz.getCarEra() === currentEra) {
           const cf = zaz.getCarFrame(nowSec);
           const dx0 = ox - zaz.x, dy0 = oy - cf.baseY, dz0 = oz - zaz.z;
@@ -17555,34 +17814,27 @@
             if (zaz.hoverMode && nearWheel) {
               part = "Антиграв-турбіна (політ)";
               mat = "Нагрітий індуктор";
-              tSurf = this.carHoverTemp;
-              emiss = 0.82;
+              tSurf = this.carHoverTemp; emiss = 0.82;
             } else if (nearWheel) {
               part = "Шина колеса (гума)";
               mat = "Гума";
-              tSurf = this.carTireTemp;
-              emiss = 0.95;
-              tRefl = env.tAir;
+              tSurf = this.carTireTemp; emiss = 0.95; tRefl = env.tAir;
             } else if (lf < -1.58 && lu < 0.52) {
               part = "Вихлопна труба";
               mat = "Окислена сталь";
-              tSurf = this.carExhaustTemp;
-              emiss = 0.78;
+              tSurf = this.carExhaustTemp; emiss = 0.78;
             } else if (lf < -0.92 && lu < 1.05) {
               part = zaz.timeArmed ? "Реактор потоку / Мотор V4" : "Моторний відсік V4 (задній)";
               mat = "Метал двигуна";
-              tSurf = Math.max(this.carEngTemp, this.carFluxTemp);
-              emiss = 0.88;
+              tSurf = Math.max(this.carEngTemp, this.carFluxTemp); emiss = 0.88;
             } else if (lf > 1.68 && Math.abs(lr) > 0.32 && lu > 0.45 && lu < 0.92) {
               part = zaz.headlights ? "Фара (увімкнена лампа)" : "Фара (скло)";
               mat = "Скло фари";
-              tSurf = this.carHlTemp;
-              emiss = 0.89;
+              tSurf = this.carHlTemp; emiss = 0.89;
             } else if (lu > 0.94 && lf > -0.95 && lf < 0.95) {
               part = "Вітрове / бокове скло";
               mat = "Автоскло (LWIR відб.)";
-              emiss = 0.88;
-              tRefl = env.tSkyZen;
+              emiss = 0.88; tRefl = env.tSkyZen;
               tSurf = this.solveSurfaceTemp(env, { albedo: 0.18, emiss: 0.88, svf: 0.72, uInt: 3.4, tInt: env.tAir + (zaz.inCar ? 7.0 : 2.0), sunCos: Math.max(0, env.sunDir[1]) }).tSurf;
             } else if (lu > 1.32) {
               part = "Дах кузова";
@@ -17592,7 +17844,7 @@
           }
         }
 
-        // C. Вогняні сліди після стрибка у часі ЗАЗ
+        // C. Вогняні сліди часу
         if (typeof zaz !== "undefined" && zaz && zaz.fireTrails && zaz.fireTrails.length) {
           for (let i = 0; i < zaz.fireTrails.length; i++) {
             const ft = zaz.fireTrails[i];
@@ -17602,16 +17854,13 @@
               accept(tFt, {
                 name: "Вогняний слід часу (ЗАЗ)",
                 material: "Полум’я / плазма",
-                tSurfC: 260.0 + ft.life * 45.0,
-                emiss: 0.96,
-                tReflC: env.tAir,
-                qSol: 0
+                tSurfC: 260.0 + ft.life * 45.0, emiss: 0.96, tReflC: env.tAir, qSol: 0
               });
             }
           }
         }
 
-        // D. Швидкісний трамвай 2М (обидва вагони у 2026 р.)
+        // D. Швидкісний трамвай 2М
         if (currentEra === 2026 && typeof metrotram !== "undefined" && metrotram && metrotram.ready) {
           for (let i = 0; i < metrotram.trams.length; i++) {
             const tr = metrotram.trams[i];
@@ -17629,12 +17878,10 @@
               let part, tSurf, emiss = 0.90, tRefl = env.tAir;
               if (ly < 0.82) {
                 part = "Тяговий візок / реостати";
-                tSurf = this.tramBogieTemp[i];
-                emiss = 0.84;
+                tSurf = this.tramBogieTemp[i]; emiss = 0.84;
               } else if (ly > 1.35 && ly < 2.45) {
                 part = "Вікно салону (скло)";
-                emiss = 0.88;
-                tRefl = env.tSkyHor;
+                emiss = 0.88; tRefl = env.tSkyHor;
                 tSurf = this.solveSurfaceTemp(env, { albedo: 0.18, emiss: 0.88, svf: 0.50, uInt: 3.6, tInt: env.isWinter ? 17.5 : env.tAir + 2.0, sunCos: 0.3 }).tSurf;
               } else {
                 part = "Кузов вагона 2М";
@@ -17646,7 +17893,7 @@
           }
         }
 
-        // E. Підвальний спортзал New Power (усередині або сходи приямка)
+        // E. Підвальний спортзал New Power
         const np = getNewPower();
         if (np && np.readyHeights) {
           const dNp = Math.hypot(np.roomCutCx - ox, np.roomCutCz - oz);
@@ -17654,7 +17901,6 @@
             const dxN = ox - np.ox, dzN = oz - np.oz;
             const u0 = dxN * np.tx + dzN * np.tz, v0 = dxN * np.ix + dzN * np.iz;
             const du = rdx * np.tx + rdz * np.tz, dv = rdx * np.ix + rdz * np.iz;
-            // Підлога та стіни всередині New Power
             if (Math.abs(rdy) > 1e-4) {
               const tFl = (np.yFloorGym - oy) / rdy;
               if (tFl > 0.18 && tFl < bestT) {
@@ -17664,8 +17910,7 @@
                   accept(tFl, {
                     name: isFit ? "New Power · Ламінат фітнес-залу" : "New Power · Гумове покриття підлоги",
                     material: isFit ? "Ламінат" : "Спорт. гума",
-                    tSurfC: isFit ? 21.4 : 20.8,
-                    emiss: 0.94, tReflC: 21.5, qSol: 0
+                    tSurfC: isFit ? 21.4 : 20.8, emiss: 0.94, tReflC: 21.5, qSol: 0
                   });
                 }
               }
@@ -17681,7 +17926,6 @@
                 }
               }
             }
-            // Внутрішні стіни підвалу New Power
             if (isInsideNewPowerRoom(ox, oz, oy - 0.3)) {
               const checkPlaneU = (uVal, lbl) => {
                 if (Math.abs(du) < 1e-5) return;
@@ -17712,7 +17956,7 @@
           }
         }
 
-        // F. Усі будівлі активної епохи (стіни з реальною нормаллю до сонця, вікна, ТП, дахи, інтер’єр Школи №130!)
+        // F. Усі будівлі активної епохи
         if (aw && aw.buildings) {
           const sx = env.sunDir[0], sy = env.sunDir[1], sz = env.sunDir[2];
           for (let bi = 0; bi < aw.buildings.length; bi++) {
@@ -17720,7 +17964,6 @@
             const dxB = b.cx - ox, dzB = b.cz - oz;
             const dB = Math.hypot(dxB, dzB);
             if (dB - b.rad > bestT) continue;
-            // Швидке відсікання позаду променя
             if (dxB * rdx + dzB * rdz < -(b.rad + 4.0)) continue;
 
             const yFl = b.yFloor || 0.0;
@@ -17728,7 +17971,7 @@
             const isSch130 = (b === school130Building && b.schoolInterior);
             const si = isSch130 ? b.schoolInterior : null;
 
-            // F1. Перевірка даху (горизонтальна площина y = yTp)
+            // F1. Дах
             if (Math.abs(rdy) > 1e-4) {
               const tRoof = (yTp - oy) / rdy;
               if (tRoof > 0.18 && tRoof < bestT) {
@@ -17753,7 +17996,7 @@
               }
             }
 
-            // F2. Перевірка підлоги та стелі 1-го поверху школи №130 (якщо дивимось усередину!)
+            // F2. Підлога та стеля 1-го поверху школи №130
             if (isSch130 && si && Math.abs(rdy) > 1e-4) {
               const ySchFl = yFl + si.floorRelY;
               const ySchCl = yFl + si.ceilRelY;
@@ -17781,7 +18024,7 @@
               }
             }
 
-            // F3. Стіни будівлі (точний перетин променя з кожним сегментом полігону)
+            // F3. Стіни будівлі
             const walls = b.walls;
             for (let wi = 0; wi < walls.length; wi++) {
               const w = walls[wi];
@@ -17796,14 +18039,9 @@
               if (proj < -0.002 || proj > 1.002) continue;
 
               const relY = hy - yFl;
-              // Школа №130: перевіряємо відкритий головний вхід, підвал New Power та інтерактивні вікна 1-го поверху!
               if (isSch130 && si) {
-                if (wi === si.mainIdx && proj >= si.openT0 && proj <= si.openT1 && relY >= si.floorRelY && relY <= si.doorTopRelY) {
-                  continue; // Відкриті двері — промінь іде всередину школи!
-                }
-                if (np && np.readyHeights && wi === np.wallIdx && proj >= np.doorT0 && proj <= np.doorT1 && hy <= np.yDoorTop) {
-                  continue; // Відчинені двері в підвал New Power — промінь іде в зал!
-                }
+                if (wi === si.mainIdx && proj >= si.openT0 && proj <= si.openT1 && relY >= si.floorRelY && relY <= si.doorTopRelY) continue;
+                if (np && np.readyHeights && wi === np.wallIdx && proj >= np.doorT0 && proj <= np.doorT1 && hy <= np.yDoorTop) continue;
                 const ops = si.wallOpeningsByPoly.get(w.polyIdx);
                 let hitOpenWin = false, hitClosedWin = null;
                 if (ops) {
@@ -17812,12 +18050,8 @@
                     if (op.isDoor || !op.win) continue;
                     if (proj >= op.t0 && proj <= op.t1 && relY >= op.y0Rel && relY <= op.y1Rel) {
                       const localFrac = (proj - op.t0) / Math.max(1e-4, op.t1 - op.t0);
-                      // Центральна стулка (0.30..0.70) відкрита навстіж -> промінь проходить крізь отвір усередину!
-                      if (op.win.state === 1 && localFrac >= 0.30 && localFrac <= 0.70) {
-                        hitOpenWin = true;
-                      } else {
-                        hitClosedWin = op.win;
-                      }
+                      if (op.win.state === 1 && localFrac >= 0.30 && localFrac <= 0.70) hitOpenWin = true;
+                      else hitClosedWin = op.win;
                       break;
                     }
                   }
@@ -17836,12 +18070,10 @@
                       : "Школа №130 · Скло вікна (LWIR не прозоре)",
                     material: "Склопакет (ε=0.88)",
                     tSurfC: resG.tSurf, emiss: 0.88,
-                    tReflC: env.tSkyHor + (env.tSkyZen - env.tSkyHor) * 0.55,
-                    qSol: resG.qSol
+                    tReflC: env.tSkyHor + (env.tSkyZen - env.tSkyHor) * 0.55, qSol: resG.qSol
                   });
                   continue;
                 }
-                // Якщо ми всередині школи №130 і дивимось на внутрішню стіну (denom > 0 -> удар зсередини)
                 if (denom > 0 && isInsideSchool130(ox, oz)) {
                   accept(tW, {
                     name: "Школа №130 · Внутрішня стіна",
@@ -17852,7 +18084,6 @@
                 }
               }
 
-              // Зовнішня стіна будь-якої будівлі: точний кут падіння сонця n·s!
               const sunCos = Math.max(0.0, w.nx * sx + w.nz * sz);
               const wLum = (w.col[0] * 0.299 + w.col[1] * 0.587 + w.col[2] * 0.114) / 255.0;
               let wAlbedo = Math.max(0.18, Math.min(0.76, 0.14 + wLum * 0.62));
@@ -17873,29 +18104,24 @@
                 tInt = env.tAir + 32.0;
                 qInt = partLbl.includes("двері") ? 185.0 : 95.0;
               } else if (b.kind === "brick_detailed" || b.kind === "brick") {
-                mat = "Цегляна кладка";
-                wAlbedo = 0.34; uInt = 1.25;
+                mat = "Цегляна кладка"; wAlbedo = 0.34; uInt = 1.25;
               } else if (b.kind === "church") {
-                mat = "Біла штукатурка";
-                wAlbedo = 0.72; uInt = 1.10;
+                mat = "Біла штукатурка"; wAlbedo = 0.72; uInt = 1.10;
               } else if (b.kind === "parking_shed") {
-                mat = "Металевий навіс";
-                wEmiss = 0.82; uInt = 0.0;
+                mat = "Металевий навіс"; wEmiss = 0.82; uInt = 0.0;
               } else if (b.kind === "varus" || b.kind === "atb" || b.kind === "shop_detailed") {
                 if (relY > b.h * 0.72) {
                   partLbl = "Світлова вивіска / фриз";
                   mat = "Композит + підсвітка";
                   qInt = (env.tIdx === 2 || env.tIdx === 0) ? 145.0 : 48.0;
                 } else {
-                  mat = "Сендвіч-панель / вітрина";
-                  uInt = 2.1;
+                  mat = "Сендвіч-панель / вітрина"; uInt = 2.1;
                 }
               } else if (b.ext && b.ext.type === "farm_1972") {
                 mat = "Цегла / саман (МТФ 1972)";
                 uInt = b.ext.sub === "barn" ? 2.4 : 0.8;
                 tInt = b.ext.sub === "barn" ? 18.5 : env.tAir + 3.0;
               } else if (b.levels >= 2 && relY > 1.7 && relY < b.h - 1.0) {
-                // Оцінка попадання у віконний ряд багатоповерхівки
                 const flH = Math.max(2.6, (b.h - 2.4) / Math.max(2, b.levels));
                 const flPhase = ((relY - 1.65) % flH) / flH;
                 const bayPhase = (proj * Math.max(2, Math.round(w.len / 3.5))) % 1.0;
@@ -17903,7 +18129,11 @@
                 if (!isEndW && flPhase > 0.28 && flPhase < 0.76 && bayPhase > 0.22 && bayPhase < 0.78) {
                   partLbl = "Вікно квартири (склопакет)";
                   mat = "Скло (ε=0.88)";
-                  wEmiss = 0.88; wAlbedo = 0.18; uInt = 3.1;
+                  wEmiss = 0.88; wAlbedo = 0.18; uInt = 3.5;
+                } else if (!isEndW && flPhase > 0.08 && flPhase <= 0.28 && bayPhase > 0.22 && bayPhase < 0.78 && (env.indoorT - env.tAir > 6.0)) {
+                  partLbl = "Зона радіатора під вікном";
+                  mat = "Панель + опалення";
+                  uInt = 3.9;
                 }
               }
 
@@ -17915,8 +18145,7 @@
               accept(tW, {
                 name: `${bTitle} · ${partLbl}`,
                 material: mat,
-                tSurfC: resW.tSurf,
-                emiss: wEmiss,
+                tSurfC: resW.tSurf, emiss: wEmiss,
                 tReflC: env.tSkyHor + (env.tSkyZen - env.tSkyHor) * (wEmiss < 0.9 ? 0.58 : 0.42),
                 qSol: resW.qSol
               });
@@ -17924,7 +18153,7 @@
           }
         }
 
-        // G. Дерева (стовбур / жива крона з транспірацією)
+        // G. Дерева
         if (aw && aw.trees) {
           for (let ti = 0; ti < aw.trees.length; ti++) {
             const tr = aw.trees[ti];
@@ -17937,8 +18166,7 @@
             if (tHit !== null && tHit < bestT) {
               const isWin = env.isWinter;
               const resTr = this.solveSurfaceTemp(env, {
-                albedo: isWin ? 0.72 : 0.25,
-                emiss: 0.97, svf: 0.72,
+                albedo: isWin ? 0.72 : 0.25, emiss: 0.97, svf: 0.72,
                 sunCos: Math.max(0, env.sunDir[1]),
                 qEvap: isWin ? 0.0 : (46.0 * Math.min(1.0, env.solarW / 450.0) + env.wetness * 45.0),
                 capZero: isWin
@@ -17952,7 +18180,7 @@
           }
         }
 
-        // H. Рельєф землі (асфальт доріг, мокрі калюжі, газон, спортмайданчик, сніг) — точний ray-march + бісекція
+        // H. Рельєф землі (+ розпізнавання свіжих теплових слідів шин ЗАЗ та кроків!)
         if (terrain) {
           let prevT = 0.35;
           let prevH = (oy + rdy * prevT) - terrain.getY(ox + rdx * prevT, oz + rdz * prevT);
@@ -17963,7 +18191,6 @@
             const gy = terrain.getY(px, pz);
             const hDiff = py - gy;
             if (hDiff <= 0.0 && prevH >= 0.0) {
-              // Уточнюємо точку перетину бісекцією (6 ітерацій -> точність ~3 см!)
               let lo = prevT, hi = t;
               for (let k = 0; k < 6; k++) {
                 const mid = (lo + hi) * 0.5;
@@ -17973,15 +18200,34 @@
               const tG = (lo + hi) * 0.5;
               if (tG < bestT) {
                 const gx = ox + rdx * tG, gz = oz + rdz * tG;
-                // Визначаємо реальний вектор нормалі схилу рельєфу в точці (gx, gz)
+
+                // Перевірка на свіжий тепловий слід шин ЗАЗ або кроків гравця!
+                let hitTrail = null;
+                for (let ti = this.trails.length - 1; ti >= 0; ti--) {
+                  const tr = this.trails[ti];
+                  if (tr.era !== currentEra) continue;
+                  const radT = Math.max(tr.w, tr.l) * 0.65;
+                  if (Math.hypot(gx - tr.x, gz - tr.z) <= radT) {
+                    const k = Math.exp(-(tr.age / tr.maxAge) * 2.65);
+                    hitTrail = { kind: tr.kind, tSurfC: tr.baseT + (tr.t0 - tr.baseT) * k, age: tr.age };
+                    break;
+                  }
+                }
+                if (hitTrail) {
+                  accept(tG, {
+                    name: hitTrail.kind === "tire" ? "Тепловий слід шин ЗАЗ-968" : "Тепловий слід кроків",
+                    material: `Остигає (${hitTrail.age.toFixed(0)}с тому)`,
+                    tSurfC: hitTrail.tSurfC, emiss: 0.95, tReflC: env.tSkyZen, qSol: 0
+                  });
+                  break;
+                }
+
                 const eps = 1.0;
                 const dHx = (terrain.getY(gx + eps, gz) - terrain.getY(gx - eps, gz)) / (2.0 * eps);
                 const dHz = (terrain.getY(gx, gz + eps) - terrain.getY(gx, gz - eps)) / (2.0 * eps);
                 const nL = Math.hypot(-dHx, 1.0, -dHz) || 1.0;
-                const gnx = -dHx / nL, gny = 1.0 / nL, gnz = -dHz / nL;
-                const gSunCos = Math.max(0.0, gnx * env.sunDir[0] + gny * env.sunDir[1] + gnz * env.sunDir[2]);
+                const gSunCos = Math.max(0.0, (-dHx / nL) * env.sunDir[0] + (1.0 / nL) * env.sunDir[1] + (-dHz / nL) * env.sunDir[2]);
 
-                // Класифікація поверхні землі: дорога / тротуар / парковка / газон / сніг
                 let surfType = "ground";
                 if (aw && aw.rawRoads) {
                   for (let ri = 0; ri < aw.rawRoads.length; ri++) {
@@ -17989,8 +18235,9 @@
                     const hw = (r.w || 3.5) * 0.52;
                     const pts = r.pts;
                     for (let pi = 0; pi < pts.length - 1; pi++) {
-                      const dSeg = distPtToSeg2D(gx, gz, pts[pi][0], pts[pi][1], pts[pi + 1][0], pts[pi + 1][1]);
-                      if (dSeg <= hw) { surfType = r.w >= 3.5 ? "asphalt" : "sidewalk"; break; }
+                      if (distPtToSeg2D(gx, gz, pts[pi][0], pts[pi][1], pts[pi + 1][0], pts[pi + 1][1]) <= hw) {
+                        surfType = r.w >= 3.5 ? "asphalt" : "sidewalk"; break;
+                      }
                     }
                     if (surfType !== "ground") break;
                   }
@@ -18011,52 +18258,41 @@
                 let name, mat, alb, em, qEvap, capZ = false, tRefl = env.tSkyZen;
                 if (surfType === "asphalt" || surfType === "sidewalk") {
                   const puddleNoise = Math.sin(gx * 0.14 + 3.1) * Math.cos(gz * 0.14 + 7.4) * 0.5 + 0.5;
-                  const isPuddle = (env.wetness > 0.35 && puddleNoise > 0.58);
-                  if (isPuddle) {
-                    name = "Мокрий асфальт (калюжа)";
-                    mat = "Вода на асфальті";
-                    alb = 0.16; em = 0.96;
-                    qEvap = env.wetness * 130.0;
+                  if (env.wetness > 0.35 && puddleNoise > 0.58) {
+                    name = "Мокрий асфальт (калюжа)"; mat = "Вода на асфальті";
+                    alb = 0.16; em = 0.96; qEvap = env.wetness * 130.0;
                   } else {
                     name = surfType === "asphalt"
                       ? (currentEra === 1972 ? "Ґрунтова дорога (1972)" : (env.wetness > 0.2 ? "Мокрий асфальт" : "Асфальт дороги"))
                       : "Тротуар (бетон / асфальт)";
                     mat = currentEra === 1972 ? "Сухий ґрунт" : "Асфальтобетон";
                     alb = currentEra === 1972 ? 0.28 : (surfType === "asphalt" ? 0.12 : 0.24);
-                    em = 0.95;
-                    qEvap = env.wetness * 64.0;
+                    em = 0.95; qEvap = env.wetness * 64.0;
                   }
                 } else if (env.isWinter) {
-                  name = "Сніговий покрив";
-                  mat = "Сніг (α=0.84, T≤0°C)";
+                  name = "Сніговий покрив"; mat = "Сніг (α=0.84, T≤0°C)";
                   alb = 0.84; em = 0.98; qEvap = 0.0; capZ = true;
                 } else if (surfType === "turf") {
-                  name = "Спортмайданчик (штучний газон)";
-                  mat = "Синтетичне покриття";
+                  name = "Спортмайданчик (штучний газон)"; mat = "Синтетичне покриття";
                   alb = 0.20; em = 0.95; qEvap = env.wetness * 55.0;
                 } else {
                   name = currentEra === 1972 ? "Степове поле / рілля" : "Газон / трав’яний ґрунт";
                   mat = "Трава і ґрунт";
-                  alb = currentEra === 1972 ? 0.22 : 0.25;
-                  em = 0.97;
+                  alb = currentEra === 1972 ? 0.22 : 0.25; em = 0.97;
                   qEvap = env.wetness * 68.0 + 28.0 * Math.min(1.0, env.solarW / 550.0);
                 }
 
-                const resG = this.solveSurfaceTemp(env, {
-                  albedo: alb, emiss: em, svf: 0.97,
-                  sunCos: gSunCos, qEvap, capZero: capZ
-                });
+                const resG = this.solveSurfaceTemp(env, { albedo: alb, emiss: em, svf: 0.97, sunCos: gSunCos, qEvap, capZero: capZ });
                 accept(tG, { name, material: mat, tSurfC: resG.tSurf, emiss: em, tReflC: tRefl, qSol: resG.qSol });
               }
               break;
             }
-            prevT = t;
-            prevH = hDiff;
+            prevT = t; prevH = hDiff;
             step = Math.min(10.0, 1.4 + t * 0.045);
           }
         }
 
-        // I. Якщо промінь не зустрів перешкод — вимірюємо радіаційну температуру неба в LWIR!
+        // I. Небо
         if (!best) {
           const elev = Math.max(0.0, Math.min(1.0, rdy));
           let tSkyC = env.tSkyHor + (env.tSkyZen - env.tSkyHor) * Math.pow(elev, 0.46);
@@ -18065,49 +18301,98 @@
           if (env.tIdx < 1.5 && env.wIdx < 1.5) {
             const sDot = rdx * env.sunDir[0] + rdy * env.sunDir[1] + rdz * env.sunDir[2];
             if (sDot > 0.995) {
-              tSkyC = 165.0;
-              name = "СОНЦЕ (перевантаження ІЧ!)";
-              mat = "Пряме сонячне випромінювання";
+              tSkyC = 165.0; name = "СОНЦЕ (перевантаження ІЧ!)"; mat = "Пряме сонячне випромінювання";
             }
           }
+          const tSK = Math.max(180.0, tSkyC + 273.15);
           return {
             name, material: mat,
             tSurfC: tSkyC, tAppC: tSkyC,
-            emiss: 1.0, distM: Infinity, tau: 1.0, tReflC: tSkyC, qSol: 0, isSky: true
+            emiss: 1.0, distM: Infinity, tau: 1.0, tReflC: tSkyC, qSol: 0,
+            radFluxWm2: SIGMA_SB * tSK * tSK * tSK * tSK, isSky: true
           };
         }
 
-        // Фінальний радіометричний розрахунок Стефана–Больцмана для обраної найближчої точки
         const rad = this.radiometricApparent(best.tSurfC, best.emiss, best.tReflC, best.distM, env);
         best.tAppC = rad.tAppC;
         best.tau = rad.tau;
+        best.radFluxWm2 = rad.radFluxWm2;
         best.isSky = false;
         return best;
       }
 
-      // 7. Оновлення центрального спот-метра + сканування MAX/MIN точок у кадрі + AGC
+      // Проєкція 3D-точки на екран з урахуванням поточного зуму FOV
+      _project3D(wx, wy, wz, pose) {
+        const dx = wx - pose.camX, dy = wy - pose.camY, dz = wz - pose.camZ;
+        const rx = dx * pose.cosY - dz * pose.sinY;
+        const rz0 = dx * pose.sinY + dz * pose.cosY;
+        const ry = dy * pose.cosP - rz0 * pose.sinP;
+        const rz = dy * pose.sinP + rz0 * pose.cosP;
+        if (rz < NEAR) return null;
+        return { sx: HALF_W + (rx * FOV) / rz, sy: HALF_H - (ry * FOV) / rz, rz };
+      }
+
+      // 7. Оновлення центрального спот-метра + смарт-трекінг цілей + перцентильний AGC + осцилограф
       updateTelemetry(dt, camX, camY, camZ, cosY, sinY, cosP, sinP, nowSec) {
-        this.updatePhysics(dt, nowSec);
+        this.updatePhysics(dt, nowSec, camX, camY, camZ);
         if (!this.active) return;
 
+        const pose = { camX, camY, camZ, cosY, sinY, cosP, sinP };
+        this._lastCamPose = pose;
         const env = this.getEnv();
-        // Промінь точно по центру екрана (приціл)
+
         const rdxC = sinY * cosP, rdyC = sinP, rdzC = cosY * cosP;
         this.spot = this.measureRay(camX, camY, camZ, rdxC, rdyC, rdzC, env, nowSec, 380.0);
 
-        // Легке 5x3 сканування кадру кожні 110 мс для пошуку найгарячішої (MAX) та найхолоднішої (MIN) точок + AGC
+        // Запис графіка профілю температури (кожні 55 мс -> 60 точок = ~3.3 сек)
+        this._histAcc += dt;
+        if (this._histAcc >= 0.055 && this.spot) {
+          this._histAcc = 0.0;
+          this.history.push(this.spot.tAppC);
+          if (this.history.length > 58) this.history.shift();
+        }
+
+        // Оновлюємо список живих гравців у полі зору для тактичної рамки
+        this.trackedPeers.length = 0;
+        if (typeof net !== "undefined" && net && net.mode === "inet") {
+          for (const p of net.peers.values()) {
+            if (net.getPeerEra(p) !== currentEra) continue;
+            if (p.carSeat >= 0 && zaz && zaz.inCar && p.carSeat === zaz.seat) continue;
+            const dP = Math.hypot(p.x - camX, p.z - camZ);
+            if (dP > 210) continue;
+            const pG = terrain ? terrain.getY(p.x, p.z) : 0.0;
+            const baseY = (p.carSeat >= 0) ? (p.y - 1.12) : (pG + Math.max(0.0, p.y - 1.58));
+            const topP = this._project3D(p.x, baseY + 1.72, p.z, pose);
+            const botP = this._project3D(p.x, baseY + 0.05, p.z, pose);
+            if (topP && botP && topP.sx > 24 && topP.sx < W - 24 && topP.sy > 24 && botP.sy < H - 24) {
+              const tHuman = (p.moving ? 35.6 : 34.8) + (env.tAir - 18.0) * 0.05;
+              const radP = this.radiometricApparent(tHuman, 0.98, env.tAir, dP, env);
+              this.trackedPeers.push({
+                name: p.name, sx: topP.sx, syTop: topP.sy, syBot: botP.sy,
+                dist: dP, tAppC: radP.tAppC
+              });
+            }
+          }
+        }
+
+        // Сканування кадру 5x3 + цілеспрямована перевірка гарячих об’єктів (щоб MAX ніколи не пропускав гравців і мотор ЗАЗ!)
         this._scanAcc += dt;
         if (this._scanAcc >= 0.11 || !this.maxSpot) {
           this._scanAcc = 0.0;
           let hi = null, lo = null;
           const sceneTemps = [];
+          const consider = (sx, sy, m) => {
+            if (!m || !Number.isFinite(m.tAppC)) return;
+            if (!hi || m.tAppC > hi.tAppC) hi = { sx, sy, tAppC: m.tAppC, isSky: m.isSky };
+            if (!lo || m.tAppC < lo.tAppC) lo = { sx, sy, tAppC: m.tAppC, isSky: m.isSky };
+            if (!m.isSky) sceneTemps.push(m.tAppC);
+          };
+
           const cols = 5, rows = 3;
           for (let ry = 0; ry < rows; ry++) {
-            const fy = 0.24 + (ry / (rows - 1)) * 0.52;
-            const py = H * fy;
+            const py = H * (0.24 + (ry / (rows - 1)) * 0.52);
             for (let rx = 0; rx < cols; rx++) {
-              const fx = 0.20 + (rx / (cols - 1)) * 0.60;
-              const px = W * fx;
+              const px = W * (0.20 + (rx / (cols - 1)) * 0.60);
               const crx = (px - HALF_W) / Math.max(1.0, FOV);
               const cry = (HALF_H - py) / Math.max(1.0, FOV);
               const dy0 = cry * cosP + sinP;
@@ -18115,24 +18400,36 @@
               const dx0 = crx * cosY + rz0 * sinY;
               const dz0 = -crx * sinY + rz0 * cosY;
               const rl = Math.hypot(dx0, dy0, dz0) || 1.0;
-              const m = this.measureRay(camX, camY, camZ, dx0 / rl, dy0 / rl, dz0 / rl, env, nowSec, 260.0);
-              if (!hi || m.tAppC > hi.tAppC) hi = { sx: px, sy: py, tAppC: m.tAppC, isSky: m.isSky };
-              if (!lo || m.tAppC < lo.tAppC) lo = { sx: px, sy: py, tAppC: m.tAppC, isSky: m.isSky };
-              if (!m.isSky && Number.isFinite(m.tAppC)) sceneTemps.push(m.tAppC);
+              consider(px, py, this.measureRay(camX, camY, camZ, dx0 / rl, dy0 / rl, dz0 / rl, env, nowSec, 260.0));
             }
           }
-          // Додаємо центр прицілу в порівняння MAX/MIN та гістограмний AGC
-          if (this.spot) {
-            if (!hi || this.spot.tAppC > hi.tAppC) hi = { sx: HALF_W, sy: HALF_H, tAppC: this.spot.tAppC, isSky: this.spot.isSky };
-            if (!lo || this.spot.tAppC < lo.tAppC) lo = { sx: HALF_W, sy: HALF_H, tAppC: this.spot.tAppC, isSky: this.spot.isSky };
-            if (!this.spot.isSky && Number.isFinite(this.spot.tAppC)) sceneTemps.push(this.spot.tAppC);
+          if (this.spot) consider(HALF_W, HALF_H, this.spot);
+
+          // Додаткова перевірка точних гарячих цілей у кадрі (ЗАЗ двигун, живі гравці, трамваї)
+          const probeWorldPt = (wx, wy, wz) => {
+            const pr = this._project3D(wx, wy, wz, pose);
+            if (!pr || pr.sx < W * 0.10 || pr.sx > W * 0.90 || pr.sy < H * 0.14 || pr.sy > H * 0.86) return;
+            const dx = wx - camX, dy = wy - camY, dz = wz - camZ;
+            const rl = Math.hypot(dx, dy, dz) || 1.0;
+            if (rl > 260) return;
+            const m = this.measureRay(camX, camY, camZ, dx / rl, dy / rl, dz / rl, env, nowSec, rl + 2.0);
+            if (m && !m.isSky && Math.abs(m.distM - rl) < 4.5) {
+              if (!hi || m.tAppC > hi.tAppC) hi = { sx: pr.sx, sy: pr.sy, tAppC: m.tAppC, isSky: false };
+            }
+          };
+          if (typeof zaz !== "undefined" && zaz && !zaz.inCar && zaz.getCarEra() === currentEra) {
+            const cf = zaz.getCarFrame(nowSec);
+            probeWorldPt(zaz.x - cf.f3[0] * 1.4, cf.baseY + 0.55, zaz.z - cf.f3[2] * 1.4);
           }
+          for (let i = 0; i < this.trackedPeers.length; i++) {
+            const tp = this.trackedPeers[i];
+            if (!hi || tp.tAppC > hi.tAppC) hi = { sx: tp.sx, sy: tp.syTop + 8, tAppC: tp.tAppC, isSky: false };
+          }
+
           this.maxSpot = hi;
           this.minSpot = lo;
 
           if (this.autoGain && hi && lo) {
-            // Перцентильний AGC (як у реальних тепловізорах FLIR/Pulsar):
-            // холодне небо (-25°C) та точковий гарячий вихлоп (+150°C) НЕ стискають контраст будівель!
             let tgtLo, tgtHi;
             if (sceneTemps.length >= 2) {
               sceneTemps.sort((a, b) => a - b);
@@ -18154,27 +18451,38 @@
         }
       }
 
-      // Допоміжний колір палітри для 2D шкали градієнта
       _palColorCss(t) {
         const mode = this.PALETTES[this.paletteIdx].mode;
         const c = Math.max(0, Math.min(1, t));
         let r, gv, b;
-        if (mode === 2.0) { r = gv = b = Math.pow(c, 0.92); }
-        else if (mode === 3.0) { r = gv = b = Math.pow(1 - c, 0.92); }
-        else if (mode === 4.0) {
-          const st = [[0, 0.05, 0.04, 0.24], [0.20, 0.02, 0.42, 0.88], [0.42, 0.06, 0.80, 0.56], [0.64, 0.95, 0.92, 0.14], [0.86, 0.96, 0.24, 0.08], [1.0, 1.0, 0.98, 0.96]];
+        const ramp = (st) => {
           let i = 0; while (i < st.length - 2 && c > st[i + 1][0]) i++;
           const f = (c - st[i][0]) / Math.max(1e-5, st[i + 1][0] - st[i][0]);
           r = st[i][1] + (st[i + 1][1] - st[i][1]) * f;
           gv = st[i][2] + (st[i + 1][2] - st[i][2]) * f;
           b = st[i][3] + (st[i + 1][3] - st[i][3]) * f;
+        };
+        if (mode === 2.0) {
+          ramp([[0, 0.02, 0.04, 0.16], [0.22, 0.04, 0.26, 0.58], [0.46, 0.14, 0.64, 0.82], [0.68, 0.76, 0.84, 0.72], [0.86, 0.98, 0.62, 0.12], [1.0, 1.0, 0.98, 0.92]]);
+        } else if (mode === 3.0) {
+          if (c < 0.66) {
+            const g = 0.06 + Math.pow(c / 0.66, 0.90) * 0.72;
+            r = g * 0.94; gv = g * 0.98; b = Math.min(1, g * 1.04);
+          } else {
+            const h = (c - 0.66) / 0.34;
+            const st = [[0, 0.74, 0.10, 0.08], [0.35, 0.98, 0.34, 0.04], [0.78, 1.0, 0.88, 0.18], [1.0, 1.0, 1.0, 0.96]];
+            let i = 0; while (i < st.length - 2 && h > st[i + 1][0]) i++;
+            const f = (h - st[i][0]) / Math.max(1e-5, st[i + 1][0] - st[i][0]);
+            r = st[i][1] + (st[i + 1][1] - st[i][1]) * f;
+            gv = st[i][2] + (st[i + 1][2] - st[i][2]) * f;
+            b = st[i][3] + (st[i + 1][3] - st[i][3]) * f;
+          }
+        } else if (mode === 4.0) { r = gv = b = Math.pow(c, 0.92); }
+        else if (mode === 5.0) { r = gv = b = Math.pow(1 - c, 0.92); }
+        else if (mode === 6.0) {
+          ramp([[0, 0.05, 0.04, 0.24], [0.20, 0.02, 0.42, 0.88], [0.42, 0.06, 0.80, 0.56], [0.64, 0.95, 0.92, 0.14], [0.86, 0.96, 0.24, 0.08], [1.0, 1.0, 0.98, 0.96]]);
         } else {
-          const st = [[0, 0.02, 0.01, 0.07], [0.20, 0.24, 0.04, 0.44], [0.42, 0.68, 0.12, 0.44], [0.66, 0.95, 0.44, 0.06], [0.86, 0.99, 0.86, 0.20], [1.0, 1.0, 1.0, 0.97]];
-          let i = 0; while (i < st.length - 2 && c > st[i + 1][0]) i++;
-          const f = (c - st[i][0]) / Math.max(1e-5, st[i + 1][0] - st[i][0]);
-          r = st[i][1] + (st[i + 1][1] - st[i][1]) * f;
-          gv = st[i][2] + (st[i + 1][2] - st[i][2]) * f;
-          b = st[i][3] + (st[i + 1][3] - st[i][3]) * f;
+          ramp([[0, 0.02, 0.01, 0.07], [0.20, 0.24, 0.04, 0.44], [0.42, 0.68, 0.12, 0.44], [0.66, 0.95, 0.44, 0.06], [0.86, 0.99, 0.86, 0.20], [1.0, 1.0, 1.0, 0.97]]);
         }
         return `rgb(${(r * 255) | 0},${(gv * 255) | 0},${(b * 255) | 0})`;
       }
@@ -18186,30 +18494,119 @@
       }
 
       handleTapHUD(px, py) {
-        if (!this.active || !this._hudBtns) return false;
-        if (rectHit(this._hudBtns.pal, px, py)) { this.nextPalette(); return true; }
-        if (rectHit(this._hudBtns.agc, px, py)) { this.toggleAutoGain(); return true; }
-        if (rectHit(this._hudBtns.msx, px, py)) { this.toggleMSX(); return true; }
-        if (rectHit(this._hudBtns.nuc, px, py)) { this.triggerNUC(); return true; }
-        if (rectHit(this._hudBtns.close, px, py)) { this.toggle(); return true; }
+        if (!this.active) return false;
+        if (this._hudBtns) {
+          if (rectHit(this._hudBtns.pal, px, py))   { this.nextPalette(); return true; }
+          if (rectHit(this._hudBtns.zoom, px, py))  { this.nextZoom(1); return true; }
+          if (rectHit(this._hudBtns.agc, px, py))   { this.toggleAutoGain(); return true; }
+          if (rectHit(this._hudBtns.msx, px, py))   { this.toggleMSX(); return true; }
+          if (rectHit(this._hudBtns.pin, px, py))   { this.dropPin(); return true; }
+          if (this._hudBtns.clr && rectHit(this._hudBtns.clr, px, py)) { this.clearPins(); return true; }
+          if (rectHit(this._hudBtns.nuc, px, py))   { this.triggerNUC(); return true; }
+          if (rectHit(this._hudBtns.close, px, py)) { this.toggle(); return true; }
+        }
+        // Тап по 3D-мітці на екрані видаляє її
+        for (let i = 0; i < this._pinHitBoxes.length; i++) {
+          const hb = this._pinHitBoxes[i];
+          if (rectHit(hb.rect, px, py)) {
+            this.pins = this.pins.filter(p => p.id !== hb.id);
+            sfx.playUiClick("close");
+            return true;
+          }
+        }
         return false;
       }
 
-      // 8. Отрисовка наукового FLIR / LWIR інтерфейсу тепловізора
+      // 8. Отрисовка професійного FLIR / LWIR інтерфейсу тепловізора
       drawHUD(ctx2d, W, H, nowSec) {
-        if (!this.active) { this._hudBtns = null; return; }
+        if (!this.active) { this._hudBtns = null; this._pinHitBoxes.length = 0; return; }
         const env = this.getEnv();
         const pal = this.PALETTES[this.paletteIdx];
         const cx = W * 0.5, cy = H * 0.5;
+        this._pinHitBoxes.length = 0;
 
         ctx2d.save();
 
-        // Легка оптична віньєтка по краях об’єктива германієвої лінзи (Ge 8–14 мкм)
+        // Оптична віньєтка германієвого об’єктива (сильніша при зумі 2×/4×)
+        const vigA = 0.30 + (this.zoomSmooth - 1.0) * 0.04;
         const vg = ctx2d.createRadialGradient(cx, cy, Math.min(W, H) * 0.34, cx, cy, Math.max(W, H) * 0.72);
         vg.addColorStop(0.0, "rgba(0,0,0,0)");
-        vg.addColorStop(1.0, "rgba(0,0,0,0.34)");
+        vg.addColorStop(1.0, `rgba(0,0,0,${vigA.toFixed(2)})`);
         ctx2d.fillStyle = vg;
         ctx2d.fillRect(0, 0, W, H);
+
+        // 0. Тактичні кутові рамки на виявлених живих гравцях (мультиплеєр)
+        const pulse = 0.68 + 0.32 * Math.sin(nowSec * 6.5);
+        for (let i = 0; i < this.trackedPeers.length; i++) {
+          const tp = this.trackedPeers[i];
+          const bh = Math.max(26, Math.min(220, tp.syBot - tp.syTop));
+          const bw = Math.max(18, bh * 0.52);
+          const x0 = tp.sx - bw * 0.5, y0 = tp.syTop - 4;
+          const br = Math.min(10, bw * 0.32);
+          ctx2d.strokeStyle = `rgba(255,96,64,${pulse.toFixed(2)})`;
+          ctx2d.lineWidth = 1.8;
+          ctx2d.beginPath();
+          // 4 куточки рамки
+          ctx2d.moveTo(x0, y0 + br); ctx2d.lineTo(x0, y0); ctx2d.lineTo(x0 + br, y0);
+          ctx2d.moveTo(x0 + bw - br, y0); ctx2d.lineTo(x0 + bw, y0); ctx2d.lineTo(x0 + bw, y0 + br);
+          ctx2d.moveTo(x0, y0 + bh - br); ctx2d.lineTo(x0, y0 + bh); ctx2d.lineTo(x0 + br, y0 + bh);
+          ctx2d.moveTo(x0 + bw - br, y0 + bh); ctx2d.lineTo(x0 + bw, y0 + bh); ctx2d.lineTo(x0 + bw, y0 + bh - br);
+          ctx2d.stroke();
+
+          const tag = `👤 ${this._fmtT(tp.tAppC)} · ${Math.round(tp.dist)}м`;
+          ctx2d.font = "700 10px monospace";
+          const tw = ctx2d.measureText(tag).width + 8;
+          ctx2d.fillStyle = "rgba(18,8,10,0.82)";
+          ctx2d.fillRect(tp.sx - tw * 0.5, y0 - 17, tw, 15);
+          ctx2d.fillStyle = "#ff9c70";
+          ctx2d.textAlign = "center";
+          ctx2d.textBaseline = "middle";
+          ctx2d.fillText(tag, tp.sx, y0 - 9.5);
+        }
+
+        // 0.5. Закріплені 3D термо-мітки (P1..P4) з живим порівнянням ΔT до прицілу!
+        if (this.pins.length && this._lastCamPose) {
+          const curT = this.spot ? this.spot.tAppC : null;
+          for (let i = 0; i < this.pins.length; i++) {
+            const p = this.pins[i];
+            if (p.era !== currentEra) continue;
+            const pr = this._project3D(p.x, p.y, p.z, this._lastCamPose);
+            if (!pr || pr.sx < -40 || pr.sx > W + 40 || pr.sy < -20 || pr.sy > H + 20) continue;
+
+            // Точка + ромб
+            ctx2d.fillStyle = "#52f6ff";
+            ctx2d.strokeStyle = "#08121e";
+            ctx2d.lineWidth = 1.6;
+            ctx2d.beginPath();
+            ctx2d.moveTo(pr.sx, pr.sy - 6);
+            ctx2d.lineTo(pr.sx + 6, pr.sy);
+            ctx2d.lineTo(pr.sx, pr.sy + 6);
+            ctx2d.lineTo(pr.sx - 6, pr.sy);
+            ctx2d.closePath();
+            ctx2d.fill();
+            ctx2d.stroke();
+
+            const dStr = (curT !== null && Number.isFinite(curT))
+              ? ` (Δ${(curT - p.tAppC) >= 0 ? "+" : ""}${(curT - p.tAppC).toFixed(1)}°)`
+              : "";
+            const txt = `P${p.id} ${this._fmtT(p.tAppC)}${dStr} ✕`;
+            ctx2d.font = "700 10.5px monospace";
+            const tw = ctx2d.measureText(txt).width + 10;
+            const rx = Math.max(6, Math.min(W - tw - 6, pr.sx + 9));
+            const ry = Math.max(6, Math.min(H - 22, pr.sy - 9));
+            const box = { x: rx, y: ry, w: tw, h: 18 };
+            this._pinHitBoxes.push({ id: p.id, rect: box });
+            ctx2d.fillStyle = "rgba(8,18,28,0.86)";
+            ctx2d.fillRect(rx, ry, tw, 18);
+            ctx2d.strokeStyle = "rgba(82,246,255,0.75)";
+            ctx2d.lineWidth = 1.0;
+            ctx2d.strokeRect(rx, ry, tw, 18);
+            ctx2d.fillStyle = "#bafaff";
+            ctx2d.textAlign = "left";
+            ctx2d.textBaseline = "middle";
+            ctx2d.fillText(txt, rx + 5, ry + 9);
+          }
+        }
 
         // 1. Маркери найгарячішої (MAX ▲) та найхолоднішої (MIN ▼) точок у кадрі
         const drawSpotPin = (sp, isHot) => {
@@ -18247,26 +18644,26 @@
         drawSpotPin(this.maxSpot, true);
         drawSpotPin(this.minSpot, false);
 
-        // 2. Прецизійний центральний приціл-пірометр (перехрестя)
-        const rRet = 18;
+        // 2. Прецизійний центральний приціл-пірометр (з далекомірними мітками при зумі!)
+        const rRet = this.zoomSmooth > 1.5 ? 22 : 18;
         ctx2d.strokeStyle = "rgba(0,0,0,0.75)";
         ctx2d.lineWidth = 3.4;
         ctx2d.beginPath();
         ctx2d.arc(cx, cy, rRet, 0, Math.PI * 2);
-        ctx2d.moveTo(cx - rRet - 9, cy); ctx2d.lineTo(cx - 5, cy);
-        ctx2d.moveTo(cx + 5, cy); ctx2d.lineTo(cx + rRet + 9, cy);
-        ctx2d.moveTo(cx, cy - rRet - 9); ctx2d.lineTo(cx, cy - 5);
-        ctx2d.moveTo(cx, cy + 5); ctx2d.lineTo(cx, cy + rRet + 9);
+        ctx2d.moveTo(cx - rRet - 11, cy); ctx2d.lineTo(cx - 5, cy);
+        ctx2d.moveTo(cx + 5, cy); ctx2d.lineTo(cx + rRet + 11, cy);
+        ctx2d.moveTo(cx, cy - rRet - 11); ctx2d.lineTo(cx, cy - 5);
+        ctx2d.moveTo(cx, cy + 5); ctx2d.lineTo(cx, cy + rRet + 11);
         ctx2d.stroke();
 
         ctx2d.strokeStyle = "#ffffff";
         ctx2d.lineWidth = 1.5;
         ctx2d.beginPath();
         ctx2d.arc(cx, cy, rRet, 0, Math.PI * 2);
-        ctx2d.moveTo(cx - rRet - 9, cy); ctx2d.lineTo(cx - 5, cy);
-        ctx2d.moveTo(cx + 5, cy); ctx2d.lineTo(cx + rRet + 9, cy);
-        ctx2d.moveTo(cx, cy - rRet - 9); ctx2d.lineTo(cx, cy - 5);
-        ctx2d.moveTo(cx, cy + 5); ctx2d.lineTo(cx, cy + rRet + 9);
+        ctx2d.moveTo(cx - rRet - 11, cy); ctx2d.lineTo(cx - 5, cy);
+        ctx2d.moveTo(cx + 5, cy); ctx2d.lineTo(cx + rRet + 11, cy);
+        ctx2d.moveTo(cx, cy - rRet - 11); ctx2d.lineTo(cx, cy - 5);
+        ctx2d.moveTo(cx, cy + 5); ctx2d.lineTo(cx, cy + rRet + 11);
         ctx2d.stroke();
 
         ctx2d.fillStyle = "#ffec58";
@@ -18274,21 +18671,25 @@
         ctx2d.arc(cx, cy, 2.0, 0, Math.PI * 2);
         ctx2d.fill();
 
-        // 3. Точне цифрове показання температури прямо біля прицілу + картка фізики точки
+        // Бейдж активного зуму зліва від прицілу (коли > 1×)
+        if (this.zoomSmooth > 1.08) {
+          const zTxt = `${this.zoomLevels[this.zoomIdx]}×`;
+          drawRoundRect({ x: cx - rRet - 44, y: cy - 11, w: 32, h: 22 }, "rgba(10,16,26,0.86)", "#76e4ff", zTxt, "800 11px monospace");
+        }
+
+        // 3. Цифрове показання температури + наукова картка + живий графік профілю температури
         if (this.spot) {
           const sp = this.spot;
           const mainT = this._fmtT(sp.tAppC);
           ctx2d.font = "800 18px monospace";
           const mW = ctx2d.measureText(mainT).width + 18;
-          const bx = cx + rRet + 12;
-          const by = cy - 15;
-          drawRoundRect({ x: bx, y: by, w: mW, h: 30 }, "rgba(10,14,22,0.88)", "#ffce54", mainT, "800 18px monospace");
+          drawRoundRect({ x: cx + rRet + 12, y: cy - 15, w: mW, h: 30 }, "rgba(10,14,22,0.88)", "#ffce54", mainT, "800 18px monospace");
 
-          // Компактна інфо-картка поверхні під прицілом
-          const cardW = Math.min(340, W - 28);
-          const cardH = 54;
+          const hasHist = this.history.length >= 4;
+          const cardW = Math.min(352, W - 26);
+          const cardH = hasHist ? 82 : 56;
           const cardX = Math.floor(cx - cardW * 0.5);
-          const cardY = Math.min(H - 138, Math.floor(cy + rRet + 18));
+          const cardY = Math.min(H - cardH - 12, Math.floor(cy + rRet + 18));
           drawRoundRect({ x: cardX, y: cardY, w: cardW, h: cardH }, "rgba(10,14,22,0.88)", "rgba(255,198,92,0.72)", "", "12px sans-serif");
 
           ctx2d.textAlign = "left";
@@ -18299,33 +18700,78 @@
 
           const distTxt = sp.isSky ? "∞" : `${sp.distM.toFixed(1)} м`;
           const tauPct = Math.round((sp.tau || 1.0) * 100);
-          ctx2d.font = "600 11px monospace";
+          const fluxW = Math.round(sp.radFluxWm2 || 0);
+          ctx2d.font = "600 10.5px monospace";
           ctx2d.fillStyle = "#b8daf8";
           ctx2d.fillText(
-            `Tпов:${this._fmtT(sp.tSurfC)}  ε=${sp.emiss.toFixed(2)}  d=${distTxt}  τ=${tauPct}%`,
+            `Tпов:${this._fmtT(sp.tSurfC)} ε=${sp.emiss.toFixed(2)} d=${distTxt} τ=${tauPct}% ${fluxW}Вт/м²`,
             cardX + 10,
-            cardY + 24
+            cardY + 23
           );
 
+          // Третій рядок: матеріал + повітря + точка роси (або ΔT до останньої мітки!)
+          const lastPin = this.pins.length ? this.pins[this.pins.length - 1] : null;
+          const extraTxt = (lastPin && lastPin.era === currentEra)
+            ? `Δ до P${lastPin.id}: ${(sp.tAppC - lastPin.tAppC) >= 0 ? "+" : ""}${(sp.tAppC - lastPin.tAppC).toFixed(1)}°C`
+            : `Роса ${this._fmtT(env.dewPointC)}`;
           ctx2d.font = "600 10.5px sans-serif";
-          ctx2d.fillStyle = "#8cb4d8";
+          ctx2d.fillStyle = (lastPin && lastPin.era === currentEra) ? "#7ef8ff" : "#8cb4d8";
           ctx2d.fillText(
-            `${sp.material} · Повітря ${this._fmtT(env.tAir)} · Вітер ${env.windMs.toFixed(1)} м/с`,
+            `${sp.material} · Повітря ${this._fmtT(env.tAir)} · ${extraTxt}`,
             cardX + 10,
             cardY + 38
           );
+
+          // Живий осцилограф профілю температури (останні ~3.3 сек)
+          if (hasHist) {
+            const gx = cardX + 10, gy = cardY + 55, gw = cardW - 20, gh = 20;
+            ctx2d.fillStyle = "rgba(4,8,14,0.72)";
+            ctx2d.fillRect(gx, gy, gw, gh);
+            ctx2d.strokeStyle = "rgba(130,175,215,0.28)";
+            ctx2d.lineWidth = 1;
+            ctx2d.strokeRect(gx, gy, gw, gh);
+
+            let hMin = 1e9, hMax = -1e9;
+            for (let i = 0; i < this.history.length; i++) {
+              const v = this.history[i];
+              if (v < hMin) hMin = v;
+              if (v > hMax) hMax = v;
+            }
+            const hSpan = Math.max(4.0, hMax - hMin);
+            const hMid = (hMin + hMax) * 0.5;
+            const loG = hMid - hSpan * 0.55, hiG = hMid + hSpan * 0.55;
+
+            ctx2d.beginPath();
+            for (let i = 0; i < this.history.length; i++) {
+              const fx = gx + (i / (this.history.length - 1)) * gw;
+              const nf = Math.max(0, Math.min(1, (this.history[i] - loG) / Math.max(0.5, hiG - loG)));
+              const fy = gy + gh - 2 - nf * (gh - 4);
+              if (i === 0) ctx2d.moveTo(fx, fy);
+              else ctx2d.lineTo(fx, fy);
+            }
+            ctx2d.strokeStyle = "#ffd258";
+            ctx2d.lineWidth = 1.6;
+            ctx2d.stroke();
+
+            // Підписи мінімуму й максимуму на графіку
+            ctx2d.font = "700 9px monospace";
+            ctx2d.fillStyle = "rgba(180,220,255,0.82)";
+            ctx2d.textAlign = "left";
+            ctx2d.textBaseline = "top";
+            ctx2d.fillText(`${Math.round(hMax)}°`, gx + 3, gy + 1);
+            ctx2d.textBaseline = "bottom";
+            ctx2d.fillText(`${Math.round(hMin)}°`, gx + 3, gy + gh - 1);
+          }
         }
 
-        // 4. Вертикальна термошкала (Color Bar) справа на екрані
+        // 4. Вертикальна термошкала (Color Bar) справа
         const barW = 14;
         const barH = Math.min(180, Math.max(106, Math.floor(H * 0.28)));
-        const barX = (mapRect && W >= 620)
-          ? (W - mapRect.w - 36)
-          : (W - 26);
+        const barX = (mapRect && W >= 620) ? (W - mapRect.w - 36) : (W - 26);
         const barY = Math.max(66, Math.floor(cy - barH * 0.5));
 
         const grad = ctx2d.createLinearGradient(0, barY + barH, 0, barY);
-        for (let s = 0; s <= 10; s++) grad.addColorStop(s / 10, this._palColorCss(s / 10));
+        for (let s = 0; s <= 12; s++) grad.addColorStop(s / 12, this._palColorCss(s / 12));
         ctx2d.fillStyle = "rgba(8,12,20,0.82)";
         ctx2d.fillRect(barX - 4, barY - 20, barW + 8, barH + 40);
         ctx2d.fillStyle = grad;
@@ -18334,7 +18780,6 @@
         ctx2d.lineWidth = 1.2;
         ctx2d.strokeRect(barX, barY, barW, barH);
 
-        // Позначки MAX / MIN на шкалі
         ctx2d.font = "700 10px monospace";
         ctx2d.textAlign = "right";
         ctx2d.textBaseline = "middle";
@@ -18343,7 +18788,6 @@
         ctx2d.fillStyle = "#8ee8ff";
         ctx2d.fillText(`${Math.round(this.spanMin)}°`, barX + barW + 2, barY + barH + 11);
 
-        // Поточна стрілка температури прицілу на шкалі
         if (this.spot) {
           const nf = Math.max(0, Math.min(1, (this.spot.tAppC - this.spanMin) / Math.max(2.0, this.spanMax - this.spanMin)));
           const ty = barY + barH * (1.0 - nf);
@@ -18356,36 +18800,62 @@
           ctx2d.fill();
         }
 
-        // 5. Компактна панель керування тепловізором (Палітра / AGC / MSX / NUC / Закрити)
-        const bH = 30;
-        const narrow = W < 500;
-        const pW = narrow ? 88 : 112;
-        const aW = narrow ? 54 : 78;
-        const mW = narrow ? 48 : 66;
-        const nW = 42;
-        const cW = 28;
+        // 5. Адаптивна панель керування тепловізором (1 рядок на ПК / 2 компактні рядки на вузькому телефоні)
+        const bH = 29;
         const gap = 4;
-        const totW = pW + aW + mW + nW + cW + gap * 4;
-        const barTopY = (W < 640 && mapRect)
-          ? Math.max(66, Math.floor(cy - rRet - 58))
-          : 12;
-        const sx0 = Math.max(8, Math.min(W - totW - 8, Math.floor(cx - totW * 0.5)));
+        const hasPins = this.pins.length > 0;
+        const zLbl = `🔍${this.zoomLevels[this.zoomIdx]}×`;
+        const pinLbl = hasPins ? `📌${this.pins.length}` : "📌";
+        let rPal, rZoom, rAgc, rMsx, rPin, rClr = null, rNuc, rCls;
+        const tFont = W < 540 ? "700 10.5px sans-serif" : "700 11px sans-serif";
 
-        const rPal = { x: sx0, y: barTopY, w: pW, h: bH };
-        const rAgc = { x: rPal.x + pW + gap, y: barTopY, w: aW, h: bH };
-        const rMsx = { x: rAgc.x + aW + gap, y: barTopY, w: mW, h: bH };
-        const rNuc = { x: rMsx.x + mW + gap, y: barTopY, w: nW, h: bH };
-        const rCls = { x: rNuc.x + nW + gap, y: barTopY, w: cW, h: bH };
-        this._hudBtns = { pal: rPal, agc: rAgc, msx: rMsx, nuc: rNuc, close: rCls };
+        if (W >= 680) {
+          const pW = 108, zW = 48, aW = 74, mW = 54, pinW = 42, clrW = hasPins ? 30 : 0, nW = 40, cW = 28;
+          const cntGap = hasPins ? 7 : 6;
+          const totW = pW + zW + aW + mW + pinW + clrW + nW + cW + gap * cntGap;
+          const sx0 = Math.max(8, Math.min(W - totW - 8, Math.floor(cx - totW * 0.5)));
+          const y0 = 12;
+          let x = sx0;
+          rPal  = { x, y: y0, w: pW, h: bH }; x += pW + gap;
+          rZoom = { x, y: y0, w: zW, h: bH }; x += zW + gap;
+          rAgc  = { x, y: y0, w: aW, h: bH }; x += aW + gap;
+          rMsx  = { x, y: y0, w: mW, h: bH }; x += mW + gap;
+          rPin  = { x, y: y0, w: pinW, h: bH }; x += pinW + gap;
+          if (hasPins) { rClr = { x, y: y0, w: clrW, h: bH }; x += clrW + gap; }
+          rNuc  = { x, y: y0, w: nW, h: bH }; x += nW + gap;
+          rCls  = { x, y: y0, w: cW, h: bH };
+        } else {
+          // Компактна дворядкова панель над прицілом (не накладається ні на кнопки, ні на міні-карту!)
+          const y1 = Math.max(66, Math.floor(cy - rRet - 78));
+          const y2 = y1 + bH + 4;
+          const pW = 96, zW = 48, aW = 54, cW = 30;
+          const wRow1 = pW + zW + aW + cW + gap * 3;
+          let x1 = Math.floor(cx - wRow1 * 0.5);
+          rPal  = { x: x1, y: y1, w: pW, h: bH }; x1 += pW + gap;
+          rZoom = { x: x1, y: y1, w: zW, h: bH }; x1 += zW + gap;
+          rAgc  = { x: x1, y: y1, w: aW, h: bH }; x1 += aW + gap;
+          rCls  = { x: x1, y: y1, w: cW, h: bH };
 
-        const tFont = narrow ? "700 10px sans-serif" : "700 11px sans-serif";
-        drawRoundRect(rPal, "rgba(22,28,42,0.90)", "#ffb84c", narrow ? pal.short : `🎨 ${pal.name}`, tFont);
-        drawRoundRect(rAgc, this.autoGain ? "rgba(26,118,92,0.92)" : "rgba(38,48,66,0.90)", this.autoGain ? "#88ffc8" : "#a8c4e0", this.autoGain ? (narrow ? "AGC" : "AGC: АВТО") : "ФІКС.", tFont);
-        drawRoundRect(rMsx, this.msxMode ? "rgba(32,102,164,0.92)" : "rgba(38,48,66,0.90)", this.msxMode ? "#92dcff" : "#a8c4e0", this.msxMode ? "MSX" : "MSX:0", tFont);
-        drawRoundRect(rNuc, "rgba(42,50,68,0.90)", "#ffd27a", "NUC", tFont);
-        drawRoundRect(rCls, "rgba(168,42,46,0.92)", "#ffadad", "✕", "700 13px sans-serif");
+          const mW = 54, pinW = 46, clrW = hasPins ? 32 : 0, nW = 44;
+          const wRow2 = mW + pinW + clrW + nW + gap * (hasPins ? 3 : 2);
+          let x2 = Math.floor(cx - wRow2 * 0.5);
+          rMsx = { x: x2, y: y2, w: mW, h: bH }; x2 += mW + gap;
+          rPin = { x: x2, y: y2, w: pinW, h: bH }; x2 += pinW + gap;
+          if (hasPins) { rClr = { x: x2, y: y2, w: clrW, h: bH }; x2 += clrW + gap; }
+          rNuc = { x: x2, y: y2, w: nW, h: bH };
+        }
 
-        // Банер механічного калібрування NUC
+        this._hudBtns = { pal: rPal, zoom: rZoom, agc: rAgc, msx: rMsx, pin: rPin, clr: rClr, nuc: rNuc, close: rCls };
+
+        drawRoundRect(rPal,  "rgba(22,28,42,0.90)", "#ffb84c", `🎨 ${pal.name}`, tFont);
+        drawRoundRect(rZoom, this.zoomIdx > 0 ? "rgba(26,104,158,0.92)" : "rgba(38,48,66,0.90)", this.zoomIdx > 0 ? "#8cf0ff" : "#b8d2ee", zLbl, tFont);
+        drawRoundRect(rAgc,  this.autoGain ? "rgba(26,118,92,0.92)" : "rgba(38,48,66,0.90)", this.autoGain ? "#88ffc8" : "#a8c4e0", this.autoGain ? (W < 680 ? "AGC" : "AGC: АВТО") : "ФІКС.", tFont);
+        drawRoundRect(rMsx,  this.msxMode ? "rgba(32,102,164,0.92)" : "rgba(38,48,66,0.90)", this.msxMode ? "#92dcff" : "#a8c4e0", this.msxMode ? "MSX" : "MSX:0", tFont);
+        drawRoundRect(rPin,  hasPins ? "rgba(22,112,134,0.92)" : "rgba(38,48,66,0.90)", hasPins ? "#76f8ff" : "#b8d2ee", pinLbl, tFont);
+        if (rClr) drawRoundRect(rClr, "rgba(132,46,48,0.90)", "#ffb6b6", "🗑", tFont);
+        drawRoundRect(rNuc,  "rgba(42,50,68,0.90)", "#ffd27a", "NUC", tFont);
+        drawRoundRect(rCls,  "rgba(168,42,46,0.92)", "#ffadad", "✕", "700 13px sans-serif");
+
         if (this.nucTimer > 0.02) {
           const nw = 236;
           drawRoundRect({ x: cx - nw * 0.5, y: cy - 52, w: nw, h: 24 }, "rgba(18,22,30,0.94)", "#ffd269", "⚙ КАЛІБРУВАННЯ ШТОРКИ NUC...", "700 11px monospace");
@@ -18424,7 +18894,7 @@
     }
 
     let W = window.innerWidth, H = window.innerHeight, DPR = 1;
-    let FOV = 500, HALF_W = W * 0.5, HALF_H = H * 0.5;
+    let BASE_FOV = 500, FOV = 500, HALF_W = W * 0.5, HALF_H = H * 0.5;
     const NEAR = 0.45;
 
     let world = null;
@@ -18441,7 +18911,8 @@
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
       glRenderer.resize(W, H, DPR);
 
-      FOV = Math.min(W, H) * 1.05;
+      BASE_FOV = Math.min(W, H) * 1.05;
+      FOV = BASE_FOV * ((typeof thermalCam !== "undefined" && thermalCam && thermalCam.active) ? thermalCam.zoomSmooth : 1.0);
       HALF_W = W * 0.5;
       HALF_H = H * 0.5;
 
@@ -21464,11 +21935,12 @@
         if (st.kind === "look") {
           const ddx = px - st.x, ddy = py - st.y;
           st.moved += Math.hypot(ddx, ddy);
-          const dyaw = ddx * 0.0055;
+          const zInv = thermalCam.active ? (1.0 / Math.max(1.0, thermalCam.zoomSmooth)) : 1.0;
+          const dyaw = ddx * 0.0055 * zInv;
           if (zaz.inCar) zaz.lookYaw = Math.max(-2.1, Math.min(2.1, zaz.lookYaw + dyaw));
           else if (metrotram.ridingTram) metrotram.rideLookYaw += dyaw;
           else yaw += dyaw;
-          pitch = Math.max(-1.25, Math.min(1.15, pitch - ddy * 0.0045));
+          pitch = Math.max(-1.25, Math.min(1.15, pitch - ddy * 0.0045 * zInv));
           st.x = px; st.y = py;
         } else if (st.kind === "btn") {
           const mbtn = hitMoveBtn(px, py);
@@ -21513,11 +21985,12 @@
       } else if (mouseDrag) {
         const ddx = e.clientX - lastMouseX, ddy = e.clientY - lastMouseY;
         mouseMoved += Math.hypot(ddx, ddy);
-        const dyaw = ddx * 0.005;
+        const zInv = thermalCam.active ? (1.0 / Math.max(1.0, thermalCam.zoomSmooth)) : 1.0;
+        const dyaw = ddx * 0.005 * zInv;
         if (zaz.inCar) zaz.lookYaw = Math.max(-2.1, Math.min(2.1, zaz.lookYaw + dyaw));
         else if (metrotram.ridingTram) metrotram.rideLookYaw += dyaw;
         else yaw += dyaw;
-        pitch = Math.max(-1.25, Math.min(1.15, pitch - ddy * 0.004));
+        pitch = Math.max(-1.25, Math.min(1.15, pitch - ddy * 0.004 * zInv));
         lastMouseX = e.clientX; lastMouseY = e.clientY;
       }
     });
@@ -21533,6 +22006,11 @@
       }
       mouseBtnHeld = null;
     });
+    canvas.addEventListener("wheel", (e) => {
+      if (!thermalCam.active || fullMap.isOpen || settingsModal.classList.contains("open") || chatModal.classList.contains("open") || uiVis.isOpen) return;
+      e.preventDefault();
+      thermalCam.stepZoomClamp(e.deltaY < 0 ? 1 : -1);
+    }, { passive: false });
 
     window.addEventListener("keydown", (e) => {
       if (fullMap.isOpen) {
@@ -21619,6 +22097,12 @@
         thermalCam.toggleAutoGain();
       } else if (k === "Digit7" && thermalCam.active) {
         thermalCam.toggleMSX();
+      } else if (k === "Digit8" && thermalCam.active) {
+        thermalCam.nextZoom(1);
+      } else if (k === "Digit9" && thermalCam.active) {
+        thermalCam.dropPin();
+      } else if (k === "Digit0" && thermalCam.active) {
+        thermalCam.clearPins();
       } else if (k === "KeyO") {
         sfx.toggle(true);
       } else if (k === "Space" && zaz.inCar && zaz.hoverMode) {
@@ -21841,7 +22325,9 @@
             }
           }
         }
+        FOV = BASE_FOV * (thermalCam.active ? thermalCam.zoomSmooth : 1.0);
         thermalCam.updateTelemetry(dt, camX, camY, camZ, cosY, sinY, cosP, sinP, now * 0.001);
+        FOV = BASE_FOV * (thermalCam.active ? thermalCam.zoomSmooth : 1.0);
         glRenderer.bakeStatic(
           aw, currentEra === 1972 ? aw.props : PROPS, terrain,
           currentEra, timeIdx, seasons.idx, theme, seasonTheme, weather.idx
@@ -22292,7 +22778,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v34.1 | Тепловізор LWIR + MSX контури та контраст будівель`;
+        zaz.bannerText = `WebGL v35 | Тепловізор PRO: зум 4×, 6 палітр, 3D-мітки ΔT і теплові сліди`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
