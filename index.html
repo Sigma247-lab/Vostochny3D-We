@@ -1190,7 +1190,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>J</b> (або <b>4</b>) Тепловізор LWIR (<b>5</b> палітра, <b>6</b> авто-шкала), <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>J</b> (або <b>4</b>) Тепловізор LWIR (<b>5</b> палітра, <b>6</b> авто-шкала, <b>7</b> контури MSX), <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -10062,6 +10062,7 @@
         this.layers = {};
         this.dynMesh = new MeshBuilder(8192);
         if (!this.gl) return;
+        this.hasDeriv = !!this.gl.getExtension("OES_standard_derivatives");
         this._initShaders();
       }
 
@@ -10103,7 +10104,8 @@
             vToCam = d;
           }
         `;
-        const fsWorld = `
+        const derivHdr = this.hasDeriv ? "#extension GL_OES_standard_derivatives : enable\n#define HAS_DERIV 1\n" : "";
+        const fsWorld = derivHdr + `
           precision mediump float;
           uniform vec3 uFogCol;
           uniform vec2 uFogRange;
@@ -10365,7 +10367,7 @@
             vec3 col = mix(baseCol, effFogCol, f * f * (1.0 - beamFogCut));
 
             // ================================================================
-            // РЕАЛЬНА ФІЗИКА ТЕПЛОВІЗОРА LWIR (8–14 мкм, Стефан-Больцман + енергобаланс)
+            // РЕАЛЬНА ФІЗИКА ТЕПЛОВІЗОРА LWIR (8–14 мкм, Стефан-Больцман + MSX)
             // ================================================================
             if (uThCfg.x > 0.5) {
               float tAir    = uThEnv.x;
@@ -10375,99 +10377,168 @@
               float tSkyHor = uThAtm.x;
               float atmAlp  = uThAtm.y;
               float tIndoor = uThAtm.z;
+              float msxOn   = step(1.5, uThAtm.w);
+              float is1972  = step(0.5, uThAtm.w - 2.0 * msxOn);
               float isWin   = step(1.5, uSeasonIdx) * (1.0 - step(2.5, uSeasonIdx));
 
               float lumV   = dot(vCol, vec3(0.299, 0.587, 0.114));
-              float nMacro = vnoise(vWorldPos.xz * 0.16 + vec2(vWorldPos.y * 0.22, 0.0));
+              float nMacro = vnoise(vWorldPos.xz * 0.14 + vec2(vWorldPos.y * 0.18, 0.0));
               float nFine  = vnoise(vWorldPos.xz * 1.15 + vec2(0.0, vWorldPos.y * 0.95));
 
+              // Геометрична нормаль поверхні в реальному часі (дах vs стіна, кут сонця та вітру!)
+              #ifdef HAS_DERIV
+              vec3 dpx = dFdx(vWorldPos);
+              vec3 dpy = dFdy(vWorldPos);
+              vec3 rawN = cross(dpx, dpy);
+              float nLen = length(rawN);
+              vec3 surfN = (nLen > 1e-6) ? (rawN / nLen) : vec3(0.0, 1.0, 0.0);
+              if (dot(surfN, -vToCam) < 0.0) surfN = -surfN;
+              float isHoriz = smoothstep(0.52, 0.78, abs(surfN.y));
+              #else
+              vec3 surfN = vec3(0.0, (uLayerId < 2.5) ? 1.0 : 0.0, 1.0);
+              float isHoriz = (uLayerId < 2.5) ? 1.0 : 0.0;
+              #endif
+
               // За замовчуванням: бетон / фасад
-              float albedo = clamp(0.18 + lumV * 0.58, 0.10, 0.86);
+              float albedo = clamp(0.22 + lumV * 0.45, 0.12, 0.82);
               float emiss  = 0.93;
-              float svf    = 0.52;
+              float svf    = 0.50;
               float uInt   = 0.0;
               float qInt   = 0.0;
               float qEvap  = 0.0;
-              float sunFac = clamp(0.28 + lumV * 0.72, 0.12, 1.0) * (0.88 + 0.24 * nMacro);
+              float sunFac = max(0.0, dot(surfN, uSunDir));
               float tRefl  = mix(tAir, tSkyZen, 0.45);
+              float tBias  = 0.0;
               bool capSnow = false;
 
               if (uLayerId < 1.5) {
                 // Земля, газони, парки, спортивні майданчики, сніг
-                emiss = isWin > 0.5 ? 0.98 : 0.97;
-                albedo = isWin > 0.5 ? 0.84 : (uLayerId > 0.5 ? 0.22 : 0.26);
-                svf = 0.96;
-                sunFac = max(0.0, uSunDir.y) * (0.90 + 0.20 * nMacro);
-                qEvap = uWetness * 68.0 + (1.0 - isWin) * 28.0 * clamp(solW / 600.0, 0.0, 1.0);
-                tRefl = tSkyZen;
+                emiss  = isWin > 0.5 ? 0.98 : 0.97;
+                albedo = isWin > 0.5 ? 0.84 : (uLayerId > 0.5 ? 0.22 : 0.27);
+                svf    = 0.96;
+                sunFac = max(0.0, dot(surfN, uSunDir)) * (0.90 + 0.20 * nMacro);
+                qEvap  = uWetness * 68.0 + (1.0 - isWin) * 32.0 * clamp(solW / 550.0, 0.0, 1.0);
+                tRefl  = tSkyZen;
+                tBias  = (nMacro - 0.5) * 1.6;
                 if (isWin > 0.5) capSnow = true;
               } else if (uLayerId < 2.5) {
-                // Асфальт доріг і тротуарів (темний, сильно гріється на сонці + мокрі калюжі)
+                // Асфальт доріг і тротуарів (темний, гріється на сонці + мокрі калюжі)
                 float puddle = (uWetness > 0.05) ? smoothstep(0.45, 0.72, vnoise(vWorldPos.xz * 0.11 + vec2(3.1, 7.4))) * uWetness : 0.0;
-                emiss = mix(0.95, 0.96, puddle);
+                emiss  = mix(0.95, 0.96, puddle);
                 albedo = mix(0.12, 0.18, puddle);
-                svf = 0.98;
-                sunFac = max(0.0, uSunDir.y) * (0.94 + 0.12 * nMacro);
-                qEvap = uWetness * (58.0 + 75.0 * puddle);
-                // Волога калюжа при пологому куті відбиває холодне небо в ІЧ!
+                svf    = 0.98;
+                sunFac = max(0.0, dot(surfN, uSunDir)) * (0.94 + 0.12 * nMacro);
+                qEvap  = uWetness * (58.0 + 75.0 * puddle);
                 float fres = pow(1.0 - clamp(-viewDir.y, 0.0, 1.0), 3.0);
-                emiss = mix(emiss, 0.68, puddle * fres * 0.75);
-                tRefl = tSkyZen;
+                emiss  = mix(emiss, 0.68, puddle * fres * 0.75);
+                tRefl  = tSkyZen;
+                tBias  = (nMacro - 0.5) * 1.4;
               } else if (uLayerId > 6.5 && uLayerId < 7.5) {
                 // Бетонні 3D-бордюри
                 emiss = 0.93; albedo = 0.44; svf = 0.78;
-                sunFac = max(0.0, uSunDir.y * 0.75 + 0.20);
+                sunFac = max(0.0, dot(surfN, uSunDir)) * 0.85 + 0.10;
                 qEvap = uWetness * 35.0;
                 tRefl = mix(tAir, tSkyZen, 0.65);
+                tBias = 0.65 - isHoriz * 0.85;
               } else if (uLayerId < 4.5) {
                 // Будівлі (стіни, дахи, інтер’єри), дерева, станції СТ
                 float isTreeFoliage = step(vCol.r + 0.04, vCol.g) * step(vCol.b + 0.03, vCol.g) * step(0.14, vCol.g);
                 if (isTreeFoliage > 0.5 && uLayerId < 3.5) {
-                  // Живе листя дерев (транспірація охолоджує крону в спеку!)
-                  emiss = 0.97; albedo = 0.25; svf = 0.72;
-                  qEvap = 42.0 * clamp(solW / 500.0, 0.0, 1.0) + uWetness * 45.0;
+                  // Живе листя дерев (транспірація охолоджує крону в спеку, контрастує зі стінами)
+                  emiss = 0.97; albedo = 0.25; svf = 0.75;
+                  sunFac = clamp(0.25 + 0.65 * max(0.0, dot(surfN, uSunDir)), 0.15, 0.95);
+                  qEvap = 52.0 * clamp(solW / 450.0, 0.0, 1.0) + uWetness * 45.0;
+                  tBias = -1.2 + (nFine - 0.5) * 1.8;
                 } else if (uLayerId > 3.5) {
                   // Метротрам: сталеві рейки (низька ε) + бетон станцій
                   float isRail = step(lumV, 0.34) * step(abs(vCol.r - vCol.b), 0.08);
-                  emiss = mix(0.92, 0.62, isRail);
+                  emiss  = mix(0.92, 0.60, isRail);
                   albedo = mix(0.38, 0.34, isRail);
-                  svf = 0.85;
-                  uInt = 1.6 * (1.0 - isRail);
-                  tRefl = mix(tAir, tSkyZen, 0.75);
+                  svf    = mix(0.55, 0.95, isHoriz);
+                  uInt   = 1.8 * (1.0 - isRail);
+                  tRefl  = mix(tAir, tSkyZen, 0.75);
                 } else {
-                  // Стіни та дахи будівель + теплі внутрішні приміщення
-                  emiss = isWin > 0.5 && lumV > 0.76 ? 0.97 : 0.93;
-                  albedo = clamp(0.24 + lumV * 0.52, 0.14, 0.84);
-                  // Міжпанельні шви тепліші (містки холоду / витік тепла взимку!)
-                  float panelSeam = 1.0 - smoothstep(0.0, 0.08, abs(fract(vWorldPos.y * 0.345) - 0.5));
-                  uInt = 1.55 + panelSeam * 1.45;
-                  svf = 0.50;
-                  sunFac = clamp(0.18 + lumV * 0.78, 0.08, 1.0);
-                  if (uThAtm.w > 0.5) uInt = 0.95; // 1972 МТФ
+                  // Стіни та дахи будівель: реальна різниця між дахом, сонячною/тіньовою стіною, швами й цоколем!
+                  float isRoof = isHoriz;
+                  float windFace = dot(surfN.xz, normalize(vec2(0.76, 0.65)));
+                  float bldgVar = vnoise(floor(vWorldPos.xz * 0.028) + vec2(5.3, 1.7));
+                  float isBrick = smoothstep(0.04, 0.14, vCol.r - vCol.b);
+                  float isSlate = smoothstep(0.03, 0.12, vCol.b - vCol.r);
+
+                  if (isRoof > 0.5) {
+                    emiss  = isWin > 0.5 ? 0.98 : 0.93;
+                    albedo = isWin > 0.5 ? 0.84 : 0.16;
+                    svf    = 1.0;
+                    uInt   = 1.15;
+                    sunFac = max(0.0, uSunDir.y);
+                    tRefl  = tSkyZen;
+                    if (isWin > 0.5) capSnow = true;
+                  } else {
+                    emiss  = 0.93;
+                    albedo = clamp(0.26 + lumV * 0.32 - isBrick * 0.10, 0.18, 0.70);
+                    svf    = 0.44;
+                    // Міжпанельні горизонтальні й вертикальні шви (реальні містки холоду / витоки тепла панельок!)
+                    float hSeam = 1.0 - smoothstep(0.0, 0.095, abs(fract(vWorldPos.y * 0.345) - 0.5));
+                    float vSeam = 1.0 - smoothstep(0.0, 0.065, abs(fract((vWorldPos.x + vWorldPos.z) * 0.27) - 0.5));
+                    float seamBoost = max(hSeam, vSeam * 0.65);
+                    float plinthHeat = smoothstep(3.2, 0.4, max(0.0, vWorldPos.y - uCam.y + 4.0)) * 0.55;
+                    uInt   = 1.35 + bldgVar * 1.05 + seamBoost * 2.15 + plinthHeat * 1.1;
+                    #ifdef HAS_DERIV
+                    sunFac = max(0.0, dot(surfN, uSunDir)) * 0.88 + 0.12;
+                    #else
+                    sunFac = clamp((lumV - 0.22) * 1.45, 0.08, 1.0);
+                    #endif
+                    tBias  = -windFace * 1.45 + (bldgVar - 0.5) * 2.1 + isBrick * 1.1 - isSlate * 0.95 + seamBoost * (tIndoor > tAir + 4.0 ? 1.85 : -0.45);
+                    tRefl  = mix(tAir, tSkyHor, 0.55);
+                  }
+                  if (is1972 > 0.5) uInt *= 0.60;
                 }
               } else if (uLayerId < 5.5) {
-                // Деталі фасадів: освітлені вікна, темне скло, неонові вивіски VARUS/АТБ
-                float isLitWin = step(0.68, vCol.r) * step(0.55, vCol.g) * step(vCol.b, 0.62);
-                float isNeon   = step(0.75, max(vCol.r, vCol.g)) * step(0.32, abs(vCol.r - vCol.b));
-                float isGlass  = step(vCol.r + 0.03, vCol.b) * step(lumV, 0.56);
+                // Деталі фасадів: вікна, рами, лоджії, балкони, двері, вивіски VARUS / АТБ
+                float isLitWin = step(0.64, vCol.r) * step(0.50, vCol.g) * step(vCol.b, 0.64);
+                float isNeon   = step(0.70, max(vCol.r, vCol.g)) * step(0.28, abs(vCol.r - vCol.b));
+                float isGlass  = step(vCol.r + 0.02, vCol.b) * step(lumV, 0.60);
+                float isFrame  = step(0.70, lumV) * (1.0 - step(0.10, abs(vCol.r - vCol.b)));
+                float isDarkD  = step(lumV, 0.28);
+                float coolAir  = smoothstep(-2.0, 12.0, tIndoor - tAir);
+                #ifdef HAS_DERIV
+                sunFac = max(0.0, dot(surfN, uSunDir)) * 0.85 + 0.12;
+                #endif
+
                 if (isLitWin > 0.5) {
-                  emiss = 0.89; uInt = 4.6; qInt = 78.0; tRefl = mix(tAir, tSkyZen, 0.45);
+                  emiss = 0.89; uInt = 5.4; qInt = 115.0; tBias = 2.6;
+                  tRefl = mix(tAir, tSkyHor, 0.40);
                 } else if (isNeon > 0.5) {
-                  emiss = 0.92; uInt = 1.8; qInt = 135.0;
+                  emiss = 0.92; uInt = 2.0; qInt = 165.0; tBias = 3.2;
                 } else if (isGlass > 0.5) {
-                  emiss = 0.88; uInt = 3.2; tRefl = tSkyZen;
+                  emiss = mix(0.80, 0.90, coolAir);
+                  albedo = 0.18;
+                  uInt  = mix(1.2, 5.2, coolAir);
+                  qInt  = coolAir * 42.0;
+                  tRefl = tSkyZen;
+                  tBias = mix(-2.8, 2.2, coolAir);
+                } else if (isFrame > 0.5) {
+                  emiss = 0.94; albedo = 0.72; uInt = 2.6;
+                  tBias = mix(-1.4, 1.35, coolAir);
+                } else if (isDarkD > 0.5) {
+                  emiss = 0.88; albedo = 0.18; uInt = 0.6;
+                  tBias = mix(2.2, -2.4, coolAir);
                 } else {
-                  emiss = 0.93; uInt = 1.6;
+                  emiss = 0.93; albedo = clamp(0.24 + lumV * 0.42, 0.16, 0.72);
+                  uInt = 0.85;
+                  tBias = mix(0.6, -1.75, coolAir);
                 }
               } else if (uLayerId < 6.5) {
                 // Динамічні об’єкти (ЗАЗ-968, трамваї 2М, гравці)
-                emiss = 0.90; albedo = clamp(0.20 + lumV * 0.50, 0.14, 0.75);
+                emiss = 0.90; albedo = clamp(0.20 + lumV * 0.45, 0.14, 0.75);
                 svf = 0.65; tRefl = mix(tAir, tSkyZen, 0.55);
               } else {
                 // Скло вікон 1-го поверху школи №130 (у LWIR 8–14 мкм звичайне скло НЕПРОЗОРЕ!)
-                emiss = 0.88; albedo = 0.18; svf = 0.50;
-                uInt = 3.4; qInt = 12.0;
-                tRefl = mix(tAir, tSkyZen, 0.62);
+                float coolS = smoothstep(-2.0, 12.0, tIndoor - tAir);
+                emiss = mix(0.80, 0.89, coolS); albedo = 0.18; svf = 0.50;
+                uInt = mix(1.4, 4.8, coolS); qInt = coolS * 34.0;
+                tRefl = mix(tAir, tSkyZen, 0.72);
+                tBias = mix(-2.4, 2.0, coolS);
               }
 
               // Фізичний енергобаланс поверхні: Q_sol + Q_int + U_int*(T_in - T_s) = h_c*(T_s - T_air) + h_r*(T_s - T_sky) + Q_evap
@@ -10476,7 +10547,7 @@
               float qSol = (1.0 - albedo) * solW * sunFac;
               float tSkyEff = mix(tSkyHor, tSkyZen, svf);
               float tSurf = (hConv * tAir + hRad * tSkyEff + uInt * tIndoor + qSol + qInt - qEvap) / max(1.0, hConv + hRad + uInt);
-              tSurf += (nFine - 0.5) * 1.15;
+              tSurf += tBias + (nFine - 0.5) * 1.10;
               if (capSnow) tSurf = min(tSurf, 0.0);
 
               // Локальний розподіл тепла на ЗАЗ-968 (задній V4 мотор, вихлоп, шини, фари, антиграв)
@@ -10489,21 +10560,17 @@
                   float lr = dCar.x * cC - dCar.z * sC;
                   float lu = dCar.y;
                   tSurf = max(tSurf, uThCarB.w);
-                  // Задній двигун V4 повітряного охолодження + вихлоп
                   float dEng = length(vWorldPos - uThCarA.xyz);
                   float engW = exp(-dEng * dEng * 1.45);
                   tSurf = mix(tSurf, uThCarA.w, clamp(engW, 0.0, 1.0));
-                  // Колеса / шини (4 зони)
                   float dWheel = min(length(vec2(abs(lr) - 0.72, lf - 1.18)), length(vec2(abs(lr) - 0.72, lf + 1.16)));
                   float wMask = smoothstep(0.54, 0.16, dWheel) * smoothstep(0.82, 0.22, lu);
                   tSurf = mix(tSurf, uThCarC.y, wMask * 0.92);
-                  // Фари (спереду)
                   if (uThCarC.z > tAir + 3.0) {
                     float dHl = length(vec3(abs(lr) - 0.54, lu - 0.68, lf - 1.82));
                     float hlMask = smoothstep(0.38, 0.08, dHl);
                     tSurf = mix(tSurf, uThCarC.z, hlMask);
                   }
-                  // Антиграв-двигуни у польоті
                   if (uThCarC.w > tAir + 5.0) {
                     float hMask = smoothstep(0.55, 0.12, dWheel) * smoothstep(0.65, 0.05, lu);
                     tSurf = max(tSurf, mix(tSurf, uThCarC.w, hMask));
@@ -10522,7 +10589,6 @@
                   if (nd < 1.35) {
                     float kindH = uThHotVal[hi].y;
                     float fall = smoothstep(1.35, 0.18, nd);
-                    // kindH: 1=гравець (голова гарячіша за куртку!), 2=трамвай/ТП/інтер'єр, 3=вогонь/плазма
                     float tgtT = uThHotVal[hi].x;
                     if (kindH < 1.5) {
                       float headBoost = smoothstep(0.28, 0.72, dH.y / yS);
@@ -10538,7 +10604,7 @@
                 }
               }
 
-              // Закон Стефана–Больцмана для LWIR-матриці: пропускання атмосфери + випромінювальна здатність ε + відбитий фон
+              // Закон Стефана–Больцмана для LWIR-матриці: пропускання атмосфери + ε + відбитий фон
               float tau = exp(-atmAlp * vDist);
               float tSK = clamp(tSurf + 273.15, 190.0, 1400.0);
               float tRK = clamp(tRefl + 273.15, 190.0, 420.0);
@@ -10549,12 +10615,28 @@
               float wApp = tau * (emiss * s4 + (1.0 - emiss) * r4) + (1.0 - tau) * a4;
               float tAppC = pow(max(1.0, wApp), 0.25) - 273.15;
 
-              // Реалістичний тепловий шум мікроболометра (NETD ≈ 0.06°C) + легка мікротекстура сенсора
-              float netd = (hash21(floor(gl_FragCoord.xy * 0.5) + vec2(fract(uWorldTime * 11.7) * 97.0, 13.0)) - 0.5) * 0.24;
+              // Тепловий шум мікроболометра (NETD ≈ 0.06°C) + мапінг у палітру
+              float netd = (hash21(floor(gl_FragCoord.xy * 0.5) + vec2(fract(uWorldTime * 11.7) * 97.0, 13.0)) - 0.5) * 0.22;
               float normT = clamp((tAppC + netd - uThCfg.y) / max(2.0, uThCfg.z - uThCfg.y), 0.0, 1.0);
               vec3 thCol = thermalPalette(normT, uThCfg.x);
+
+              // FLIR MSX (Multi-Spectral Dynamic Imaging): підкреслення реальних архітектурних контурів і ребер!
+              if (msxOn > 0.5) {
+                float msxFade = 1.0 - smoothstep(45.0, 220.0, vDist);
+                #ifdef HAS_DERIV
+                float eLum = length(vec2(dFdx(lumV), dFdy(lumV)));
+                float eNrm = length(dFdx(surfN)) + length(dFdy(surfN));
+                float edge = clamp(eLum * 3.6 + eNrm * 0.65, 0.0, 1.0) * msxFade;
+                float facetShade = 0.90 + 0.20 * clamp(dot(surfN, normalize(vec3(-0.45, 0.65, 0.60))) * 0.5 + 0.5, 0.0, 1.0);
+                thCol = clamp(thCol * facetShade * (1.0 - edge * 0.42) + vec3(edge * 0.06), 0.0, 1.0);
+                #else
+                float fMod = 0.88 + 0.24 * clamp(lumV, 0.0, 1.0);
+                thCol = clamp(thCol * fMod, 0.0, 1.0);
+                #endif
+              }
+
               // Легкі горизонтальні лінії зчитування мікроболометра
-              float scanL = 0.97 + 0.03 * sin(gl_FragCoord.y * 1.57);
+              float scanL = 0.975 + 0.025 * sin(gl_FragCoord.y * 1.57);
               thCol *= scanL;
               // Механічна шторка калібрування NUC
               if (uThCfg.w > 0.01) {
@@ -12453,7 +12535,7 @@
         if (thState) {
           gl.uniform4f(this.uThCfg, thState.mode, thState.minT, thState.maxT, thState.nucFlash);
           gl.uniform4f(this.uThEnv, thState.tAir, thState.solarW, thState.hConv, thState.tSkyZen);
-          gl.uniform4f(this.uThAtm, thState.tSkyHor, thState.atmAlpha, thState.indoorT, currentEra === 1972 ? 1.0 : 0.0);
+          gl.uniform4f(this.uThAtm, thState.tSkyHor, thState.atmAlpha, thState.indoorT, (currentEra === 1972 ? 1.0 : 0.0) + (thState.msxMode ? 2.0 : 0.0));
           gl.uniform4f(this.uThCarA, thState.carEng[0], thState.carEng[1], thState.carEng[2], thState.carEng[3]);
           gl.uniform4f(this.uThCarB, thState.carBody[0], thState.carBody[1], thState.carBody[2], thState.carBody[3]);
           gl.uniform4f(this.uThCarC, thState.carMeta[0], thState.carMeta[1], thState.carMeta[2], thState.carMeta[3]);
@@ -17017,8 +17099,9 @@
           { id: "rain",  name: "СПЕКТР",     short: "SPEC", mode: 4.0 }
         ];
         this.autoGain = true;  // Автоматичний динамічний діапазон (AGC)
+        this.msxMode = true;   // FLIR MSX — чіткі архітектурні контури будівель і вікон поверх ІЧ
         this.spanMin = -5.0;   // Поточна нижня межа шкали (°C)
-        this.spanMax = 40.0;   // Поточна верхня межа шкали (°C)
+        this.spanMax = 28.0;   // Поточна верхня межа шкали (°C)
         this.nucTimer = 0.0;   // Короткий ефект механічної шторки калібрування NUC
 
         // Динамічні температури вузлів транспорту (оновлюються постійно, навіть коли тепловізор вимкнено!)
@@ -17076,13 +17159,24 @@
         sfx.playUiClick("toggle");
         if (!this.autoGain) {
           const env = this.getEnv();
-          this.spanMin = Math.round(env.tAir - 14.0);
-          this.spanMax = Math.round(env.tAir + 42.0);
+          this.spanMin = Math.round(env.tAir - 9.0);
+          this.spanMax = Math.round(env.tAir + 23.0);
         }
         if (typeof zaz !== "undefined" && zaz) {
           zaz.bannerText = this.autoGain
             ? "🌡 Авто-діапазон (AGC): УВІМК"
             : `🌡 Фіксована шкала: ${this.spanMin}°C .. ${this.spanMax}°C`;
+          zaz.bannerTimer = 2.0;
+        }
+      }
+
+      toggleMSX() {
+        this.msxMode = !this.msxMode;
+        sfx.playUiClick("toggle");
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = this.msxMode
+            ? "🌡 Контури MSX: УВІМК (чіткі грані будівель і вікон)"
+            : "🌡 Контури MSX: ВИМК (чиста матриця LWIR)";
           zaz.bannerTimer = 2.0;
         }
       }
@@ -17340,6 +17434,7 @@
         const engVisTemp = Math.max(this.carEngTemp, this.carFluxTemp * 0.85);
         return {
           mode: this.PALETTES[this.paletteIdx].mode,
+          msxMode: this.msxMode,
           minT: this.spanMin,
           maxT: this.spanMax,
           nucFlash: this.nucTimer > 0.01 ? Math.sin((this.nucTimer / 0.28) * Math.PI) * 0.88 : 0.0,
@@ -18005,6 +18100,7 @@
         if (this._scanAcc >= 0.11 || !this.maxSpot) {
           this._scanAcc = 0.0;
           let hi = null, lo = null;
+          const sceneTemps = [];
           const cols = 5, rows = 3;
           for (let ry = 0; ry < rows; ry++) {
             const fy = 0.24 + (ry / (rows - 1)) * 0.52;
@@ -18022,20 +18118,36 @@
               const m = this.measureRay(camX, camY, camZ, dx0 / rl, dy0 / rl, dz0 / rl, env, nowSec, 260.0);
               if (!hi || m.tAppC > hi.tAppC) hi = { sx: px, sy: py, tAppC: m.tAppC, isSky: m.isSky };
               if (!lo || m.tAppC < lo.tAppC) lo = { sx: px, sy: py, tAppC: m.tAppC, isSky: m.isSky };
+              if (!m.isSky && Number.isFinite(m.tAppC)) sceneTemps.push(m.tAppC);
             }
           }
-          // Додаємо центр прицілу в порівняння MAX/MIN
+          // Додаємо центр прицілу в порівняння MAX/MIN та гістограмний AGC
           if (this.spot) {
             if (!hi || this.spot.tAppC > hi.tAppC) hi = { sx: HALF_W, sy: HALF_H, tAppC: this.spot.tAppC, isSky: this.spot.isSky };
             if (!lo || this.spot.tAppC < lo.tAppC) lo = { sx: HALF_W, sy: HALF_H, tAppC: this.spot.tAppC, isSky: this.spot.isSky };
+            if (!this.spot.isSky && Number.isFinite(this.spot.tAppC)) sceneTemps.push(this.spot.tAppC);
           }
           this.maxSpot = hi;
           this.minSpot = lo;
 
           if (this.autoGain && hi && lo) {
-            const tgtLo = Math.max(-35.0, Math.min(env.tAir - 6.0, lo.tAppC - 2.0));
-            const tgtHi = Math.min(240.0, Math.max(tgtLo + 18.0, Math.min(hi.tAppC + 4.0, env.tAir + 85.0)));
-            const sm = Math.min(1.0, 0.24);
+            // Перцентильний AGC (як у реальних тепловізорах FLIR/Pulsar):
+            // холодне небо (-25°C) та точковий гарячий вихлоп (+150°C) НЕ стискають контраст будівель!
+            let tgtLo, tgtHi;
+            if (sceneTemps.length >= 2) {
+              sceneTemps.sort((a, b) => a - b);
+              const nS = sceneTemps.length;
+              const p12 = sceneTemps[Math.floor((nS - 1) * 0.12)];
+              const p88 = sceneTemps[Math.floor((nS - 1) * 0.88)];
+              const mid = (p12 + p88) * 0.5;
+              const spanRaw = Math.max(10.0, Math.min(30.0, (p88 - p12) + 8.0));
+              tgtLo = Math.max(-32.0, Math.min(p12 - 3.5, mid - spanRaw * 0.5));
+              tgtHi = Math.min(180.0, Math.max(tgtLo + 10.5, Math.min(p88 + 5.5, tgtLo + 32.0)));
+            } else {
+              tgtLo = Math.max(-35.0, lo.tAppC - 2.0);
+              tgtHi = Math.min(180.0, Math.max(tgtLo + 14.0, hi.tAppC + 3.0));
+            }
+            const sm = 0.22;
             this.spanMin += (tgtLo - this.spanMin) * sm;
             this.spanMax += (tgtHi - this.spanMax) * sm;
           }
@@ -18077,6 +18189,7 @@
         if (!this.active || !this._hudBtns) return false;
         if (rectHit(this._hudBtns.pal, px, py)) { this.nextPalette(); return true; }
         if (rectHit(this._hudBtns.agc, px, py)) { this.toggleAutoGain(); return true; }
+        if (rectHit(this._hudBtns.msx, px, py)) { this.toggleMSX(); return true; }
         if (rectHit(this._hudBtns.nuc, px, py)) { this.triggerNUC(); return true; }
         if (rectHit(this._hudBtns.close, px, py)) { this.toggle(); return true; }
         return false;
@@ -18243,28 +18356,32 @@
           ctx2d.fill();
         }
 
-        // 5. Компактна панель керування тепловізором (Палітра / Авто-шкала / NUC / Закрити)
+        // 5. Компактна панель керування тепловізором (Палітра / AGC / MSX / NUC / Закрити)
         const bH = 30;
-        const pW = W < 500 ? 96 : 118;
-        const aW = W < 500 ? 64 : 88;
-        const nW = 46;
-        const cW = 30;
-        const gap = 5;
-        const totW = pW + aW + nW + cW + gap * 3;
+        const narrow = W < 500;
+        const pW = narrow ? 88 : 112;
+        const aW = narrow ? 54 : 78;
+        const mW = narrow ? 48 : 66;
+        const nW = 42;
+        const cW = 28;
+        const gap = 4;
+        const totW = pW + aW + mW + nW + cW + gap * 4;
         const barTopY = (W < 640 && mapRect)
           ? Math.max(66, Math.floor(cy - rRet - 58))
           : 12;
-        const sx0 = Math.max(10, Math.min(W - totW - 10, Math.floor(cx - totW * 0.5)));
+        const sx0 = Math.max(8, Math.min(W - totW - 8, Math.floor(cx - totW * 0.5)));
 
         const rPal = { x: sx0, y: barTopY, w: pW, h: bH };
         const rAgc = { x: rPal.x + pW + gap, y: barTopY, w: aW, h: bH };
-        const rNuc = { x: rAgc.x + aW + gap, y: barTopY, w: nW, h: bH };
+        const rMsx = { x: rAgc.x + aW + gap, y: barTopY, w: mW, h: bH };
+        const rNuc = { x: rMsx.x + mW + gap, y: barTopY, w: nW, h: bH };
         const rCls = { x: rNuc.x + nW + gap, y: barTopY, w: cW, h: bH };
-        this._hudBtns = { pal: rPal, agc: rAgc, nuc: rNuc, close: rCls };
+        this._hudBtns = { pal: rPal, agc: rAgc, msx: rMsx, nuc: rNuc, close: rCls };
 
-        const tFont = "700 11px sans-serif";
-        drawRoundRect(rPal, "rgba(22,28,42,0.90)", "#ffb84c", `🎨 ${pal.name}`, tFont);
-        drawRoundRect(rAgc, this.autoGain ? "rgba(26,118,92,0.92)" : "rgba(38,48,66,0.90)", this.autoGain ? "#88ffc8" : "#a8c4e0", this.autoGain ? "AGC: АВТО" : "ФІКС.", tFont);
+        const tFont = narrow ? "700 10px sans-serif" : "700 11px sans-serif";
+        drawRoundRect(rPal, "rgba(22,28,42,0.90)", "#ffb84c", narrow ? pal.short : `🎨 ${pal.name}`, tFont);
+        drawRoundRect(rAgc, this.autoGain ? "rgba(26,118,92,0.92)" : "rgba(38,48,66,0.90)", this.autoGain ? "#88ffc8" : "#a8c4e0", this.autoGain ? (narrow ? "AGC" : "AGC: АВТО") : "ФІКС.", tFont);
+        drawRoundRect(rMsx, this.msxMode ? "rgba(32,102,164,0.92)" : "rgba(38,48,66,0.90)", this.msxMode ? "#92dcff" : "#a8c4e0", this.msxMode ? "MSX" : "MSX:0", tFont);
         drawRoundRect(rNuc, "rgba(42,50,68,0.90)", "#ffd27a", "NUC", tFont);
         drawRoundRect(rCls, "rgba(168,42,46,0.92)", "#ffadad", "✕", "700 13px sans-serif");
 
@@ -21500,6 +21617,8 @@
         thermalCam.nextPalette();
       } else if (k === "Digit6" && thermalCam.active) {
         thermalCam.toggleAutoGain();
+      } else if (k === "Digit7" && thermalCam.active) {
+        thermalCam.toggleMSX();
       } else if (k === "KeyO") {
         sfx.toggle(true);
       } else if (k === "Space" && zaz.inCar && zaz.hoverMode) {
@@ -22173,7 +22292,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v34 | Тепловізор LWIR (🌡) + Трекер маршруту (👣) + New Power`;
+        zaz.bannerText = `WebGL v34.1 | Тепловізор LWIR + MSX контури та контраст будівель`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
