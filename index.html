@@ -10062,20 +10062,49 @@
         this.layers = {};
         this.dynMesh = new MeshBuilder(8192);
         if (!this.gl) return;
-        this.hasDeriv = !!this.gl.getExtension("OES_standard_derivatives");
-        this._initShaders();
+        try {
+          this.hasDeriv = !!this.gl.getExtension("OES_standard_derivatives");
+          this._initShaders();
+        } catch (err) {
+          console.error("WebGL init error:", err);
+          this.ready = false;
+        }
       }
 
       _compile(type, src) {
         const gl = this.gl;
         const sh = gl.createShader(type);
+        if (!sh) return null;
         gl.shaderSource(sh, src);
         gl.compileShader(sh);
         if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-          console.error(gl.getShaderInfoLog(sh));
+          console.error("GLSL compile error:", gl.getShaderInfoLog(sh));
+          gl.deleteShader(sh);
           return null;
         }
         return sh;
+      }
+
+      _linkProgram(vsSrc, fsSrc, tag) {
+        const gl = this.gl;
+        const vs = this._compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = this._compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) {
+          if (vs) gl.deleteShader(vs);
+          if (fs) gl.deleteShader(fs);
+          console.error("WebGL shader failed:", tag);
+          return null;
+        }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          console.error("WebGL link error (" + tag + "):", gl.getProgramInfoLog(prog));
+          gl.deleteProgram(prog);
+          return null;
+        }
+        return prog;
       }
 
       _initShaders() {
@@ -10104,9 +10133,9 @@
             vToCam = d;
           }
         `;
+        const precHdr = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n";
         const derivHdr = this.hasDeriv ? "#extension GL_OES_standard_derivatives : enable\n#define HAS_DERIV 1\n" : "";
-        const fsWorld = derivHdr + `
-          precision mediump float;
+        const fsWorldBody = `
           uniform vec3 uFogCol;
           uniform vec2 uFogRange;
           uniform float uHlStrength;
@@ -10405,14 +10434,14 @@
                 float tTrailC = vCol.r * 260.0 - 40.0;
                 float trAlpha = vCol.g;
                 float tauTr = exp(-uThAtm.y * vDist);
-                float tSKt = clamp(tTrailC + 273.15, 190.0, 1200.0);
-                float tRKt = clamp(uThEnv.w + 273.15, 190.0, 420.0);
-                float tAKt = clamp(tAir + 273.15, 190.0, 420.0);
-                float s4t = tSKt * tSKt; s4t = s4t * s4t;
-                float r4t = tRKt * tRKt; r4t = r4t * r4t;
-                float a4t = tAKt * tAKt; a4t = a4t * a4t;
+                float kSt = clamp(tTrailC + 273.15, 190.0, 1200.0) * 0.01;
+                float kRt = clamp(uThEnv.w + 273.15, 190.0, 420.0) * 0.01;
+                float kAt = clamp(tAir + 273.15, 190.0, 420.0) * 0.01;
+                float s4t = kSt * kSt; s4t = s4t * s4t;
+                float r4t = kRt * kRt; r4t = r4t * r4t;
+                float a4t = kAt * kAt; a4t = a4t * a4t;
                 float wAppt = tauTr * (0.95 * s4t + 0.05 * r4t) + (1.0 - tauTr) * a4t;
-                float tAppt = pow(max(1.0, wAppt), 0.25) - 273.15;
+                float tAppt = pow(max(0.01, wAppt), 0.25) * 100.0 - 273.15;
                 float ntTr = clamp((tAppt - uThCfg.y) / max(2.0, uThCfg.z - uThCfg.y), 0.0, 1.0);
                 vec3 tcTr = thermalPalette(ntTr, uThCfg.x);
                 if (uThCfg.w > 0.01) tcTr = mix(tcTr, vec3(0.42, 0.44, 0.46), clamp(uThCfg.w, 0.0, 0.92));
@@ -10439,7 +10468,7 @@
               vec3 dpy = dFdy(vWorldPos);
               vec3 rawN = cross(dpx, dpy);
               float nLen = length(rawN);
-              vec3 surfN = (nLen > 1e-6) ? (rawN / nLen) : vec3(0.0, 1.0, 0.0);
+              vec3 surfN = (nLen > 0.0001) ? (rawN / nLen) : vec3(0.0, 1.0, 0.0);
               if (dot(surfN, -vToCam) < 0.0) surfN = -surfN;
               float isHoriz = smoothstep(0.52, 0.78, abs(surfN.y));
               #else
@@ -10536,7 +10565,7 @@
                     float aptHeat = hash21(aptCell + vec2(3.7, 9.1));
                     // Смуга радіатора опалення під підвіконням (видима в холодну погоду на тепловізорі!)
                     float radBand = smoothstep(0.18, 0.0, abs(flPhase - 0.22)) * smoothstep(0.30, 0.65, aptHeat) * coolWall;
-                    float plinthHeat = smoothstep(3.2, 0.4, max(0.0, vWorldPos.y - uCam.y + 4.0)) * 0.55;
+                    float plinthHeat = smoothstep(3.2, 0.4, max(0.0, vToCam.y + 4.0)) * 0.55;
                     uInt   = 1.35 + bldgVar * 1.05 + aptHeat * 1.15 * coolWall + seamBoost * 2.15 + radBand * 2.6 + plinthHeat * 1.1;
                     #ifdef HAS_DERIV
                     sunFac = max(0.0, dot(surfN, uSunDir)) * 0.88 + 0.12;
@@ -10597,8 +10626,8 @@
               }
 
               // Фізичний енергобаланс поверхні: Q_sol + Q_int + U_int*(T_in - T_s) = h_c*(T_s - T_air) + h_r*(T_s - T_sky) + Q_evap
-              float tAirK = clamp(tAir + 273.15, 220.0, 340.0);
-              float hRad = 4.0 * emiss * 5.670374e-8 * tAirK * tAirK * tAirK * svf;
+              float kAirR = clamp(tAir + 273.15, 220.0, 340.0) * 0.01;
+              float hRad = 0.226815 * emiss * kAirR * kAirR * kAirR * svf;
               float qSol = (1.0 - albedo) * solW * sunFac;
               float tSkyEff = mix(tSkyHor, tSkyZen, svf);
               float tSurf = (hConv * tAir + hRad * tSkyEff + uInt * tIndoor + qSol + qInt - qEvap) / max(1.0, hConv + hRad + uInt);
@@ -10661,14 +10690,14 @@
 
               // Закон Стефана–Больцмана для LWIR-матриці: пропускання атмосфери + ε + відбитий фон
               float tau = exp(-atmAlp * vDist);
-              float tSK = clamp(tSurf + 273.15, 190.0, 1400.0);
-              float tRK = clamp(tRefl + 273.15, 190.0, 420.0);
-              float tAK = clamp(tAir  + 273.15, 190.0, 420.0);
-              float s4 = tSK * tSK; s4 = s4 * s4;
-              float r4 = tRK * tRK; r4 = r4 * r4;
-              float a4 = tAK * tAK; a4 = a4 * a4;
+              float kS = clamp(tSurf + 273.15, 190.0, 1400.0) * 0.01;
+              float kR = clamp(tRefl + 273.15, 190.0, 420.0) * 0.01;
+              float kA = clamp(tAir  + 273.15, 190.0, 420.0) * 0.01;
+              float s4 = kS * kS; s4 = s4 * s4;
+              float r4 = kR * kR; r4 = r4 * r4;
+              float a4 = kA * kA; a4 = a4 * a4;
               float wApp = tau * (emiss * s4 + (1.0 - emiss) * r4) + (1.0 - tau) * a4;
-              float tAppC = pow(max(1.0, wApp), 0.25) - 273.15;
+              float tAppC = pow(max(0.01, wApp), 0.25) * 100.0 - 273.15;
 
               // Тепловий шум мікроболометра (NETD ≈ 0.06°C) + мапінг у палітру
               float netd = (hash21(floor(gl_FragCoord.xy * 0.5) + vec2(fract(uWorldTime * 11.7) * 97.0, 13.0)) - 0.5) * 0.22;
@@ -10711,10 +10740,12 @@
             gl_FragColor = vec4(col, uAlpha);
           }
         `;
-        const pW = gl.createProgram();
-        gl.attachShader(pW, this._compile(gl.VERTEX_SHADER, vsWorld));
-        gl.attachShader(pW, this._compile(gl.FRAGMENT_SHADER, fsWorld));
-        gl.linkProgram(pW);
+        let pW = this._linkProgram(vsWorld, derivHdr + precHdr + fsWorldBody, "world");
+        if (!pW && this.hasDeriv) {
+          this.hasDeriv = false;
+          pW = this._linkProgram(vsWorld, precHdr + fsWorldBody, "world_fallback");
+        }
+        if (!pW) { this.ready = false; return; }
         this.progWorld = pW;
         this.aPos = gl.getAttribLocation(pW, "aPos");
         this.aCol = gl.getAttribLocation(pW, "aCol");
@@ -10804,10 +10835,8 @@
             gl_FragColor = vec4(uShCol, clamp(a, 0.0, 0.58));
           }
         `;
-        const pSh = gl.createProgram();
-        gl.attachShader(pSh, this._compile(gl.VERTEX_SHADER, vsSh));
-        gl.attachShader(pSh, this._compile(gl.FRAGMENT_SHADER, fsSh));
-        gl.linkProgram(pSh);
+        const pSh = this._linkProgram(vsSh, fsSh, "shadow");
+        if (!pSh) { this.ready = false; return; }
         this.progShadow = pSh;
         this.aShPos = gl.getAttribLocation(pSh, "aPos");
         this.aShCol = gl.getAttribLocation(pSh, "aCol");
@@ -10830,8 +10859,7 @@
             vXY = aXY;
           }
         `;
-        const fsSky = `
-          precision mediump float;
+        const fsSky = precHdr + `
           uniform vec3 uSkyTop;
           uniform vec3 uSkyHor;
           uniform float uHorFrac;
@@ -10965,10 +10993,8 @@
             gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
           }
         `;
-        const pS = gl.createProgram();
-        gl.attachShader(pS, this._compile(gl.VERTEX_SHADER, vsSky));
-        gl.attachShader(pS, this._compile(gl.FRAGMENT_SHADER, fsSky));
-        gl.linkProgram(pS);
+        const pS = this._linkProgram(vsSky, fsSky, "sky");
+        if (!pS) { this.ready = false; return; }
         this.progSky = pS;
         this.aSkyXY = gl.getAttribLocation(pS, "aXY");
         this.uSkyTop = gl.getUniformLocation(pS, "uSkyTop");
@@ -11045,10 +11071,8 @@
             gl_FragColor = vec4(col, alpha);
           }
         `;
-        const pH = gl.createProgram();
-        gl.attachShader(pH, this._compile(gl.VERTEX_SHADER, vsHolo));
-        gl.attachShader(pH, this._compile(gl.FRAGMENT_SHADER, fsHolo));
-        gl.linkProgram(pH);
+        const pH = this._linkProgram(vsHolo, fsHolo, "holo");
+        if (!pH) { this.ready = false; return; }
         this.progHolo = pH;
         this.aHoloPos = gl.getAttribLocation(pH, "aPos");
         this.aHoloCol = gl.getAttribLocation(pH, "aCol");
@@ -22778,7 +22802,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v35 | Тепловізор PRO: зум 4×, 6 палітр, 3D-мітки ΔT і теплові сліди`;
+        zaz.bannerText = `WebGL v35.1 | Тепловізор PRO (виправлено запуск WebGL і 16-біт GPU)`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
