@@ -17261,10 +17261,18 @@
         this._hudBtns = null;
         this._pinHitBoxes = [];
         this._lastCamPose = null;
+        this._osdMsg = "";
+        this._osdTimer = 0.0;
+        this._battPct = 92.0;
 
         // Типізовані масиви для WebGL (0 алокацій на кадр)
         this._hotPos = new Float32Array(32);
         this._hotVal = new Float32Array(32);
+      }
+
+      _setOsd(txt, sec = 1.6) {
+        this._osdMsg = txt;
+        this._osdTimer = sec;
       }
 
       toggle() {
@@ -17272,13 +17280,11 @@
         if (this.active) {
           if (typeof chrono !== "undefined" && chrono && chrono.active) chrono.active = false;
           this.triggerNUC();
-          if (typeof zaz !== "undefined" && zaz) {
-            zaz.bannerText = `🌡 ТЕПЛОВІЗОР LWIR (8–14 мкм) · ${this.PALETTES[this.paletteIdx].name} · ${this.zoomLevels[this.zoomIdx]}×`;
-            zaz.bannerTimer = 2.4;
-          }
+          this._setOsd(`LWIR 8-14µm · ${this.PALETTES[this.paletteIdx].name}`, 1.8);
         } else {
           this.zoomIdx = 0;
           this.zoomSmooth = 1.0;
+          this._osdTimer = 0.0;
           sfx.playThermalShutter();
         }
       }
@@ -17291,10 +17297,7 @@
       nextPalette() {
         this.paletteIdx = (this.paletteIdx + 1) % this.PALETTES.length;
         sfx.playUiClick("toggle");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = `🌡 Палітра тепловізора: ${this.PALETTES[this.paletteIdx].name}`;
-          zaz.bannerTimer = 1.8;
-        }
+        this._setOsd(`ПАЛІТРА: ${this.PALETTES[this.paletteIdx].name}`, 1.5);
       }
 
       nextZoom(dir = 1) {
@@ -17302,10 +17305,7 @@
         if (dir > 0) this.zoomIdx = (this.zoomIdx + 1) % this.zoomLevels.length;
         else this.zoomIdx = (this.zoomIdx + this.zoomLevels.length - 1) % this.zoomLevels.length;
         sfx.playUiClick("toggle");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = `🔍 Тепловізор: збільшення ${this.zoomLevels[this.zoomIdx]}×`;
-          zaz.bannerTimer = 1.6;
-        }
+        this._setOsd(`ЗУМ: ${this.zoomLevels[this.zoomIdx].toFixed(1)}×`, 1.4);
       }
 
       stepZoomClamp(delta) {
@@ -17313,6 +17313,7 @@
         if (next === this.zoomIdx) return;
         this.zoomIdx = next;
         sfx.playUiClick("tap");
+        this._setOsd(`ЗУМ: ${this.zoomLevels[this.zoomIdx].toFixed(1)}×`, 1.2);
       }
 
       toggleAutoGain() {
@@ -17323,32 +17324,19 @@
           this.spanMin = Math.round(env.tAir - 9.0);
           this.spanMax = Math.round(env.tAir + 23.0);
         }
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = this.autoGain
-            ? "🌡 Авто-діапазон (AGC): УВІМК"
-            : `🌡 Фіксована шкала: ${this.spanMin}°C .. ${this.spanMax}°C`;
-          zaz.bannerTimer = 2.0;
-        }
+        this._setOsd(this.autoGain ? "ШКАЛА: АВТО (AGC)" : `ШКАЛА: ФІКС ${this.spanMin}..${this.spanMax}°C`, 1.7);
       }
 
       toggleMSX() {
         this.msxMode = !this.msxMode;
         sfx.playUiClick("toggle");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = this.msxMode
-            ? "🌡 Контури MSX: УВІМК (чіткі грані будівель і вікон)"
-            : "🌡 Контури MSX: ВИМК (чиста матриця LWIR)";
-          zaz.bannerTimer = 2.0;
-        }
+        this._setOsd(this.msxMode ? "РЕЖИМ: MSX + LWIR" : "РЕЖИМ: ЧИСТИЙ LWIR", 1.6);
       }
 
       dropPin() {
         if (!this.active || !this.spot || this.spot.isSky || !Number.isFinite(this.spot.hx)) {
           sfx.playUiClick("tap");
-          if (typeof zaz !== "undefined" && zaz) {
-            zaz.bannerText = "📌 Наведіть приціл на поверхню (не в небо), щоб поставити мітку";
-            zaz.bannerTimer = 2.0;
-          }
+          this._setOsd("LRF: НЕМАЄ ВІДБИТТЯ", 1.4);
           return;
         }
         const sp = this.spot;
@@ -17357,16 +17345,12 @@
           x: sp.hx, y: sp.hy, z: sp.hz,
           tAppC: sp.tAppC,
           tSurfC: sp.tSurfC,
-          name: sp.name.split("·")[0].trim().slice(0, 18),
           era: currentEra
         };
         this.pins.push(pin);
         if (this.pins.length > 4) this.pins.shift();
         sfx.playUiClick("open");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = `📌 Мітка P${pin.id}: ${this._fmtT(pin.tAppC)} (${pin.name})`;
-          zaz.bannerTimer = 2.0;
-        }
+        this._setOsd(`Sp${pin.id + 1}: ${this._fmtT(pin.tAppC)}`, 1.5);
       }
 
       clearPins() {
@@ -17374,10 +17358,7 @@
         this.pins.length = 0;
         this._nextPinId = 1;
         sfx.playUiClick("close");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = "🗑 Усі термо-мітки очищено";
-          zaz.bannerTimer = 1.6;
-        }
+        this._setOsd("МІТКИ Sp ОЧИЩЕНО", 1.3);
       }
 
       // 1. Повний розрахунок метео- та радіаційних параметрів атмосфери
@@ -17509,6 +17490,8 @@
           this.carInit = true;
         }
         if (this.nucTimer > 0) this.nucTimer = Math.max(0.0, this.nucTimer - dt);
+        if (this._osdTimer > 0) this._osdTimer = Math.max(0.0, this._osdTimer - dt);
+        if (this.active) this._battPct = Math.max(12.0, this._battPct - dt * 0.008);
 
         // Плавний оптичний зум
         const tgtZoom = this.active ? this.zoomLevels[this.zoomIdx] : 1.0;
@@ -18541,7 +18524,8 @@
         return false;
       }
 
-      // 8. Отрисовка професійного FLIR / LWIR інтерфейсу тепловізора
+      // 8. Реалістичний інтерфейс справжнього тепловізора (FLIR / Pulsar LWIR)
+      //    Без ігрових назв поверхонь і матеріалів — лише справжні показання ІЧ-матриці та далекоміра!
       drawHUD(ctx2d, W, H, nowSec) {
         if (!this.active) { this._hudBtns = null; this._pinHitBoxes.length = 0; return; }
         const env = this.getEnv();
@@ -18551,96 +18535,83 @@
 
         ctx2d.save();
 
-        // Оптична віньєтка германієвого об’єктива (сильніша при зумі 2×/4×)
-        const vigA = 0.30 + (this.zoomSmooth - 1.0) * 0.04;
-        const vg = ctx2d.createRadialGradient(cx, cy, Math.min(W, H) * 0.34, cx, cy, Math.max(W, H) * 0.72);
+        // Допоміжна функція чіткого приладового тексту з темним контрастним контуром (як на дисплеї FLIR)
+        const drawInstrText = (txt, x, y, font, fill = "#f4f8fc", align = "left", baseline = "top") => {
+          ctx2d.font = font;
+          ctx2d.textAlign = align;
+          ctx2d.textBaseline = baseline;
+          ctx2d.lineJoin = "round";
+          ctx2d.lineWidth = 3.0;
+          ctx2d.strokeStyle = "rgba(0,0,0,0.88)";
+          ctx2d.strokeText(txt, x, y);
+          ctx2d.fillStyle = fill;
+          ctx2d.fillText(txt, x, y);
+        };
+
+        // 0. Оптична віньєтка германієвої лінзи (Ge 8–14 мкм) + тонкі рамки видошукача
+        const vigA = 0.28 + (this.zoomSmooth - 1.0) * 0.045;
+        const vg = ctx2d.createRadialGradient(cx, cy, Math.min(W, H) * 0.36, cx, cy, Math.max(W, H) * 0.74);
         vg.addColorStop(0.0, "rgba(0,0,0,0)");
         vg.addColorStop(1.0, `rgba(0,0,0,${vigA.toFixed(2)})`);
         ctx2d.fillStyle = vg;
         ctx2d.fillRect(0, 0, W, H);
 
-        // 0. Тактичні кутові рамки на виявлених живих гравцях (мультиплеєр)
-        const pulse = 0.68 + 0.32 * Math.sin(nowSec * 6.5);
-        for (let i = 0; i < this.trackedPeers.length; i++) {
-          const tp = this.trackedPeers[i];
-          const bh = Math.max(26, Math.min(220, tp.syBot - tp.syTop));
-          const bw = Math.max(18, bh * 0.52);
-          const x0 = tp.sx - bw * 0.5, y0 = tp.syTop - 4;
-          const br = Math.min(10, bw * 0.32);
-          ctx2d.strokeStyle = `rgba(255,96,64,${pulse.toFixed(2)})`;
-          ctx2d.lineWidth = 1.8;
-          ctx2d.beginPath();
-          // 4 куточки рамки
-          ctx2d.moveTo(x0, y0 + br); ctx2d.lineTo(x0, y0); ctx2d.lineTo(x0 + br, y0);
-          ctx2d.moveTo(x0 + bw - br, y0); ctx2d.lineTo(x0 + bw, y0); ctx2d.lineTo(x0 + bw, y0 + br);
-          ctx2d.moveTo(x0, y0 + bh - br); ctx2d.lineTo(x0, y0 + bh); ctx2d.lineTo(x0 + br, y0 + bh);
-          ctx2d.moveTo(x0 + bw - br, y0 + bh); ctx2d.lineTo(x0 + bw, y0 + bh); ctx2d.lineTo(x0 + bw, y0 + bh - br);
-          ctx2d.stroke();
+        // Тонка центральна рамка вимірювальної зони (Field of View brackets)
+        const fovW = Math.min(W * 0.44, 240), fovH = Math.min(H * 0.38, 175), cL = 12;
+        ctx2d.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx2d.lineWidth = 1.0;
+        ctx2d.beginPath();
+        ctx2d.moveTo(cx - fovW, cy - fovH + cL); ctx2d.lineTo(cx - fovW, cy - fovH); ctx2d.lineTo(cx - fovW + cL, cy - fovH);
+        ctx2d.moveTo(cx + fovW - cL, cy - fovH); ctx2d.lineTo(cx + fovW, cy - fovH); ctx2d.lineTo(cx + fovW, cy - fovH + cL);
+        ctx2d.moveTo(cx - fovW, cy + fovH - cL); ctx2d.lineTo(cx - fovW, cy + fovH); ctx2d.lineTo(cx - fovW + cL, cy + fovH);
+        ctx2d.moveTo(cx + fovW - cL, cy + fovH); ctx2d.lineTo(cx + fovW, cy + fovH); ctx2d.lineTo(cx + fovW, cy + fovH - cL);
+        ctx2d.stroke();
 
-          const tag = `👤 ${this._fmtT(tp.tAppC)} · ${Math.round(tp.dist)}м`;
-          ctx2d.font = "700 10px monospace";
-          const tw = ctx2d.measureText(tag).width + 8;
-          ctx2d.fillStyle = "rgba(18,8,10,0.82)";
-          ctx2d.fillRect(tp.sx - tw * 0.5, y0 - 17, tw, 15);
-          ctx2d.fillStyle = "#ff9c70";
-          ctx2d.textAlign = "center";
-          ctx2d.textBaseline = "middle";
-          ctx2d.fillText(tag, tp.sx, y0 - 9.5);
-        }
-
-        // 0.5. Закріплені 3D термо-мітки (P1..P4) з живим порівнянням ΔT до прицілу!
+        // 1. Закріплені 3D-точки вимірювання Sp2..Sp5 (тільки температура і ΔT, без назв об’єктів!)
         if (this.pins.length && this._lastCamPose) {
           const curT = this.spot ? this.spot.tAppC : null;
           for (let i = 0; i < this.pins.length; i++) {
             const p = this.pins[i];
             if (p.era !== currentEra) continue;
             const pr = this._project3D(p.x, p.y, p.z, this._lastCamPose);
-            if (!pr || pr.sx < -40 || pr.sx > W + 40 || pr.sy < -20 || pr.sy > H + 20) continue;
+            if (!pr || pr.sx < -30 || pr.sx > W + 30 || pr.sy < -20 || pr.sy > H + 20) continue;
 
-            // Точка + ромб
-            ctx2d.fillStyle = "#52f6ff";
-            ctx2d.strokeStyle = "#08121e";
-            ctx2d.lineWidth = 1.6;
+            // Мінімалістичне приладове перехрестя точки Sp2..Sp5
+            ctx2d.strokeStyle = "rgba(0,0,0,0.85)";
+            ctx2d.lineWidth = 2.6;
             ctx2d.beginPath();
-            ctx2d.moveTo(pr.sx, pr.sy - 6);
-            ctx2d.lineTo(pr.sx + 6, pr.sy);
-            ctx2d.lineTo(pr.sx, pr.sy + 6);
-            ctx2d.lineTo(pr.sx - 6, pr.sy);
-            ctx2d.closePath();
-            ctx2d.fill();
+            ctx2d.moveTo(pr.sx - 6, pr.sy); ctx2d.lineTo(pr.sx - 2, pr.sy);
+            ctx2d.moveTo(pr.sx + 2, pr.sy); ctx2d.lineTo(pr.sx + 6, pr.sy);
+            ctx2d.moveTo(pr.sx, pr.sy - 6); ctx2d.lineTo(pr.sx, pr.sy - 2);
+            ctx2d.moveTo(pr.sx, pr.sy + 2); ctx2d.lineTo(pr.sx, pr.sy + 6);
+            ctx2d.stroke();
+            ctx2d.strokeStyle = "#62f4ff";
+            ctx2d.lineWidth = 1.2;
             ctx2d.stroke();
 
+            const spIdx = p.id + 1;
             const dStr = (curT !== null && Number.isFinite(curT))
-              ? ` (Δ${(curT - p.tAppC) >= 0 ? "+" : ""}${(curT - p.tAppC).toFixed(1)}°)`
+              ? ` Δ${(curT - p.tAppC) >= 0 ? "+" : ""}${(curT - p.tAppC).toFixed(1)}°`
               : "";
-            const txt = `P${p.id} ${this._fmtT(p.tAppC)}${dStr} ✕`;
+            const txt = `Sp${spIdx} ${this._fmtT(p.tAppC)}${dStr}`;
             ctx2d.font = "700 10.5px monospace";
-            const tw = ctx2d.measureText(txt).width + 10;
-            const rx = Math.max(6, Math.min(W - tw - 6, pr.sx + 9));
-            const ry = Math.max(6, Math.min(H - 22, pr.sy - 9));
-            const box = { x: rx, y: ry, w: tw, h: 18 };
-            this._pinHitBoxes.push({ id: p.id, rect: box });
-            ctx2d.fillStyle = "rgba(8,18,28,0.86)";
-            ctx2d.fillRect(rx, ry, tw, 18);
-            ctx2d.strokeStyle = "rgba(82,246,255,0.75)";
-            ctx2d.lineWidth = 1.0;
-            ctx2d.strokeRect(rx, ry, tw, 18);
-            ctx2d.fillStyle = "#bafaff";
-            ctx2d.textAlign = "left";
-            ctx2d.textBaseline = "middle";
-            ctx2d.fillText(txt, rx + 5, ry + 9);
+            const tw = ctx2d.measureText(txt).width + 8;
+            const rx = Math.max(6, Math.min(W - tw - 6, pr.sx + 8));
+            const ry = Math.max(6, Math.min(H - 20, pr.sy - 8));
+            this._pinHitBoxes.push({ id: p.id, rect: { x: rx - 4, y: ry - 2, w: tw + 8, h: 20 } });
+            drawInstrText(txt, rx, ry + 7, "700 10.5px monospace", "#8af8ff", "left", "middle");
           }
         }
 
-        // 1. Маркери найгарячішої (MAX ▲) та найхолоднішої (MIN ▼) точок у кадрі
+        // 2. Автоматичні маркери гарячої (MAX ▲) та холодної (MIN ▼) точок у кадрі (як у FLIR Hot/Cold Spot)
         const drawSpotPin = (sp, isHot) => {
           if (!sp) return;
-          if (Math.hypot(sp.sx - cx, sp.sy - cy) < 28) return;
-          const col = isHot ? "#ff5238" : "#44d4ff";
-          const sz = 6;
+          if (Math.hypot(sp.sx - cx, sp.sy - cy) < 26) return;
+          const col = isHot ? "#ff4d3a" : "#4cd6ff";
+          const sz = 5.5;
           ctx2d.fillStyle = col;
-          ctx2d.strokeStyle = "#080d14";
-          ctx2d.lineWidth = 1.4;
+          ctx2d.strokeStyle = "rgba(0,0,0,0.92)";
+          ctx2d.lineWidth = 1.5;
           ctx2d.beginPath();
           if (isHot) {
             ctx2d.moveTo(sp.sx, sp.sy - sz);
@@ -18654,191 +18625,267 @@
           ctx2d.closePath();
           ctx2d.fill();
           ctx2d.stroke();
-
-          ctx2d.font = "700 10.5px monospace";
-          ctx2d.textAlign = "left";
-          ctx2d.textBaseline = "middle";
-          const txt = `${isHot ? "MAX" : "MIN"} ${this._fmtT(sp.tAppC)}`;
-          const tw = ctx2d.measureText(txt).width + 8;
-          ctx2d.fillStyle = "rgba(8,14,22,0.78)";
-          ctx2d.fillRect(sp.sx + 8, sp.sy - 8, tw, 16);
-          ctx2d.fillStyle = col;
-          ctx2d.fillText(txt, sp.sx + 12, sp.sy);
+          drawInstrText(this._fmtT(sp.tAppC), sp.sx + 8, sp.sy, "700 10.5px monospace", col, "left", "middle");
         };
         drawSpotPin(this.maxSpot, true);
         drawSpotPin(this.minSpot, false);
 
-        // 2. Прецизійний центральний приціл-пірометр (з далекомірними мітками при зумі!)
-        const rRet = this.zoomSmooth > 1.5 ? 22 : 18;
-        ctx2d.strokeStyle = "rgba(0,0,0,0.75)";
-        ctx2d.lineWidth = 3.4;
-        ctx2d.beginPath();
-        ctx2d.arc(cx, cy, rRet, 0, Math.PI * 2);
-        ctx2d.moveTo(cx - rRet - 11, cy); ctx2d.lineTo(cx - 5, cy);
-        ctx2d.moveTo(cx + 5, cy); ctx2d.lineTo(cx + rRet + 11, cy);
-        ctx2d.moveTo(cx, cy - rRet - 11); ctx2d.lineTo(cx, cy - 5);
-        ctx2d.moveTo(cx, cy + 5); ctx2d.lineTo(cx, cy + rRet + 11);
+        // 3. Справжнє прецизійне перехрестя пірометра Sp1 (відкритий центр, без перекриття цілі!)
+        const armIn = 4.5, armOut = this.zoomSmooth > 1.5 ? 20 : 15;
+        const drawReticlePath = () => {
+          ctx2d.beginPath();
+          ctx2d.moveTo(cx - armOut, cy); ctx2d.lineTo(cx - armIn, cy);
+          ctx2d.moveTo(cx + armIn, cy);  ctx2d.lineTo(cx + armOut, cy);
+          ctx2d.moveTo(cx, cy - armOut); ctx2d.lineTo(cx, cy - armIn);
+          ctx2d.moveTo(cx, cy + armIn);  ctx2d.lineTo(cx, cy + armOut);
+          // Кутики мікро-рамки сенсора навколо центрального пікселя
+          const bR = 9, bC = 3.5;
+          ctx2d.moveTo(cx - bR, cy - bR + bC); ctx2d.lineTo(cx - bR, cy - bR); ctx2d.lineTo(cx - bR + bC, cy - bR);
+          ctx2d.moveTo(cx + bR - bC, cy - bR); ctx2d.lineTo(cx + bR, cy - bR); ctx2d.lineTo(cx + bR, cy - bR + bC);
+          ctx2d.moveTo(cx - bR, cy + bR - bC); ctx2d.lineTo(cx - bR, cy + bR); ctx2d.lineTo(cx - bR + bC, cy + bR);
+          ctx2d.moveTo(cx + bR - bC, cy + bR); ctx2d.lineTo(cx + bR, cy + bR); ctx2d.lineTo(cx + bR, cy + bR - bC);
+          // При зумі 2×/4× додаємо тонкі міл-риски стадіометричної шкали
+          if (this.zoomSmooth > 1.35) {
+            for (const dM of [-34, -26, 26, 34]) {
+              ctx2d.moveTo(cx + dM, cy - 3); ctx2d.lineTo(cx + dM, cy + 3);
+              ctx2d.moveTo(cx - 3, cy + dM); ctx2d.lineTo(cx + 3, cy + dM);
+            }
+          }
+        };
+        ctx2d.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx2d.lineWidth = 2.8;
+        drawReticlePath();
         ctx2d.stroke();
 
         ctx2d.strokeStyle = "#ffffff";
-        ctx2d.lineWidth = 1.5;
-        ctx2d.beginPath();
-        ctx2d.arc(cx, cy, rRet, 0, Math.PI * 2);
-        ctx2d.moveTo(cx - rRet - 11, cy); ctx2d.lineTo(cx - 5, cy);
-        ctx2d.moveTo(cx + 5, cy); ctx2d.lineTo(cx + rRet + 11, cy);
-        ctx2d.moveTo(cx, cy - rRet - 11); ctx2d.lineTo(cx, cy - 5);
-        ctx2d.moveTo(cx, cy + 5); ctx2d.lineTo(cx, cy + rRet + 11);
+        ctx2d.lineWidth = 1.15;
+        drawReticlePath();
         ctx2d.stroke();
 
-        ctx2d.fillStyle = "#ffec58";
-        ctx2d.beginPath();
-        ctx2d.arc(cx, cy, 2.0, 0, Math.PI * 2);
-        ctx2d.fill();
-
-        // Бейдж активного зуму зліва від прицілу (коли > 1×)
-        if (this.zoomSmooth > 1.08) {
-          const zTxt = `${this.zoomLevels[this.zoomIdx]}×`;
-          drawRoundRect({ x: cx - rRet - 44, y: cy - 11, w: 32, h: 22 }, "rgba(10,16,26,0.86)", "#76e4ff", zTxt, "800 11px monospace");
+        // Чисте показання температури прямо біля перехрестя (без жодних карток і назв поверхонь!)
+        if (this.spot) {
+          drawInstrText(this._fmtT(this.spot.tAppC), cx + armOut + 6, cy - 1, "800 14px monospace", "#ffffff", "left", "middle");
+          if (this.zoomSmooth > 1.08) {
+            drawInstrText(`${this.zoomLevels[this.zoomIdx].toFixed(0)}×`, cx - armOut - 6, cy - 1, "700 11px monospace", "#b8e6ff", "right", "middle");
+          }
         }
 
-        // 3. Цифрове показання температури + наукова картка + живий графік профілю температури
-        if (this.spot) {
+        // 4. Верхній лівий приладовий блок FLIR (у зоні y=8..58, ніколи не перекриває кнопки нижче!)
+        {
           const sp = this.spot;
-          const mainT = this._fmtT(sp.tAppC);
-          ctx2d.font = "800 18px monospace";
-          const mW = ctx2d.measureText(mainT).width + 18;
-          drawRoundRect({ x: cx + rRet + 12, y: cy - 15, w: mW, h: 30 }, "rgba(10,14,22,0.88)", "#ffce54", mainT, "800 18px monospace");
+          const bx = 10, by = 8;
+          const bw = Math.min(W - (mapRect ? mapRect.w + 26 : 24), W < 540 ? 228 : 262);
+          const bh = 48;
+          ctx2d.fillStyle = "rgba(6,9,14,0.70)";
+          ctx2d.fillRect(bx, by, bw, bh);
+          ctx2d.strokeStyle = "rgba(210,225,240,0.28)";
+          ctx2d.lineWidth = 1;
+          ctx2d.strokeRect(bx, by, bw, bh);
 
-          const hasHist = this.history.length >= 4;
-          const cardW = Math.min(352, W - 26);
-          const cardH = hasHist ? 82 : 56;
-          const cardX = Math.floor(cx - cardW * 0.5);
-          const cardY = Math.min(H - cardH - 12, Math.floor(cy + rRet + 18));
-          drawRoundRect({ x: cardX, y: cardY, w: cardW, h: cardH }, "rgba(10,14,22,0.88)", "rgba(255,198,92,0.72)", "", "12px sans-serif");
+          // Рядок 1: Sp1 головна температура + лазерний далекомір (LRF)
+          const spTxt = sp ? this._fmtT(sp.tAppC) : "--.-°C";
+          drawInstrText("Sp1", bx + 7, by + 6, "700 10.5px monospace", "#9fb8d0", "left", "top");
+          drawInstrText(spTxt, bx + 32, by + 3, "800 18px monospace", "#ffffff", "left", "top");
 
+          const lrfTxt = (sp && !sp.isSky) ? `${sp.distM.toFixed(1)}m` : "---m";
+          drawInstrText(`LRF ${lrfTxt}`, bx + bw - 7, by + 7, "700 11px monospace", "#ffd875", "right", "top");
+
+          // Рядок 2: MAX / MIN у кадрі + ΔT (якщо є закріплена точка Sp2..)
+          const maxTxt = this.maxSpot ? `MAX ${this._fmtT(this.maxSpot.tAppC)}` : "MAX --";
+          const minTxt = this.minSpot ? `MIN ${this._fmtT(this.minSpot.tAppC)}` : "MIN --";
+          const lastPin = this.pins.length ? this.pins[this.pins.length - 1] : null;
+          const subLine = (lastPin && lastPin.era === currentEra && sp)
+            ? `ΔSp${lastPin.id + 1}: ${(sp.tAppC - lastPin.tAppC) >= 0 ? "+" : ""}${(sp.tAppC - lastPin.tAppC).toFixed(1)}°C  ${maxTxt}`
+            : `${maxTxt}  ${minTxt}`;
+          ctx2d.font = "700 10px monospace";
           ctx2d.textAlign = "left";
           ctx2d.textBaseline = "top";
-          ctx2d.font = "700 12px sans-serif";
-          ctx2d.fillStyle = "#fff2c6";
-          ctx2d.fillText(`🎯 ${sp.name}`, cardX + 10, cardY + 7);
+          ctx2d.fillStyle = "#c8daec";
+          ctx2d.fillText(subLine, bx + 7, by + 30);
+        }
 
-          const distTxt = sp.isSky ? "∞" : `${sp.distM.toFixed(1)} м`;
-          const tauPct = Math.round((sp.tau || 1.0) * 100);
-          const fluxW = Math.round(sp.radFluxWm2 || 0);
-          ctx2d.font = "600 10.5px monospace";
-          ctx2d.fillStyle = "#b8daf8";
-          ctx2d.fillText(
-            `Tпов:${this._fmtT(sp.tSurfC)} ε=${sp.emiss.toFixed(2)} d=${distTxt} τ=${tauPct}% ${fluxW}Вт/м²`,
-            cardX + 10,
-            cardY + 23
-          );
+        // 5. Класична вертикальна шкала температур FLIR справа (Color Bar з поділками та AUTO/LOCK)
+        {
+          const barW = 13;
+          const barH = Math.min(188, Math.max(112, Math.floor(H * 0.30)));
+          const barX = (mapRect && uiVis.isOn("minimap") && W >= 620)
+            ? (W - mapRect.w - 34)
+            : (W - 24);
+          const barY = Math.max(68, Math.floor(cy - barH * 0.5));
 
-          // Третій рядок: матеріал + повітря + точка роси (або ΔT до останньої мітки!)
-          const lastPin = this.pins.length ? this.pins[this.pins.length - 1] : null;
-          const extraTxt = (lastPin && lastPin.era === currentEra)
-            ? `Δ до P${lastPin.id}: ${(sp.tAppC - lastPin.tAppC) >= 0 ? "+" : ""}${(sp.tAppC - lastPin.tAppC).toFixed(1)}°C`
-            : `Роса ${this._fmtT(env.dewPointC)}`;
-          ctx2d.font = "600 10.5px sans-serif";
-          ctx2d.fillStyle = (lastPin && lastPin.era === currentEra) ? "#7ef8ff" : "#8cb4d8";
-          ctx2d.fillText(
-            `${sp.material} · Повітря ${this._fmtT(env.tAir)} · ${extraTxt}`,
-            cardX + 10,
-            cardY + 38
-          );
+          const grad = ctx2d.createLinearGradient(0, barY + barH, 0, barY);
+          for (let s = 0; s <= 12; s++) grad.addColorStop(s / 12, this._palColorCss(s / 12));
 
-          // Живий осцилограф профілю температури (останні ~3.3 сек)
-          if (hasHist) {
-            const gx = cardX + 10, gy = cardY + 55, gw = cardW - 20, gh = 20;
-            ctx2d.fillStyle = "rgba(4,8,14,0.72)";
-            ctx2d.fillRect(gx, gy, gw, gh);
-            ctx2d.strokeStyle = "rgba(130,175,215,0.28)";
-            ctx2d.lineWidth = 1;
-            ctx2d.strokeRect(gx, gy, gw, gh);
+          ctx2d.fillStyle = "rgba(4,6,10,0.68)";
+          ctx2d.fillRect(barX - 4, barY - 19, barW + 8, barH + 50);
+          ctx2d.fillStyle = grad;
+          ctx2d.fillRect(barX, barY, barW, barH);
+          ctx2d.strokeStyle = "rgba(240,246,255,0.75)";
+          ctx2d.lineWidth = 1.0;
+          ctx2d.strokeRect(barX, barY, barW, barH);
 
+          // Тонкі приладові поділки на 25%, 50%, 75% шкали
+          ctx2d.strokeStyle = "rgba(0,0,0,0.65)";
+          ctx2d.beginPath();
+          for (let q = 1; q <= 3; q++) {
+            const qy = barY + barH * (q * 0.25);
+            ctx2d.moveTo(barX, qy); ctx2d.lineTo(barX + 4, qy);
+            ctx2d.moveTo(barX + barW - 4, qy); ctx2d.lineTo(barX + barW, qy);
+          }
+          ctx2d.stroke();
+
+          drawInstrText(`${this.spanMax.toFixed(0)}°`, barX + barW + 2, barY - 10, "700 10.5px monospace", "#fff2a8", "right", "middle");
+          drawInstrText(`${this.spanMin.toFixed(0)}°`, barX + barW + 2, barY + barH + 10, "700 10.5px monospace", "#9ae6ff", "right", "middle");
+          drawInstrText(this.autoGain ? "AUTO" : "LOCK", barX + barW * 0.5, barY + barH + 23, "700 8.5px monospace", this.autoGain ? "#88ffc2" : "#ffd278", "center", "middle");
+
+          // Жива стрілка поточної температури Sp1 на шкалі
+          if (this.spot) {
+            const nf = Math.max(0, Math.min(1, (this.spot.tAppC - this.spanMin) / Math.max(2.0, this.spanMax - this.spanMin)));
+            const ty = barY + barH * (1.0 - nf);
+            ctx2d.fillStyle = "#ffffff";
+            ctx2d.strokeStyle = "#000000";
+            ctx2d.lineWidth = 1.2;
+            ctx2d.beginPath();
+            ctx2d.moveTo(barX - 1.5, ty);
+            ctx2d.lineTo(barX - 8, ty - 4);
+            ctx2d.lineTo(barX - 8, ty + 4);
+            ctx2d.closePath();
+            ctx2d.fill();
+            ctx2d.stroke();
+          }
+        }
+
+        // 6. Нижня приладова телеметрія камери (радіометричні параметри, потік Вт/м², годинник, батарея + міні-графік)
+        {
+          const sp = this.spot;
+          const epsTxt = sp ? sp.emiss.toFixed(2) : "0.95";
+          const tauPct = sp ? Math.round((sp.tau || 1.0) * 100) : 100;
+          const fluxW  = sp ? Math.round(sp.radFluxWm2 || 0) : 0;
+          const clkStr = (typeof weather !== "undefined" && weather) ? weather.getKyivClock().hhmm : "";
+
+          const rightLeftPad = (ui && ui.moveBtns) ? (ui.moveBtns.RIGHT.x + ui.B + 8) : 180;
+          const leftRightPad = (ui && ui.btnMode) ? (ui.btnMode.x - 8) : (W - 180);
+          const midAvail = leftRightPad - rightLeftPad;
+          const inCarBottom = (typeof zaz !== "undefined" && zaz && zaz.inCar);
+          const tramLift = (currentEra === 2026 && typeof metrotram !== "undefined" && metrotram && metrotram.ridingTram) ? 68 : 0;
+
+          let stripW, stripX, stripY, compactStrip;
+          if (!inCarBottom && midAvail >= 250) {
+            stripW = Math.min(480, midAvail);
+            stripX = Math.floor(rightLeftPad + (midAvail - stripW) * 0.5);
+            stripY = H - 36 - tramLift;
+            compactStrip = (stripW < 360);
+          } else {
+            stripW = Math.min(350, W - 20);
+            stripX = Math.floor(cx - stripW * 0.5);
+            const hopY = (ui && ui.btnHop) ? ui.btnHop.y : (H - 190);
+            stripY = inCarBottom ? Math.max(66, Math.floor(H * 0.62)) : Math.max(cy + 42, Math.min(H - 42, hopY - 36));
+            compactStrip = true;
+          }
+          const stripH = 26;
+
+          ctx2d.fillStyle = "rgba(6,9,14,0.74)";
+          ctx2d.fillRect(stripX, stripY, stripW, stripH);
+          ctx2d.strokeStyle = "rgba(210,225,240,0.28)";
+          ctx2d.lineWidth = 1;
+          ctx2d.strokeRect(stripX, stripY, stripW, stripH);
+
+          // Вбудований міні-осцилограф зліва або справа в смузі (якщо вистачає ширини)
+          const showSpark = (!compactStrip && this.history.length >= 4 && stripW >= 390);
+          const sparkW = showSpark ? 68 : 0;
+          const battW = 30;
+          const textX = stripX + 8;
+          const infoStr = compactStrip
+            ? `ε=${epsTxt} τ=${tauPct}% ${fluxW}Вт/м² Ta${this._fmtT(env.tAir)}`
+            : `LWIR 8-14µm | ε=${epsTxt} | τ=${tauPct}% | ${fluxW}Вт/м² | Ta ${this._fmtT(env.tAir)} | ${clkStr}`;
+
+          ctx2d.font = compactStrip ? "700 10px monospace" : "700 10.5px monospace";
+          ctx2d.textAlign = "left";
+          ctx2d.textBaseline = "middle";
+          ctx2d.fillStyle = "#d8e6f4";
+          ctx2d.fillText(infoStr, textX, stripY + stripH * 0.5 + 0.5);
+
+          // Міні-осцилограф профілю температури (вбудований у приладову смугу)
+          if (showSpark) {
+            const gx = stripX + stripW - battW - sparkW - 10;
+            const gy = stripY + 4, gh = stripH - 8;
+            ctx2d.fillStyle = "rgba(0,0,0,0.55)";
+            ctx2d.fillRect(gx, gy, sparkW, gh);
+            ctx2d.strokeStyle = "rgba(180,210,235,0.28)";
+            ctx2d.strokeRect(gx, gy, sparkW, gh);
             let hMin = 1e9, hMax = -1e9;
             for (let i = 0; i < this.history.length; i++) {
               const v = this.history[i];
               if (v < hMin) hMin = v;
               if (v > hMax) hMax = v;
             }
-            const hSpan = Math.max(4.0, hMax - hMin);
-            const hMid = (hMin + hMax) * 0.5;
-            const loG = hMid - hSpan * 0.55, hiG = hMid + hSpan * 0.55;
-
+            const spG = Math.max(4.0, hMax - hMin);
+            const loG = (hMin + hMax) * 0.5 - spG * 0.55;
             ctx2d.beginPath();
             for (let i = 0; i < this.history.length; i++) {
-              const fx = gx + (i / (this.history.length - 1)) * gw;
-              const nf = Math.max(0, Math.min(1, (this.history[i] - loG) / Math.max(0.5, hiG - loG)));
+              const fx = gx + 1 + (i / (this.history.length - 1)) * (sparkW - 2);
+              const nf = Math.max(0, Math.min(1, (this.history[i] - loG) / Math.max(0.5, spG * 1.1)));
               const fy = gy + gh - 2 - nf * (gh - 4);
               if (i === 0) ctx2d.moveTo(fx, fy);
               else ctx2d.lineTo(fx, fy);
             }
-            ctx2d.strokeStyle = "#ffd258";
-            ctx2d.lineWidth = 1.6;
+            ctx2d.strokeStyle = "#ffd65c";
+            ctx2d.lineWidth = 1.3;
             ctx2d.stroke();
-
-            // Підписи мінімуму й максимуму на графіку
-            ctx2d.font = "700 9px monospace";
-            ctx2d.fillStyle = "rgba(180,220,255,0.82)";
-            ctx2d.textAlign = "left";
-            ctx2d.textBaseline = "top";
-            ctx2d.fillText(`${Math.round(hMax)}°`, gx + 3, gy + 1);
-            ctx2d.textBaseline = "bottom";
-            ctx2d.fillText(`${Math.round(hMin)}°`, gx + 3, gy + gh - 1);
           }
+
+          // Іконка заряду батареї тепловізора (справа у смужці)
+          const bxI = stripX + stripW - battW + 2;
+          const byI = stripY + 7;
+          ctx2d.strokeStyle = "rgba(230,240,250,0.82)";
+          ctx2d.lineWidth = 1.1;
+          ctx2d.strokeRect(bxI, byI, 20, 12);
+          ctx2d.fillStyle = "rgba(230,240,250,0.82)";
+          ctx2d.fillRect(bxI + 20, byI + 3, 2.5, 6);
+          const bFill = Math.max(2, Math.round(16 * (this._battPct / 100)));
+          ctx2d.fillStyle = this._battPct > 25 ? "#6cf0a6" : "#ff5a4a";
+          ctx2d.fillRect(bxI + 2, byI + 2, bFill, 8);
         }
 
-        // 4. Вертикальна термошкала (Color Bar) справа
-        const barW = 14;
-        const barH = Math.min(180, Math.max(106, Math.floor(H * 0.28)));
-        const barX = (mapRect && W >= 620) ? (W - mapRect.w - 36) : (W - 26);
-        const barY = Math.max(66, Math.floor(cy - barH * 0.5));
+        // 7. Строга приладова панель софт-клавіш тепловізора (без емодзі, плоский стиль FLIR/Pulsar)
+        const drawSoftKey = (r, label, isOn = false, isDanger = false) => {
+          ctx2d.fillStyle = isDanger
+            ? "rgba(138,32,36,0.86)"
+            : (isOn ? "rgba(38,68,94,0.86)" : "rgba(10,14,20,0.80)");
+          ctx2d.fillRect(r.x, r.y, r.w, r.h);
+          ctx2d.strokeStyle = isDanger
+            ? "rgba(255,148,148,0.75)"
+            : (isOn ? "rgba(148,224,255,0.80)" : "rgba(195,210,226,0.42)");
+          ctx2d.lineWidth = 1.0;
+          ctx2d.strokeRect(r.x, r.y, r.w, r.h);
+          if (isOn && !isDanger) {
+            ctx2d.fillStyle = "#7ce8ff";
+            ctx2d.fillRect(r.x + 1, r.y + r.h - 2.5, r.w - 2, 2);
+          }
+          ctx2d.font = W < 540 ? "700 10px monospace" : "700 10.5px monospace";
+          ctx2d.textAlign = "center";
+          ctx2d.textBaseline = "middle";
+          ctx2d.fillStyle = isDanger ? "#ffdede" : (isOn ? "#ffffff" : "#cfdce8");
+          ctx2d.fillText(label, r.x + r.w * 0.5, r.y + r.h * 0.5 + 0.5);
+        };
 
-        const grad = ctx2d.createLinearGradient(0, barY + barH, 0, barY);
-        for (let s = 0; s <= 12; s++) grad.addColorStop(s / 12, this._palColorCss(s / 12));
-        ctx2d.fillStyle = "rgba(8,12,20,0.82)";
-        ctx2d.fillRect(barX - 4, barY - 20, barW + 8, barH + 40);
-        ctx2d.fillStyle = grad;
-        ctx2d.fillRect(barX, barY, barW, barH);
-        ctx2d.strokeStyle = "rgba(255,255,255,0.68)";
-        ctx2d.lineWidth = 1.2;
-        ctx2d.strokeRect(barX, barY, barW, barH);
-
-        ctx2d.font = "700 10px monospace";
-        ctx2d.textAlign = "right";
-        ctx2d.textBaseline = "middle";
-        ctx2d.fillStyle = "#ffec98";
-        ctx2d.fillText(`${Math.round(this.spanMax)}°`, barX + barW + 2, barY - 10);
-        ctx2d.fillStyle = "#8ee8ff";
-        ctx2d.fillText(`${Math.round(this.spanMin)}°`, barX + barW + 2, barY + barH + 11);
-
-        if (this.spot) {
-          const nf = Math.max(0, Math.min(1, (this.spot.tAppC - this.spanMin) / Math.max(2.0, this.spanMax - this.spanMin)));
-          const ty = barY + barH * (1.0 - nf);
-          ctx2d.fillStyle = "#ffec58";
-          ctx2d.beginPath();
-          ctx2d.moveTo(barX - 2, ty);
-          ctx2d.lineTo(barX - 9, ty - 4.5);
-          ctx2d.lineTo(barX - 9, ty + 4.5);
-          ctx2d.closePath();
-          ctx2d.fill();
-        }
-
-        // 5. Адаптивна панель керування тепловізором (1 рядок на ПК / 2 компактні рядки на вузькому телефоні)
-        const bH = 29;
-        const gap = 4;
+        const bH = 25;
+        const gap = 3;
         const hasPins = this.pins.length > 0;
-        const zLbl = `🔍${this.zoomLevels[this.zoomIdx]}×`;
-        const pinLbl = hasPins ? `📌${this.pins.length}` : "📌";
+        const zLbl = `${this.zoomLevels[this.zoomIdx].toFixed(0)}×`;
+        const pinLbl = hasPins ? `+Sp(${this.pins.length})` : "+Sp";
         let rPal, rZoom, rAgc, rMsx, rPin, rClr = null, rNuc, rCls;
-        const tFont = W < 540 ? "700 10.5px sans-serif" : "700 11px sans-serif";
 
-        if (W >= 680) {
-          const pW = 108, zW = 48, aW = 74, mW = 54, pinW = 42, clrW = hasPins ? 30 : 0, nW = 40, cW = 28;
+        if (W >= 720) {
+          const pW = 92, zW = 36, aW = 54, mW = 44, pinW = 50, clrW = hasPins ? 36 : 0, nW = 38, cW = 34;
           const cntGap = hasPins ? 7 : 6;
           const totW = pW + zW + aW + mW + pinW + clrW + nW + cW + gap * cntGap;
-          const sx0 = Math.max(8, Math.min(W - totW - 8, Math.floor(cx - totW * 0.5)));
-          const y0 = 12;
+          const leftLim = 278;
+          const rightLim = (mapRect && uiVis.isOn("minimap")) ? (W - mapRect.w - 20) : (W - 14);
+          const sx0 = (rightLim - leftLim >= totW)
+            ? Math.floor(leftLim + (rightLim - leftLim - totW) * 0.5)
+            : Math.max(8, Math.min(W - totW - 8, Math.floor(cx - totW * 0.5)));
+          const y0 = 10;
           let x = sx0;
           rPal  = { x, y: y0, w: pW, h: bH }; x += pW + gap;
           rZoom = { x, y: y0, w: zW, h: bH }; x += zW + gap;
@@ -18849,10 +18896,11 @@
           rNuc  = { x, y: y0, w: nW, h: bH }; x += nW + gap;
           rCls  = { x, y: y0, w: cW, h: bH };
         } else {
-          // Компактна дворядкова панель над прицілом (не накладається ні на кнопки, ні на міні-карту!)
-          const y1 = Math.max(66, Math.floor(cy - rRet - 78));
-          const y2 = y1 + bH + 4;
-          const pW = 96, zW = 48, aW = 54, cW = 30;
+          // Компактна 2-рядкова приладова панель софт-клавіш на вузькому екрані (поза зоною кнопок гри і прицілу)
+          const topSafe = (H >= 520) ? 214 : 64;
+          const y1 = Math.min(Math.max(topSafe, Math.floor(cy - 110)), Math.floor(cy - 68));
+          const y2 = y1 + bH + 3;
+          const pW = 86, zW = 36, aW = 48, cW = 34;
           const wRow1 = pW + zW + aW + cW + gap * 3;
           let x1 = Math.floor(cx - wRow1 * 0.5);
           rPal  = { x: x1, y: y1, w: pW, h: bH }; x1 += pW + gap;
@@ -18860,7 +18908,7 @@
           rAgc  = { x: x1, y: y1, w: aW, h: bH }; x1 += aW + gap;
           rCls  = { x: x1, y: y1, w: cW, h: bH };
 
-          const mW = 54, pinW = 46, clrW = hasPins ? 32 : 0, nW = 44;
+          const mW = 44, pinW = 50, clrW = hasPins ? 36 : 0, nW = 40;
           const wRow2 = mW + pinW + clrW + nW + gap * (hasPins ? 3 : 2);
           let x2 = Math.floor(cx - wRow2 * 0.5);
           rMsx = { x: x2, y: y2, w: mW, h: bH }; x2 += mW + gap;
@@ -18871,18 +18919,32 @@
 
         this._hudBtns = { pal: rPal, zoom: rZoom, agc: rAgc, msx: rMsx, pin: rPin, clr: rClr, nuc: rNuc, close: rCls };
 
-        drawRoundRect(rPal,  "rgba(22,28,42,0.90)", "#ffb84c", `🎨 ${pal.name}`, tFont);
-        drawRoundRect(rZoom, this.zoomIdx > 0 ? "rgba(26,104,158,0.92)" : "rgba(38,48,66,0.90)", this.zoomIdx > 0 ? "#8cf0ff" : "#b8d2ee", zLbl, tFont);
-        drawRoundRect(rAgc,  this.autoGain ? "rgba(26,118,92,0.92)" : "rgba(38,48,66,0.90)", this.autoGain ? "#88ffc8" : "#a8c4e0", this.autoGain ? (W < 680 ? "AGC" : "AGC: АВТО") : "ФІКС.", tFont);
-        drawRoundRect(rMsx,  this.msxMode ? "rgba(32,102,164,0.92)" : "rgba(38,48,66,0.90)", this.msxMode ? "#92dcff" : "#a8c4e0", this.msxMode ? "MSX" : "MSX:0", tFont);
-        drawRoundRect(rPin,  hasPins ? "rgba(22,112,134,0.92)" : "rgba(38,48,66,0.90)", hasPins ? "#76f8ff" : "#b8d2ee", pinLbl, tFont);
-        if (rClr) drawRoundRect(rClr, "rgba(132,46,48,0.90)", "#ffb6b6", "🗑", tFont);
-        drawRoundRect(rNuc,  "rgba(42,50,68,0.90)", "#ffd27a", "NUC", tFont);
-        drawRoundRect(rCls,  "rgba(168,42,46,0.92)", "#ffadad", "✕", "700 13px sans-serif");
+        drawSoftKey(rPal,  pal.name, false, false);
+        drawSoftKey(rZoom, zLbl, this.zoomIdx > 0, false);
+        drawSoftKey(rAgc,  this.autoGain ? "AGC" : "ФІКС", this.autoGain, false);
+        drawSoftKey(rMsx,  this.msxMode ? "MSX" : "LWIR", this.msxMode, false);
+        drawSoftKey(rPin,  pinLbl, hasPins, false);
+        if (rClr) drawSoftKey(rClr, "×Sp", false, true);
+        drawSoftKey(rNuc,  "NUC", this.nucTimer > 0.02, false);
+        drawSoftKey(rCls,  "ВИХ", false, true);
 
+        // Короткий приладовий OSD-індикатор (перемикання палітри / зуму / шкали)
+        if (this._osdTimer > 0.02 && this._osdMsg) {
+          const al = Math.min(1.0, this._osdTimer * 2.5);
+          ctx2d.globalAlpha = al;
+          drawInstrText(this._osdMsg, cx, cy - armOut - 22, "700 11.5px monospace", "#ffe68c", "center", "middle");
+          ctx2d.globalAlpha = 1.0;
+        }
+
+        // Індикатор механічної шторки калібрування NUC (як у справжньому тепловізорі!)
         if (this.nucTimer > 0.02) {
-          const nw = 236;
-          drawRoundRect({ x: cx - nw * 0.5, y: cy - 52, w: nw, h: 24 }, "rgba(18,22,30,0.94)", "#ffd269", "⚙ КАЛІБРУВАННЯ ШТОРКИ NUC...", "700 11px monospace");
+          const nw = 112;
+          ctx2d.fillStyle = "rgba(8,10,14,0.85)";
+          ctx2d.fillRect(cx - nw * 0.5, cy - armOut - 44, nw, 20);
+          ctx2d.strokeStyle = "rgba(255,214,102,0.85)";
+          ctx2d.lineWidth = 1;
+          ctx2d.strokeRect(cx - nw * 0.5, cy - armOut - 44, nw, 20);
+          drawInstrText("NUC CAL...", cx, cy - armOut - 34, "700 11px monospace", "#ffd868", "center", "middle");
         }
 
         ctx2d.restore();
@@ -22363,7 +22425,7 @@
         );
         // Очищаем прозрачный 2D-слой для HUD, кабины, погоды и кнопок
         g.clearRect(0, 0, W, H);
-        net.drawLabels2D(camX, camY, camZ, cosY, sinY, cosP, sinP);
+        if (!thermalCam.active) net.drawLabels2D(camX, camY, camZ, cosY, sinY, cosP, sinP);
         chrono.drawHoloLabels2D(g, camX, camY, camZ, cosY, sinY, cosP, sinP, now * 0.001);
       } else {
         // Резервный 2D Canvas рендер (только если браузер вообще не поддерживает WebGL)
@@ -22721,8 +22783,8 @@
         g.fillText("⤢", exX + exSz * 0.5, exY + exSz * 0.5 + 0.5);
       }
 
-      // HUD сверху слева
-      if (uiVis.isOn("hudTop")) {
+      // HUD сверху слева (приховується в режимі тепловізора — там працює власний FLIR-дисплей!)
+      if (uiVis.isOn("hudTop") && !thermalCam.active) {
         g.textAlign = "left";
         g.textBaseline = "top";
         g.fillStyle = "rgba(10,16,28,0.64)";
@@ -22802,7 +22864,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v35.1 | Тепловізор PRO (виправлено запуск WebGL і 16-біт GPU)`;
+        zaz.bannerText = `WebGL v35.2 | Справжній FLIR-інтерфейс тепловізора LWIR`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
