@@ -1190,7 +1190,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>J</b> Тепловізор (🔥), <b>4</b> Зброя (🔫/⚡/💨), <b>Space</b> Постріл, <b>5</b> Режим погоні (🚨), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -7541,6 +7541,204 @@
         }
       }
 
+      playThermalToggle(on = true) {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const o = ctx.createOscillator();
+        const o2 = ctx.createOscillator();
+        const gN = ctx.createGain();
+        o.type = "sine"; o2.type = "triangle";
+        o.frequency.setValueAtTime(on ? 280 : 1280, now);
+        o.frequency.exponentialRampToValueAtTime(on ? 1420 : 210, now + 0.24);
+        o2.frequency.setValueAtTime(on ? 560 : 640, now);
+        o2.frequency.exponentialRampToValueAtTime(on ? 2100 : 140, now + 0.24);
+        gN.gain.setValueAtTime(0.001, now);
+        gN.gain.linearRampToValueAtTime(0.11, now + 0.03);
+        gN.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+        o.connect(gN); o2.connect(gN);
+        gN.connect(this.masterGain);
+        o.start(now); o2.start(now);
+        o.stop(now + 0.30); o2.stop(now + 0.30);
+      }
+
+      playBlasterShot() {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const o = ctx.createOscillator();
+        const f = ctx.createBiquadFilter();
+        const gN = ctx.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(1060, now);
+        o.frequency.exponentialRampToValueAtTime(165, now + 0.16);
+        f.type = "bandpass";
+        f.frequency.setValueAtTime(1600, now);
+        f.frequency.exponentialRampToValueAtTime(340, now + 0.16);
+        f.Q.value = 1.6;
+        gN.gain.setValueAtTime(0.001, now);
+        gN.gain.linearRampToValueAtTime(0.24, now + 0.008);
+        gN.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        o.connect(f).connect(gN).connect(this.masterGain);
+        o.start(now); o.stop(now + 0.19);
+
+        const th = ctx.createOscillator();
+        const tg = ctx.createGain();
+        th.type = "sine";
+        th.frequency.setValueAtTime(190, now);
+        th.frequency.exponentialRampToValueAtTime(52, now + 0.09);
+        tg.gain.setValueAtTime(0.18, now);
+        tg.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+        th.connect(tg).connect(this.masterGain);
+        th.start(now); th.stop(now + 0.11);
+      }
+
+      playTaserShot() {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = this.bufWhite;
+        const f = ctx.createBiquadFilter();
+        f.type = "bandpass";
+        f.frequency.setValueAtTime(2400, now);
+        f.Q.value = 2.4;
+        const gN = ctx.createGain();
+        gN.gain.setValueAtTime(0.001, now);
+        gN.gain.linearRampToValueAtTime(0.22, now + 0.01);
+        gN.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        src.connect(f).connect(gN).connect(this.masterGain);
+        src.start(now, Math.random(), 0.30);
+
+        for (let i = 0; i < 4; i++) {
+          const t = now + i * 0.055;
+          const o = ctx.createOscillator();
+          const og = ctx.createGain();
+          o.type = "square";
+          o.frequency.setValueAtTime(420 + (i % 2) * 280, t);
+          o.frequency.exponentialRampToValueAtTime(180, t + 0.045);
+          og.gain.setValueAtTime(0.09, t);
+          og.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+          o.connect(og).connect(this.masterGain);
+          o.start(t); o.stop(t + 0.052);
+        }
+      }
+
+      playSmokeThrow() {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = this.bufPink;
+        const f = ctx.createBiquadFilter();
+        f.type = "bandpass";
+        f.frequency.setValueAtTime(750, now);
+        f.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+        f.Q.value = 1.2;
+        const gN = ctx.createGain();
+        gN.gain.setValueAtTime(0.001, now);
+        gN.gain.linearRampToValueAtTime(0.18, now + 0.02);
+        gN.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        src.connect(f).connect(gN).connect(this.masterGain);
+        src.start(now, Math.random(), 0.22);
+      }
+
+      playSmokeBurst(att = 1.0) {
+        if (!this._canPlay() || att < 0.04) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const pop = ctx.createOscillator();
+        const pg = ctx.createGain();
+        pop.type = "triangle";
+        pop.frequency.setValueAtTime(240, now);
+        pop.frequency.exponentialRampToValueAtTime(58, now + 0.12);
+        pg.gain.setValueAtTime(0.24 * att, now);
+        pg.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        pop.connect(pg).connect(this.masterGain);
+        pop.start(now); pop.stop(now + 0.15);
+
+        const hiss = ctx.createBufferSource();
+        hiss.buffer = this.bufPink;
+        const hf = ctx.createBiquadFilter();
+        hf.type = "highpass";
+        hf.frequency.value = 1100;
+        const hg = ctx.createGain();
+        hg.gain.setValueAtTime(0.001, now);
+        hg.gain.linearRampToValueAtTime(0.22 * att, now + 0.05);
+        hg.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+        hiss.connect(hf).connect(hg).connect(this.masterGain);
+        hiss.start(now, Math.random(), 1.2);
+      }
+
+      playPursuitStun(isFull = true) {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const notes = isFull ? [[0, 620], [0.06, 880], [0.12, 1180]] : [[0, 520], [0.05, 380]];
+        notes.forEach(([dt0, fr]) => {
+          const t = now + dt0;
+          const o = ctx.createOscillator();
+          const gN = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(fr, t);
+          gN.gain.setValueAtTime(0.001, t);
+          gN.gain.linearRampToValueAtTime(0.13, t + 0.01);
+          gN.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          o.connect(gN).connect(this.masterGain);
+          o.start(t); o.stop(t + 0.16);
+        });
+      }
+
+      playPursuitAlert(urgent = false) {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        const seq = urgent ? [[0, 740], [0.14, 980], [0.28, 740]] : [[0, 620], [0.11, 780]];
+        seq.forEach(([dt0, fr]) => {
+          const t = now + dt0;
+          const o = ctx.createOscillator();
+          const gN = ctx.createGain();
+          o.type = "sawtooth";
+          o.frequency.value = fr;
+          const fl = ctx.createBiquadFilter();
+          fl.type = "lowpass"; fl.frequency.value = 1500;
+          gN.gain.setValueAtTime(0.001, t);
+          gN.gain.linearRampToValueAtTime(urgent ? 0.12 : 0.08, t + 0.015);
+          gN.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          o.connect(fl).connect(gN).connect(this.masterGain);
+          o.start(t); o.stop(t + 0.13);
+        });
+      }
+
+      playHorseHoof(att = 0.5) {
+        if (!this._canPlay() || att < 0.04) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        [0, 0.085].forEach((dt0, idx) => {
+          const t = now + dt0;
+          const o = ctx.createOscillator();
+          const gN = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(idx === 0 ? 195 : 168, t);
+          o.frequency.exponentialRampToValueAtTime(64, t + 0.045);
+          gN.gain.setValueAtTime(0.18 * att, t);
+          gN.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+          o.connect(gN).connect(this.masterGain);
+          o.start(t); o.stop(t + 0.06);
+        });
+      }
+
+      playCaught() {
+        if (!this._canPlay()) return;
+        const ctx = this.ctx, now = ctx.currentTime;
+        [[0, 320, 180], [0.18, 220, 95]].forEach(([dt0, f0, f1]) => {
+          const t = now + dt0;
+          const o = ctx.createOscillator();
+          const f = ctx.createBiquadFilter();
+          const gN = ctx.createGain();
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(f0, t);
+          o.frequency.exponentialRampToValueAtTime(f1, t + 0.28);
+          f.type = "lowpass"; f.frequency.value = 920;
+          gN.gain.setValueAtTime(0.22, t);
+          gN.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+          o.connect(f).connect(gN).connect(this.masterGain);
+          o.start(t); o.stop(t + 0.36);
+        });
+      }
+
       playUiClick(kind = "tap") {
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
@@ -8235,6 +8433,9 @@
               { key: "gear",    label: "Налаштування ⚙" },
               { key: "fs",      label: "Повний екран ⛶" },
               { key: "scanner", label: "Хроносканер 📡" },
+              { key: "thermal", label: "Тепловізор 🔥" },
+              { key: "weapon",  label: "Зброя 🔫" },
+              { key: "pursuit", label: "Погоня 🚨" },
               { key: "nav",     label: "Навігатор 🧭" }
             ]
           },
@@ -10097,6 +10298,7 @@
           uniform vec4 uCutPitSize;
           uniform vec4 uCutRoom;
           uniform vec2 uCutRoomSize;
+          uniform float uThermal;
           varying vec3 vCol;
           varying float vDist;
           varying vec3 vWorldPos;
@@ -10293,6 +10495,36 @@
               float luma = dot(col, vec3(0.299, 0.587, 0.114));
               col = clamp(mix(vec3(luma), col, 1.08), 0.0, 1.0);
             }
+            if (uThermal > 0.5) {
+              float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
+              float ht;
+              if (uLayerId > 8.5) {
+                // Гарячі цілі: живі люди, переслідувачі, коні, двигуни авто, постріли
+                ht = clamp(0.64 + lum * 0.40 + 0.035 * sin(vWorldPos.y * 5.2 + uWorldTime * 4.5), 0.60, 1.0);
+              } else if (uLayerId > 5.5 && uLayerId < 6.5) {
+                // Динамічні об'єкти (кузови авто, трамваї, елементи)
+                ht = clamp(0.36 + lum * 0.42, 0.28, 0.86);
+              } else {
+                // Холодний світ: земля, асфальт, будівлі, дерева (освітлені вікна трохи тепліші)
+                float envB = (uLayerId < 1.5) ? 0.11 : ((uLayerId < 2.5) ? 0.21 : 0.18);
+                float winWarm = (uLayerId > 2.5 && uLayerId < 5.5 && lum > 0.72) ? 0.16 : 0.0;
+                float tRip = (vnoise(vWorldPos.xz * 0.34) - 0.5) * 0.055;
+                ht = clamp(envB + lum * 0.24 + winWarm + tRip, 0.04, 0.50);
+              }
+              float tFog = clamp((vDist - 125.0) / 360.0, 0.0, 0.68);
+              float effH = mix(ht, 0.07, tFog * (uLayerId > 8.5 ? 0.18 : 0.85));
+              vec3 tc;
+              if (effH < 0.25) {
+                tc = mix(vec3(0.02, 0.03, 0.15), vec3(0.17, 0.05, 0.38), effH / 0.25);
+              } else if (effH < 0.52) {
+                tc = mix(vec3(0.17, 0.05, 0.38), vec3(0.60, 0.10, 0.46), (effH - 0.25) / 0.27);
+              } else if (effH < 0.78) {
+                tc = mix(vec3(0.60, 0.10, 0.46), vec3(0.99, 0.48, 0.05), (effH - 0.52) / 0.26);
+              } else {
+                tc = mix(vec3(0.99, 0.48, 0.05), vec3(1.00, 0.99, 0.88), (effH - 0.78) / 0.22);
+              }
+              col = tc;
+            }
             gl_FragColor = vec4(col, uAlpha);
           }
         `;
@@ -10330,6 +10562,7 @@
         this.uCutPitSize = gl.getUniformLocation(pW, "uCutPitSize");
         this.uCutRoom = gl.getUniformLocation(pW, "uCutRoom");
         this.uCutRoomSize = gl.getUniformLocation(pW, "uCutRoomSize");
+        this.uThermal = gl.getUniformLocation(pW, "uThermal");
 
         // 1.5. Шейдер напівпрозорих тіней будівель, дерев, авто та контактного AO на землі
         const vsSh = `
@@ -10420,6 +10653,7 @@
           uniform float uRealism;
           uniform float uTimeIdx;
           uniform float uWeatherIdx;
+          uniform float uSkyThermal;
           varying vec2 vXY;
 
           float sHash(vec2 p) {
@@ -10469,6 +10703,9 @@
                 c = mix(c, cloudCol, cAmt);
               }
             }
+            if (uSkyThermal > 0.5) {
+              c = mix(vec3(0.06, 0.03, 0.17), vec3(0.01, 0.01, 0.06), pow(t, 0.75));
+            }
             gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
           }
         `;
@@ -10489,6 +10726,7 @@
         this.uSkyRealism = gl.getUniformLocation(pS, "uRealism");
         this.uSkyTimeIdx = gl.getUniformLocation(pS, "uTimeIdx");
         this.uSkyWeatherIdx = gl.getUniformLocation(pS, "uWeatherIdx");
+        this.uSkyThermal = gl.getUniformLocation(pS, "uSkyThermal");
 
         this.vboSky = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSky);
@@ -10575,7 +10813,9 @@
 
         this.dynShadowMesh = new MeshBuilder(2048);
         this.dynGlassMesh = new MeshBuilder(8192);
-        for (const k of ["terrain", "zones", "roads", "curbs", "shadows", "dynShadows", "world", "details", "metro", "dynamic", "dynGlass",
+        this.hotMesh = new MeshBuilder(8192);
+        this.smokeMesh = new MeshBuilder(4096);
+        for (const k of ["terrain", "zones", "roads", "curbs", "shadows", "dynShadows", "world", "details", "metro", "dynamic", "hot", "dynGlass", "smoke",
                          "holoFill1972", "holoWire1972", "holoFill2026", "holoWire2026",
                          "holoDynFill", "holoDynWire", "holoBeam"]) {
           this.layers[k] = { buf: gl.createBuffer(), count: 0 };
@@ -12056,6 +12296,8 @@
         gl.uniform1f(this.uSkyRealism, hiGfxF);
         gl.uniform1f(this.uSkyTimeIdx, timeIdx);
         gl.uniform1f(this.uSkyWeatherIdx, wIdxNow);
+        const thermF = (typeof thermal !== "undefined" && thermal && thermal.active) ? 1.0 : 0.0;
+        gl.uniform1f(this.uSkyThermal, thermF);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.disableVertexAttribArray(this.aSkyXY);
 
@@ -12086,6 +12328,7 @@
         gl.uniform1f(this.uWetness, wetness);
         gl.uniform1f(this.uSeasonIdx, sIdxNow);
         gl.uniform1f(this.uTimeIdx, timeIdx);
+        gl.uniform1f(this.uThermal, thermF);
         gl.uniform3f(this.uSunDir, sunDx, sunDy, sunDz);
         gl.uniform3f(this.uSunGlowCol, sunGlow[0], sunGlow[1], sunGlow[2]);
         gl.uniform3f(this.uSkyTopWorld, skyTop[0] / 255, skyTop[1] / 255, skyTop[2] / 255);
@@ -12140,7 +12383,7 @@
         drawLayer("roads",   2.0, -2.5, -4.0);
 
         // 2.5. М’які напівпрозорі тіні будівель, дерев, ЗАЗ-968, трамваїв 2М та друзів на землі!
-        if (hiGfxF > 0.5 && terrain) {
+        if (hiGfxF > 0.5 && terrain && thermF < 0.5) {
           this.dynShadowMesh.reset();
           const sOffY = 0.056;
           if (zazObj && (zazObj.inCar || zazObj.getCarEra() === currentEra)) {
@@ -12193,6 +12436,9 @@
                 );
               }
             }
+          }
+          if (typeof pursuit !== "undefined" && pursuit && pursuit.active) {
+            pursuit.emitShadows(this.dynShadowMesh, terrain, sOffY);
           }
           if (this.dynShadowMesh.len > 0) this._upload("dynShadows", this.dynShadowMesh.view(), gl.DYNAMIC_DRAW);
           else this.layers.dynShadows.count = 0;
@@ -12249,20 +12495,40 @@
         // 3. Динамические объекты (ЗАЗ-968, 2 красных трамвая 2М, огненные полосы, 3D-игроки мультиплеера, вікна школи №130)
         this.dynMesh.reset();
         this.dynGlassMesh.reset();
+        this.hotMesh.reset();
+        this.smokeMesh.reset();
         zazObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec, camX, camY, camZ);
+        if (thermF > 0.5 && zazObj && (zazObj.inCar || zazObj.getCarEra() === currentEra) && !zazObj.inCar) {
+          // Гарячий задній двигун V4 ЗАЗ-968 та вихлоп у тепловізорі
+          const cfx = Math.sin(zazObj.yaw), cfz = Math.cos(zazObj.yaw);
+          const crx = Math.cos(zazObj.yaw), crz = -Math.sin(zazObj.yaw);
+          const gyZ = zazObj.y;
+          const engBox = makeOrientedBox(zazObj.x - cfx * 1.35, zazObj.z - cfz * 1.35, crx, crz, cfx, cfz, 1.32, 0.96, gyZ + 0.34, gyZ + 0.94, [255, 220, 120], [255, 240, 160], true);
+          for (const [pts] of engBox.faces) this.hotMesh.addPolyFan(pts, [1.0, 0.92, 0.65]);
+        }
         if (currentEra === 2026 && metrotram && metrotram.ready) {
           metrotram.emitDynamicWebGL(this.dynMesh, timeIdx, tint, nowSec);
         }
         if (currentEra === 2026 && typeof schoolWinCtrl !== "undefined" && schoolWinCtrl) {
           schoolWinCtrl.emitWebGL(this.dynMesh, this.dynGlassMesh, timeIdx, tint);
         }
-        netObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec);
+        netObj.emitWebGL(thermF > 0.5 ? this.hotMesh : this.dynMesh, timeIdx, tint, nowSec);
+        if (typeof pursuit !== "undefined" && pursuit && pursuit.active) {
+          pursuit.emitWebGL(this.dynMesh, this.hotMesh, timeIdx, tint, nowSec, thermF > 0.5);
+        }
+        if (typeof weaponSys !== "undefined" && weaponSys) {
+          weaponSys.emitWebGL(this.dynMesh, this.hotMesh, this.smokeMesh, nowSec, thermF > 0.5);
+        }
         if (typeof navigator3d !== "undefined" && navigator3d) {
           navigator3d.emitWebGL(this.dynMesh, camX, camY, camZ, nowSec);
         }
         if (this.dynMesh.len > 0) {
           this._upload("dynamic", this.dynMesh.view(), gl.DYNAMIC_DRAW);
           drawLayer("dynamic", 6.0, -0.5, -1.0);
+        }
+        if (this.hotMesh.len > 0) {
+          this._upload("hot", this.hotMesh.view(), gl.DYNAMIC_DRAW);
+          drawLayer("hot", 9.0, -0.8, -1.5);
         }
         gl.disable(gl.POLYGON_OFFSET_FILL);
 
@@ -12274,6 +12540,18 @@
           gl.depthMask(false);
           gl.uniform1f(this.uAlpha, timeIdx === 2 ? 0.22 : 0.27);
           drawLayer("dynGlass", 8.0, 0, 0);
+          gl.uniform1f(this.uAlpha, 1.0);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        }
+        if (this.smokeMesh.len > 0) {
+          this._upload("smoke", this.smokeMesh.view(), gl.DYNAMIC_DRAW);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          // У тепловізорі дим майже прозорий — видно гарячих переслідувачів прямо крізь завісу!
+          gl.uniform1f(this.uAlpha, thermF > 0.5 ? 0.14 : 0.72);
+          drawLayer("smoke", 7.5, 0, 0);
           gl.uniform1f(this.uAlpha, 1.0);
           gl.depthMask(true);
           gl.disable(gl.BLEND);
@@ -16759,7 +17037,44 @@
             ? { x: 14 + netW + 8, y: 66 + netH + 8, w: netW, h: netH, compact: false }
             : { x: 14 + netW + 8 + sqS + 8, y: 66 + netH + 8, w: sqS, h: sqS, compact: true },
         btnWeather: btnWeatherRect,
-        btnAutoEnv: btnAutoEnvRect
+        btnAutoEnv: btnAutoEnvRect,
+        ...(() => {
+          const tactGap = 6;
+          const envBottom = envY0 + netH * 2 + 8;
+          const availRightH = hopTopY - envBottom - 14;
+          if (envFitsV && availRightH >= 106) {
+            const th = Math.min(netH, Math.floor((availRightH - tactGap * 2) / 3));
+            const tx = W - envW - 14;
+            const ty = envBottom + 8;
+            return {
+              btnThermal: { x: tx, y: ty, w: envW, h: th, compact: false },
+              btnWeapon:  { x: tx, y: ty + (th + tactGap), w: envW, h: th, compact: false },
+              btnPursuit: { x: tx, y: ty + (th + tactGap) * 2, w: envW, h: th, compact: false }
+            };
+          }
+          // Компактний горизонтальний ряд для невисокого альбомного екрану (H < 520)
+          const scX = 14 + netW + 8 + (sqS + 8) * (TG ? 2 : 3);
+          const startX = scX + netW + 8;
+          const maxRight = W - curMapSz - 20;
+          const availW = maxRight - startX;
+          if (availW >= sqS * 3 + 12) {
+            const bw = Math.min(72, Math.floor((availW - 12) / 3));
+            const comp = bw < 64;
+            return {
+              btnThermal: { x: startX, y: 66, w: bw, h: sqS, compact: comp },
+              btnWeapon:  { x: startX + bw + 6, y: 66, w: bw, h: sqS, compact: comp },
+              btnPursuit: { x: startX + (bw + 6) * 2, y: 66, w: bw, h: sqS, compact: comp }
+            };
+          }
+          const yFallback = Math.min(hopTopY - sqS - 8, envY0 + envCompactH + 6);
+          return {
+            btnThermal: { x: W - 14 - sqS * 3 - 12, y: yFallback, w: sqS, h: sqS, compact: true },
+            btnWeapon:  { x: W - 14 - sqS * 2 - 6,  y: yFallback, w: sqS, h: sqS, compact: true },
+            btnPursuit: { x: W - 14 - sqS,          y: yFallback, w: sqS, h: sqS, compact: true }
+          };
+        })(),
+        btnFire: { x: W - M - B, y: H - M - B * 2 - 8, w: B, h: B },
+        btnFireAlt: { x: W - M - B * 4 - 22, y: H - M - B * 2 - 8, w: B, h: B }
       };
 
       if (world2026) rebuildMinimap();
@@ -18105,6 +18420,1392 @@
     const pathTracker = new PathTracker();
 
     // ========================================================================
+    // ТЕПЛОВІЗОР (FLIR IRONBOW — ВІДСТЕЖЕННЯ ТЕПЛОВИХ СИГНАТУР У НІЧ, ТУМАН ТА ДИМ)
+    // ========================================================================
+    class ThermalVision {
+      constructor() {
+        this.active = false;
+      }
+
+      toggle() {
+        this.active = !this.active;
+        sfx.playThermalToggle(this.active);
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = this.active
+            ? "🔥 ТЕПЛОВІЗОР УВІМКНЕНО (FLIR Ironbow — бачить крізь темряву й дим)"
+            : "ТЕПЛОВІЗОР ВИМКНЕНО";
+          zaz.bannerTimer = 2.4;
+        }
+      }
+
+      drawHUD(ctx2d, w, h, camX, camY, camZ, cosY, sinY, cosP, sinP, nowSec) {
+        if (!this.active) return;
+
+        // 1. Легка інфрачервона віньєтка по краях екрану + тонкі FLIR скан-лінії
+        const grad = ctx2d.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, "rgba(8, 6, 30, 0.52)");
+        ctx2d.fillStyle = grad;
+        ctx2d.fillRect(0, 0, w, h);
+
+        ctx2d.fillStyle = "rgba(18, 10, 48, 0.10)";
+        for (let sy = 0; sy < h; sy += 4) {
+          ctx2d.fillRect(0, sy, w, 1);
+        }
+
+        // 2. Збираємо всі гарячі цілі (переслідувачі, коні, авто, гравці мережі, ЗАЗ)
+        const targets = [];
+        if (typeof pursuit !== "undefined" && pursuit && pursuit.active) {
+          for (let i = 0; i < pursuit.npcs.length; i++) {
+            const npc = pursuit.npcs[i];
+            const hOff = npc.type === "horseman" ? 1.85 : (npc.type === "car" ? 1.05 : 1.15);
+            const tempC = npc.stunTimer > 0
+              ? (npc.type === "car" ? 64.2 : 35.4)
+              : (npc.type === "car" ? 88.6 : (npc.type === "horseman" ? 38.4 : 37.1));
+            const icon = npc.type === "horseman" ? "🐎" : (npc.type === "car" ? "🚓" : (npc.type === "scout" ? "👁" : "🏃"));
+            targets.push({ x: npc.x, y: npc.y + hOff, z: npc.z, tempC, label: `${icon} ${npc.title}`, rad: npc.type === "car" ? 2.1 : 1.1 });
+          }
+        }
+        if (net && net.mode === "inet") {
+          for (const p of net.peers.values()) {
+            if (net.getPeerEra(p) !== currentEra) continue;
+            const gy = terrain ? terrain.getY(p.x, p.z) : 0.0;
+            targets.push({ x: p.x, y: gy + Math.max(0.0, p.y - 1.58) + 1.1, z: p.z, tempC: 36.7, label: `👤 ${p.name}`, rad: 0.9 });
+          }
+        }
+        if (zaz && !zaz.inCar && zaz.getCarEra() === currentEra) {
+          targets.push({ x: zaz.x, y: zaz.y + 0.85, z: zaz.z, tempC: 79.4, label: "🚗 ЗАЗ V4", rad: 1.8 });
+        }
+
+        let centerTemp = (seasons.idx === 2 ? -2.4 : (timeIdx === 2 ? 11.8 : 19.6)) + Math.sin(nowSec * 1.7 + yaw * 3.0) * 0.4;
+        let detectedCount = 0;
+
+        for (let i = 0; i < targets.length; i++) {
+          const t = targets[i];
+          const dx = t.x - camX, dy = t.y - camY, dz = t.z - camZ;
+          const dist = Math.hypot(dx, dy, dz);
+          if (dist > 165.0 || dist < 1.2) continue;
+          const rx = dx * cosY - dz * sinY;
+          const rz0 = dx * sinY + dz * cosY;
+          const ry = dy * cosP - rz0 * sinP;
+          const rz = dy * sinP + rz0 * cosP;
+          if (rz < NEAR) continue;
+          const sx = HALF_W + (rx * FOV) / rz;
+          const sy = HALF_H - (ry * FOV) / rz;
+          if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+
+          detectedCount++;
+          const boxR = Math.max(14, Math.min(54, (t.rad * FOV) / Math.max(3.0, rz)));
+          if (Math.hypot(sx - HALF_W, sy - HALF_H) < boxR + 18) {
+            centerTemp = Math.max(centerTemp, t.tempC);
+          }
+
+          // Теплові кутові рамки FLIR навколо цілі
+          const br = Math.max(6, Math.min(12, boxR * 0.42));
+          ctx2d.strokeStyle = t.tempC > 60 ? "rgba(255, 244, 150, 0.92)" : "rgba(255, 168, 48, 0.90)";
+          ctx2d.lineWidth = 2;
+          ctx2d.beginPath();
+          // Верх-ліво
+          ctx2d.moveTo(sx - boxR, sy - boxR + br); ctx2d.lineTo(sx - boxR, sy - boxR); ctx2d.lineTo(sx - boxR + br, sy - boxR);
+          // Верх-право
+          ctx2d.moveTo(sx + boxR - br, sy - boxR); ctx2d.lineTo(sx + boxR, sy - boxR); ctx2d.lineTo(sx + boxR, sy - boxR + br);
+          // Низ-ліво
+          ctx2d.moveTo(sx - boxR, sy + boxR - br); ctx2d.lineTo(sx - boxR, sy + boxR); ctx2d.lineTo(sx - boxR + br, sy + boxR);
+          // Низ-право
+          ctx2d.moveTo(sx + boxR - br, sy + boxR); ctx2d.lineTo(sx + boxR, sy + boxR); ctx2d.lineTo(sx + boxR, sy + boxR - br);
+          ctx2d.stroke();
+
+          ctx2d.font = "700 11px monospace";
+          ctx2d.textAlign = "center";
+          ctx2d.textBaseline = "bottom";
+          const tag = `${t.tempC.toFixed(1)}°C · ${Math.round(dist)}м`;
+          const tw = ctx2d.measureText(tag).width + 8;
+          ctx2d.fillStyle = "rgba(18, 8, 34, 0.76)";
+          ctx2d.fillRect(sx - tw * 0.5, sy - boxR - 17, tw, 15);
+          ctx2d.fillStyle = "#ffe68a";
+          ctx2d.fillText(tag, sx, sy - boxR - 3);
+        }
+
+        // 3. Центральний перехрест FLIR + температура у точці прицілу
+        const cx = HALF_W, cy = HALF_H;
+        ctx2d.strokeStyle = "rgba(255, 232, 130, 0.78)";
+        ctx2d.lineWidth = 1.5;
+        ctx2d.beginPath();
+        ctx2d.moveTo(cx - 18, cy); ctx2d.lineTo(cx - 6, cy);
+        ctx2d.moveTo(cx + 6, cy); ctx2d.lineTo(cx + 18, cy);
+        ctx2d.moveTo(cx, cy - 18); ctx2d.lineTo(cx, cy - 6);
+        ctx2d.moveTo(cx, cy + 6); ctx2d.lineTo(cx, cy + 18);
+        ctx2d.stroke();
+
+        ctx2d.font = "700 12px monospace";
+        ctx2d.textAlign = "left";
+        ctx2d.textBaseline = "middle";
+        const ctTxt = `${centerTemp.toFixed(1)}°C`;
+        ctx2d.fillStyle = "rgba(16, 8, 34, 0.72)";
+        ctx2d.fillRect(cx + 22, cy - 9, 54, 18);
+        ctx2d.fillStyle = centerTemp >= 34 ? "#fff3a6" : "#c6b8ff";
+        ctx2d.fillText(ctTxt, cx + 26, cy);
+
+        // 4. Верхня плашка FLIR + колірна шкала температур
+        const barW = Math.min(250, w - 36);
+        const barX = (w - barW) * 0.5;
+        const barY = (typeof pursuit !== "undefined" && pursuit && pursuit.active) ? 62 : 10;
+        ctx2d.fillStyle = "rgba(14, 8, 32, 0.80)";
+        ctx2d.fillRect(barX, barY, barW, 24);
+        ctx2d.strokeStyle = "rgba(255, 168, 56, 0.72)";
+        ctx2d.lineWidth = 1.2;
+        ctx2d.strokeRect(barX, barY, barW, 24);
+
+        const gScale = ctx2d.createLinearGradient(barX + 8, 0, barX + 74, 0);
+        gScale.addColorStop(0.0, "#080c36");
+        gScale.addColorStop(0.35, "#42106e");
+        gScale.addColorStop(0.65, "#c62858");
+        gScale.addColorStop(0.85, "#ff7c12");
+        gScale.addColorStop(1.0, "#fffbe0");
+        ctx2d.fillStyle = gScale;
+        ctx2d.fillRect(barX + 8, barY + 7, 66, 10);
+
+        ctx2d.fillStyle = "#ffe596";
+        ctx2d.font = "700 11px monospace";
+        ctx2d.textAlign = "left";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText(`FLIR IR · ЦІЛЕЙ: ${detectedCount}`, barX + 82, barY + 12);
+      }
+    }
+
+    const thermal = new ThermalVision();
+
+    // ========================================================================
+    // ЗБРОЯ ДЛЯ САМООБОРОНИ ТА ВТЕЧІ (БЛАСТЕР, ЕЛЕКТРОШОКЕР, ДИМОВА ШАШКА)
+    // ========================================================================
+    class WeaponSystem {
+      constructor() {
+        this.WEAPONS = [
+          { id: 0, key: "none",    name: "БЕЗ ЗБРОЇ", short: "ЗБРОЯ",   icon: "🔫", cooldown: 0,    maxAmmo: 0,  reloadSec: 0,   range: 0 },
+          { id: 1, key: "blaster", name: "БЛАСТЕР",   short: "БЛАСТЕР", icon: "🔫", cooldown: 0.25, maxAmmo: 12, reloadSec: 1.5, range: 74 },
+          { id: 2, key: "taser",   name: "ШОКЕР",     short: "ШОКЕР",   icon: "⚡", cooldown: 0.85, maxAmmo: 6,  reloadSec: 1.9, range: 26 },
+          { id: 3, key: "smoke",   name: "ДИМОВА",    short: "ДИМ",     icon: "💨", cooldown: 1.15, maxAmmo: 4,  reloadSec: 2.6, range: 36 }
+        ];
+        this.selected = 0;
+        this.ammo = [0, 12, 6, 4];
+        this.reloading = false;
+        this.reloadTimer = 0.0;
+        this.cdTimer = 0.0;
+        this.recoil = 0.0;
+        this.muzzleFlash = 0.0;
+        this.hitMarkerTimer = 0.0;
+        this.hitMarkerKill = false;
+        this.bobPhase = 0.0;
+
+        this.projectiles = []; // { kind: "bolt"|"canister", x, y, z, vx, vy, vz, life, maxLife }
+        this.arcs = [];        // { x0, y0, z0, x1, y1, z1, life, maxLife }
+        this.smokeClouds = []; // { x, y, z, r, life, maxLife, seed }
+        this.sparks = [];      // { x, y, z, vx, vy, vz, life, maxLife, col }
+      }
+
+      getCur() { return this.WEAPONS[this.selected]; }
+
+      cycleWeapon() {
+        this.selected = (this.selected + 1) % this.WEAPONS.length;
+        this.reloading = false;
+        this.reloadTimer = 0.0;
+        this.cdTimer = 0.12;
+        sfx.playUiClick("toggle");
+        const w = this.getCur();
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = this.selected === 0
+            ? "Зброю сховано"
+            : `${w.icon} ${w.name} (${this.ammo[this.selected]}/${w.maxAmmo}) — Space або кнопка ПОСТРІЛ`;
+          zaz.bannerTimer = 2.2;
+        }
+      }
+
+      isPointInSmoke(x, z, pad = 0.0) {
+        for (let i = 0; i < this.smokeClouds.length; i++) {
+          const sc = this.smokeClouds[i];
+          if (sc.life <= 0.6) continue;
+          const rEff = sc.r * Math.min(1.0, (sc.maxLife - sc.life) * 2.2) + pad;
+          if (Math.hypot(x - sc.x, z - sc.z) <= rEff) return true;
+        }
+        return false;
+      }
+
+      segmentHitsSmoke(ax, az, bx, bz) {
+        for (let i = 0; i < this.smokeClouds.length; i++) {
+          const sc = this.smokeClouds[i];
+          if (sc.life <= 0.8) continue;
+          const rEff = sc.r * Math.min(1.0, (sc.maxLife - sc.life) * 2.2) * 0.92;
+          if (distPtToSeg2D(sc.x, sc.z, ax, az, bx, bz) <= rEff) return true;
+        }
+        return false;
+      }
+
+      _spawnSparks(x, y, z, col, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 2.0 + Math.random() * 5.0;
+          this.sparks.push({
+            x, y, z,
+            vx: Math.cos(a) * sp,
+            vy: 1.5 + Math.random() * 4.0,
+            vz: Math.sin(a) * sp,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.55,
+            col
+          });
+        }
+      }
+
+      fire(camX, camY, camZ, yawAng, pitchAng) {
+        if (this.selected === 0 || droneMode) return false;
+        const w = this.getCur();
+        if (this.cdTimer > 0 || this.reloading) return false;
+        if (this.ammo[this.selected] <= 0) {
+          this.reloading = true;
+          this.reloadTimer = w.reloadSec;
+          sfx.playCarSwitch(false);
+          return false;
+        }
+
+        this.ammo[this.selected]--;
+        this.cdTimer = w.cooldown;
+        this.recoil = 1.0;
+        this.muzzleFlash = 1.0;
+        if (this.ammo[this.selected] <= 0) {
+          this.reloading = true;
+          this.reloadTimer = w.reloadSec;
+        }
+
+        const cosY = Math.cos(yawAng), sinY = Math.sin(yawAng);
+        const cosP = Math.cos(pitchAng), sinP = Math.sin(pitchAng);
+        const fdx = sinY * cosP;
+        const fdy = sinP;
+        const fdz = cosY * cosP;
+        const rx = cosY, rz = -sinY;
+
+        // Точка дула зброї праворуч знизу від камери
+        const ox = camX + rx * 0.26 + fdx * 0.55;
+        const oy = camY - 0.20 + fdy * 0.45;
+        const oz = camZ + rz * 0.26 + fdz * 0.55;
+
+        if (w.key === "blaster") {
+          sfx.playBlasterShot();
+          const speed = 96.0;
+          this.projectiles.push({
+            kind: "bolt",
+            x: ox, y: oy, z: oz,
+            vx: fdx * speed, vy: fdy * speed, vz: fdz * speed,
+            life: 0.78, maxLife: 0.78
+          });
+          // Миттєва перевірка влучання променем із комфортним автонаведенням для телефону
+          if (typeof pursuit !== "undefined" && pursuit && pursuit.active) {
+            let bestNpc = null, bestD = w.range;
+            for (let i = 0; i < pursuit.npcs.length; i++) {
+              const npc = pursuit.npcs[i];
+              const ny = npc.y + (npc.type === "horseman" ? 1.55 : (npc.type === "car" ? 0.95 : 1.05));
+              const tx = npc.x - camX, ty = ny - camY, tz = npc.z - camZ;
+              const along = tx * fdx + ty * fdy + tz * fdz;
+              if (along < 0.8 || along > bestD) continue;
+              const px = camX + fdx * along, py = camY + fdy * along, pz = camZ + fdz * along;
+              const hitRad = (npc.type === "car" ? 2.4 : (npc.type === "horseman" ? 1.65 : 1.25)) + along * 0.032;
+              const err = Math.hypot(npc.x - px, ny - py, npc.z - pz);
+              if (err <= hitRad) {
+                bestD = along;
+                bestNpc = npc;
+              }
+            }
+            if (bestNpc) {
+              const stunDone = pursuit.hitNpc(bestNpc, 1, fdx, fdz, false);
+              this.hitMarkerTimer = 0.26;
+              this.hitMarkerKill = stunDone;
+              this._spawnSparks(bestNpc.x, bestNpc.y + 1.15, bestNpc.z, stunDone ? [0.4, 0.95, 1.0] : [1.0, 0.76, 0.2], 10);
+            }
+          }
+        } else if (w.key === "taser") {
+          sfx.playTaserShot();
+          let hitAny = false;
+          if (typeof pursuit !== "undefined" && pursuit && pursuit.active) {
+            const cands = [];
+            for (let i = 0; i < pursuit.npcs.length; i++) {
+              const npc = pursuit.npcs[i];
+              const ny = npc.y + (npc.type === "horseman" ? 1.5 : 1.0);
+              const dx = npc.x - camX, dy = ny - camY, dz = npc.z - camZ;
+              const d = Math.hypot(dx, dy, dz);
+              if (d > w.range || d < 0.5) continue;
+              const dot = (dx * fdx + dy * fdy + dz * fdz) / d;
+              if (dot >= 0.84 || d < 5.5) {
+                cands.push({ npc, d, ny });
+              }
+            }
+            cands.sort((a, b) => a.d - b.d);
+            for (let k = 0; k < Math.min(3, cands.length); k++) {
+              const { npc, ny } = cands[k];
+              pursuit.hitNpc(npc, 3, fdx, fdz, true);
+              this.arcs.push({ x0: ox, y0: oy, z0: oz, x1: npc.x, y1: ny, z1: npc.z, life: 0.34, maxLife: 0.34 });
+              this._spawnSparks(npc.x, ny, npc.z, [0.35, 0.92, 1.0], 12);
+              hitAny = true;
+            }
+          }
+          if (hitAny) {
+            this.hitMarkerTimer = 0.32;
+            this.hitMarkerKill = true;
+          } else {
+            this.arcs.push({
+              x0: ox, y0: oy, z0: oz,
+              x1: ox + fdx * 16.0, y1: oy + fdy * 16.0, z1: oz + fdz * 16.0,
+              life: 0.22, maxLife: 0.22
+            });
+          }
+        } else if (w.key === "smoke") {
+          sfx.playSmokeThrow();
+          const sp = 18.5;
+          this.projectiles.push({
+            kind: "canister",
+            x: ox, y: oy, z: oz,
+            vx: fdx * sp, vy: fdy * sp + 4.4, vz: fdz * sp,
+            life: 0.95, maxLife: 0.95
+          });
+        }
+        return true;
+      }
+
+      update(dt, isMoving) {
+        if (this.cdTimer > 0) this.cdTimer = Math.max(0, this.cdTimer - dt);
+        if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 5.8);
+        if (this.muzzleFlash > 0) this.muzzleFlash = Math.max(0, this.muzzleFlash - dt * 14.0);
+        if (this.hitMarkerTimer > 0) this.hitMarkerTimer = Math.max(0, this.hitMarkerTimer - dt);
+        if (isMoving) this.bobPhase += dt * 9.5;
+        else this.bobPhase *= Math.max(0, 1.0 - dt * 6.0);
+
+        if (this.reloading) {
+          this.reloadTimer -= dt;
+          if (this.reloadTimer <= 0) {
+            this.reloading = false;
+            const w = this.getCur();
+            if (w.maxAmmo > 0) this.ammo[this.selected] = w.maxAmmo;
+            sfx.playCarSwitch(true);
+          }
+        }
+
+        // Оновлення снарядів і димових шашок
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const pr = this.projectiles[i];
+          pr.life -= dt;
+          if (pr.kind === "bolt") {
+            pr.x += pr.vx * dt;
+            pr.y += pr.vy * dt;
+            pr.z += pr.vz * dt;
+            const gy = terrain ? terrain.getY(pr.x, pr.z) : 0.0;
+            if (pr.y <= gy + 0.05 || pr.life <= 0) {
+              if (pr.y <= gy + 0.05) this._spawnSparks(pr.x, gy + 0.12, pr.z, [0.3, 0.9, 1.0], 5);
+              this.projectiles.splice(i, 1);
+            }
+          } else {
+            pr.vy -= 14.5 * dt;
+            pr.x += pr.vx * dt;
+            pr.y += pr.vy * dt;
+            pr.z += pr.vz * dt;
+            const gy = terrain ? terrain.getY(pr.x, pr.z) : 0.0;
+            if (pr.y <= gy + 0.18 || pr.life <= 0) {
+              pr.y = Math.max(pr.y, gy + 0.20);
+              const dCam = Math.hypot(pr.x - camX, pr.z - camZ);
+              sfx.playSmokeBurst(Math.max(0.08, 1.0 - dCam / 85.0));
+              this.smokeClouds.push({
+                x: pr.x, y: gy, z: pr.z,
+                r: 10.5, life: 11.0, maxLife: 11.0,
+                seed: Math.random() * 100
+              });
+              if (this.smokeClouds.length > 5) this.smokeClouds.shift();
+              this.projectiles.splice(i, 1);
+            }
+          }
+        }
+
+        for (let i = this.arcs.length - 1; i >= 0; i--) {
+          this.arcs[i].life -= dt;
+          if (this.arcs[i].life <= 0) this.arcs.splice(i, 1);
+        }
+
+        for (let i = this.smokeClouds.length - 1; i >= 0; i--) {
+          this.smokeClouds[i].life -= dt;
+          if (this.smokeClouds[i].life <= 0) this.smokeClouds.splice(i, 1);
+        }
+
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+          const sp = this.sparks[i];
+          sp.life -= dt;
+          sp.vy -= 12.0 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.z += sp.vz * dt;
+          if (sp.life <= 0) this.sparks.splice(i, 1);
+        }
+      }
+
+      emitWebGL(dynMesh, hotMesh, smokeMesh, nowSec, isThermal) {
+        const targetGlow = isThermal ? hotMesh : dynMesh;
+        // 1. Болти бластера та димові шашки
+        for (let i = 0; i < this.projectiles.length; i++) {
+          const pr = this.projectiles[i];
+          if (pr.kind === "bolt") {
+            const vl = Math.hypot(pr.vx, pr.vy, pr.vz) || 1.0;
+            const tail = [pr.x - (pr.vx / vl) * 1.4, pr.y - (pr.vy / vl) * 1.4, pr.z - (pr.vz / vl) * 1.4];
+            const head = [pr.x, pr.y, pr.z];
+            targetGlow.addRibbon3D(tail, head, 0, 1, 0, 0.09, [0.35, 0.96, 1.0]);
+            targetGlow.addRibbon3D(tail, head, 1, 0, 0, 0.09, [1.0, 0.94, 0.55]);
+          } else {
+            const b = makeOrientedBox(pr.x, pr.z, 1, 0, 0, 1, 0.22, 0.22, pr.y - 0.12, pr.y + 0.16, [74, 88, 72], [236, 180, 48], true);
+            for (const [pts, , , col] of b.faces) targetGlow.addPolyFan(pts, [col[0] / 255, col[1] / 255, col[2] / 255]);
+          }
+        }
+
+        // 2. Електричні дуги шокера
+        for (let i = 0; i < this.arcs.length; i++) {
+          const a = this.arcs[i];
+          const segs = 6;
+          let px = a.x0, py = a.y0, pz = a.z0;
+          for (let s = 1; s <= segs; s++) {
+            const t = s / segs;
+            const jit = (s < segs) ? 0.34 : 0.0;
+            const nx = a.x0 + (a.x1 - a.x0) * t + Math.sin(nowSec * 65 + s * 7.3 + i) * jit;
+            const ny = a.y0 + (a.y1 - a.y0) * t + Math.cos(nowSec * 58 + s * 5.1 + i) * jit;
+            const nz = a.z0 + (a.z1 - a.z0) * t + Math.sin(nowSec * 72 + s * 3.9 + i) * jit;
+            targetGlow.addRibbon3D([px, py, pz], [nx, ny, nz], 0, 1, 0, 0.065, [0.55, 0.95, 1.0]);
+            targetGlow.addRibbon3D([px, py, pz], [nx, ny, nz], 1, 0, 0, 0.065, [0.95, 0.98, 1.0]);
+            px = nx; py = ny; pz = nz;
+          }
+        }
+
+        // 3. Іскри влучання
+        for (let i = 0; i < this.sparks.length; i++) {
+          const sp = this.sparks[i];
+          const sz = 0.08 * (sp.life / sp.maxLife);
+          targetGlow.addRibbon3D([sp.x - sz, sp.y, sp.z], [sp.x + sz, sp.y + sz * 1.4, sp.z], 0, 1, 0, sz, sp.col);
+        }
+
+        // 4. Об'ємні 3D-хмари димових шашок
+        for (let i = 0; i < this.smokeClouds.length; i++) {
+          const sc = this.smokeClouds[i];
+          const age = sc.maxLife - sc.life;
+          const grow = Math.min(1.0, age * 2.2);
+          const fade = Math.min(1.0, sc.life / 2.2);
+          const rNow = sc.r * grow * (0.45 + 0.55 * fade);
+          const puffs = 7;
+          for (let p = 0; p < puffs; p++) {
+            const ang = (p / puffs) * Math.PI * 2 + sc.seed + age * 0.14;
+            const distP = (p === 0) ? 0.0 : rNow * 0.42;
+            const px = sc.x + Math.cos(ang) * distP;
+            const pz = sc.z + Math.sin(ang) * distP;
+            const pSize = (p === 0 ? 0.78 : 0.62) * rNow;
+            const pH = (p === 0 ? 4.4 : 3.2) * grow * (0.4 + 0.6 * fade);
+            const y0 = sc.y - 0.1;
+            const y1 = sc.y + pH;
+            const shade = 0.72 + (p % 3) * 0.07;
+            const colS = [shade * 0.90, shade * 0.94, shade * 0.98];
+            const bx = makeOrientedBox(px, pz, Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), pSize, pSize, y0, y1, [200, 206, 214], [220, 224, 232], false);
+            for (const [pts] of bx.faces) smokeMesh.addPolyFan(pts, colS);
+          }
+        }
+      }
+
+      drawFirstPersonHUD(ctx2d, w, h, nowSec) {
+        if (this.selected === 0 || droneMode) return;
+        const wp = this.getCur();
+        const cx = HALF_W, cy = HALF_H;
+
+        // 1. Приціл по центру екрану
+        ctx2d.save();
+        const spread = 6 + this.recoil * 9;
+        ctx2d.strokeStyle = this.hitMarkerTimer > 0
+          ? (this.hitMarkerKill ? "#48f8ff" : "#ffd84a")
+          : (wp.key === "taser" ? "rgba(110, 236, 255, 0.92)" : (wp.key === "smoke" ? "rgba(218, 232, 245, 0.88)" : "rgba(255, 224, 118, 0.92)"));
+        ctx2d.lineWidth = 2;
+        if (wp.key === "blaster") {
+          ctx2d.beginPath();
+          ctx2d.moveTo(cx - spread - 7, cy); ctx2d.lineTo(cx - spread, cy);
+          ctx2d.moveTo(cx + spread, cy);     ctx2d.lineTo(cx + spread + 7, cy);
+          ctx2d.moveTo(cx, cy - spread - 7); ctx2d.lineTo(cx, cy - spread);
+          ctx2d.moveTo(cx, cy + spread);     ctx2d.lineTo(cx, cy + spread + 7);
+          ctx2d.stroke();
+          ctx2d.beginPath(); ctx2d.arc(cx, cy, 2, 0, Math.PI * 2);
+          ctx2d.fillStyle = "#fff"; ctx2d.fill();
+        } else if (wp.key === "taser") {
+          ctx2d.beginPath();
+          ctx2d.arc(cx, cy, 13 + this.recoil * 6, 0, Math.PI * 2);
+          ctx2d.stroke();
+          ctx2d.beginPath();
+          ctx2d.moveTo(cx - 5, cy - 2); ctx2d.lineTo(cx + 1, cy - 2);
+          ctx2d.lineTo(cx - 2, cy + 5); ctx2d.lineTo(cx + 5, cy + 1);
+          ctx2d.stroke();
+        } else {
+          ctx2d.setLineDash([4, 4]);
+          ctx2d.beginPath();
+          ctx2d.arc(cx, cy, 15 + this.recoil * 5, 0, Math.PI * 2);
+          ctx2d.stroke();
+          ctx2d.setLineDash([]);
+        }
+
+        // Маркер влучання (X)
+        if (this.hitMarkerTimer > 0) {
+          ctx2d.strokeStyle = this.hitMarkerKill ? "#42f5ff" : "#ffe056";
+          ctx2d.lineWidth = 2.6;
+          ctx2d.beginPath();
+          ctx2d.moveTo(cx - 12, cy - 12); ctx2d.lineTo(cx - 5, cy - 5);
+          ctx2d.moveTo(cx + 12, cy - 12); ctx2d.lineTo(cx + 5, cy - 5);
+          ctx2d.moveTo(cx - 12, cy + 12); ctx2d.lineTo(cx - 5, cy + 5);
+          ctx2d.moveTo(cx + 12, cy + 12); ctx2d.lineTo(cx + 5, cy + 5);
+          ctx2d.stroke();
+        }
+
+        // 2. Вид зброї від 1-ї особи (якщо не за кермом ЗАЗ)
+        if (!zaz.inCar) {
+          const bobX = Math.sin(this.bobPhase) * 6;
+          const bobY = Math.abs(Math.cos(this.bobPhase)) * 5 + this.recoil * 18;
+          const gx = w * 0.60 + bobX;
+          const gy = h - 18 + bobY;
+          const sc = Math.max(0.75, Math.min(1.25, Math.min(w, h) / 620));
+
+          ctx2d.translate(gx, gy);
+          ctx2d.scale(sc, sc);
+          ctx2d.rotate(-0.18 - this.recoil * 0.14);
+
+          if (this.muzzleFlash > 0.08 && wp.key !== "smoke") {
+            const fr = 24 + this.muzzleFlash * 28;
+            const mg = ctx2d.createRadialGradient(-28, -118, 2, -28, -118, fr);
+            mg.addColorStop(0, "rgba(255,255,255,0.95)");
+            mg.addColorStop(0.45, wp.key === "taser" ? "rgba(72,232,255,0.85)" : "rgba(255,196,64,0.85)");
+            mg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx2d.fillStyle = mg;
+            ctx2d.beginPath(); ctx2d.arc(-28, -118, fr, 0, Math.PI * 2); ctx2d.fill();
+          }
+
+          if (wp.key === "blaster") {
+            // Імпульсний бластер (сучасний компактний корпус + світловий індикатор)
+            ctx2d.fillStyle = "#222b3a";
+            ctx2d.strokeStyle = "#7692b8";
+            ctx2d.lineWidth = 2;
+            ctx2d.fillRect(-38, -108, 30, 96);
+            ctx2d.strokeRect(-38, -108, 30, 96);
+            ctx2d.fillStyle = "#36465e";
+            ctx2d.fillRect(-34, -124, 22, 24);
+            ctx2d.fillStyle = this.reloading ? "#ff6854" : "#3cf0ff";
+            ctx2d.fillRect(-30, -96, 6, 48);
+            ctx2d.fillStyle = "#161d28";
+            ctx2d.fillRect(-34, -22, 26, 46);
+          } else if (wp.key === "taser") {
+            // Електрошокер-сіткомет із двома електродами та синьою дугою
+            ctx2d.fillStyle = "#1d2738";
+            ctx2d.strokeStyle = "#5ee6ff";
+            ctx2d.lineWidth = 2;
+            ctx2d.fillRect(-40, -96, 36, 86);
+            ctx2d.strokeRect(-40, -96, 36, 86);
+            ctx2d.fillStyle = "#dce8f8";
+            ctx2d.fillRect(-38, -118, 7, 24);
+            ctx2d.fillRect(-13, -118, 7, 24);
+            // Міні-іскра між електродами
+            ctx2d.strokeStyle = "#62f4ff";
+            ctx2d.lineWidth = 2;
+            ctx2d.beginPath();
+            ctx2d.moveTo(-34, -114);
+            ctx2d.lineTo(-24, -114 + Math.sin(nowSec * 38) * 5);
+            ctx2d.lineTo(-10, -114);
+            ctx2d.stroke();
+          } else {
+            // Димова шашка в руці
+            ctx2d.fillStyle = "#3e5242";
+            ctx2d.strokeStyle = "#b8ccb8";
+            ctx2d.lineWidth = 2;
+            ctx2d.fillRect(-34, -92, 34, 72);
+            ctx2d.strokeRect(-34, -92, 34, 72);
+            ctx2d.fillStyle = "#e8b63a";
+            ctx2d.fillRect(-34, -74, 34, 14);
+            ctx2d.fillStyle = "#c8d4e0";
+            ctx2d.fillRect(-26, -106, 18, 14);
+          }
+        }
+        ctx2d.restore();
+      }
+    }
+
+    const weaponSys = new WeaponSystem();
+
+    // ========================================================================
+    // РЕЖИМ ВИЛОВЛЮВАННЯ / ПОГОНЯ (БІГУНИ, ШПИГУНИ-СПОСТЕРІГАЧІ, ВЕРШНИКИ НА КОНЯХ, АВТО)
+    // ========================================================================
+    const PURSUIT_BEST_KEY = "vostochny_3d_pursuit_best_v1";
+
+    class PursuitManager {
+      constructor() {
+        this.active = false;
+        this.npcs = [];
+        this.nextId = 1;
+        this.surviveSec = 0.0;
+        this.bestSurviveSec = 0.0;
+        this.stunCount = 0;
+        this.escapeCount = 0;
+        this.alertLevel = "chase"; // "chase" | "stalk" | "escaped"
+        this.hiddenSec = 0.0;
+        this.captureProg = 0.0;    // 0..1
+        this.caughtTimer = 0.0;
+        this.lastCaughtStats = null;
+        this.lastKnownX = 0.0;
+        this.lastKnownZ = 0.0;
+        this.escalateTimer = 0.0;
+        this.hoofTimer = 0.0;
+        this.alertPulseTimer = 0.0;
+        this._caughtBtnRect = null;
+
+        try {
+          const sv = Number(localStorage.getItem(PURSUIT_BEST_KEY) || 0);
+          if (Number.isFinite(sv) && sv > 0) this.bestSurviveSec = sv;
+        } catch (_) {}
+      }
+
+      _saveBest() {
+        if (this.surviveSec > this.bestSurviveSec) {
+          this.bestSurviveSec = this.surviveSec;
+          try { localStorage.setItem(PURSUIT_BEST_KEY, String(roundN(this.bestSurviveSec, 1))); } catch (_) {}
+        }
+      }
+
+      toggle() {
+        if (this.active) this.stop(true);
+        else this.start();
+      }
+
+      start() {
+        const aw = activeWorld();
+        if (!aw) return;
+        this.active = true;
+        this.npcs = [];
+        this.surviveSec = 0.0;
+        this.stunCount = 0;
+        this.escapeCount = 0;
+        this.alertLevel = "chase";
+        this.hiddenSec = 0.0;
+        this.captureProg = 0.0;
+        this.caughtTimer = 0.0;
+        this.lastCaughtStats = null;
+        this.lastKnownX = camX;
+        this.lastKnownZ = camZ;
+        this.escalateTimer = 28.0;
+
+        // Початковий загін виловлювання: 2 бігуни, 1 шпигун (стежить), 1 вершник на коні, 1 авто перехоплення!
+        this._spawnNpc("runner", aw, 42, 66);
+        this._spawnNpc("runner", aw, 48, 72);
+        this._spawnNpc("scout", aw, 38, 58);
+        this._spawnNpc("horseman", aw, 54, 82);
+        this._spawnNpc("car", aw, 62, 92);
+
+        // Якщо у гравця ще немає зброї, підказуємо про зброю і тепловізор
+        sfx.playPursuitAlert(true);
+        if (typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = "🚨 ПОГОНЯ ПОЧАЛАСЬ! За тобою біжать, стежать, мчать на конях та авто — ТІКАЙ!";
+          zaz.bannerTimer = 3.8;
+        }
+      }
+
+      stop(showBanner = false) {
+        this._saveBest();
+        this.active = false;
+        this.npcs = [];
+        this.captureProg = 0.0;
+        this.caughtTimer = 0.0;
+        if (showBanner && typeof zaz !== "undefined" && zaz) {
+          zaz.bannerText = "Режим погоні вимкнено";
+          zaz.bannerTimer = 2.0;
+        }
+      }
+
+      _isPosBlocked(x, z, aw, pad = 1.4) {
+        const [minX, maxX, minZ, maxZ] = aw.bounds;
+        if (x < minX + 10 || x > maxX - 10 || z < minZ + 10 || z > maxZ - 10) return true;
+        for (let i = 0; i < aw.buildings.length; i++) {
+          const b = aw.buildings[i];
+          if (Math.abs(x - b.cx) > b.rad + pad + 1.5 || Math.abs(z - b.cz) > b.rad + pad + 1.5) continue;
+          if (pointInPoly(x, z, b.poly)) return true;
+          if (pad > 0.6 && distToBuilding(x, z, b) < pad) return true;
+        }
+        return false;
+      }
+
+      _hasLineOfSight(ax, az, bx, bz, aw) {
+        if (weaponSys.segmentHitsSmoke(ax, az, bx, bz)) return false;
+        const dist = Math.hypot(bx - ax, bz - az);
+        if (dist < 2.0) return true;
+        const steps = Math.min(20, Math.max(4, Math.ceil(dist / 6.0)));
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps;
+          const sx = ax + (bx - ax) * t;
+          const sz = az + (bz - az) * t;
+          for (let i = 0; i < aw.buildings.length; i++) {
+            const b = aw.buildings[i];
+            if (Math.abs(sx - b.cx) > b.rad + 1.0 || Math.abs(sz - b.cz) > b.rad + 1.0) continue;
+            if (pointInPoly(sx, sz, b.poly)) return false;
+          }
+        }
+        return true;
+      }
+
+      _findFreePoint(cx, cz, minR, maxR, aw, pad = 2.0) {
+        for (let tries = 0; tries < 42; tries++) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = minR + Math.random() * (maxR - minR);
+          const x = cx + Math.cos(ang) * r;
+          const z = cz + Math.sin(ang) * r;
+          if (!this._isPosBlocked(x, z, aw, pad)) return [x, z];
+        }
+        return [cx + minR, cz];
+      }
+
+      _spawnNpc(type, aw, minR = 45, maxR = 85) {
+        const pad = type === "car" ? 2.8 : (type === "horseman" ? 1.8 : 1.1);
+        const [x, z] = this._findFreePoint(camX, camZ, minR, maxR, aw, pad);
+        const gy = terrain ? terrain.getY(x, z) : 0.0;
+        const specs = {
+          runner:   { title: "Бігун",        speed: 7.2,  maxHp: 2, rad: 0.75, coat: [196, 48, 44],  accent: [255, 164, 42] },
+          scout:    { title: "Стежить",      speed: 6.6,  maxHp: 2, rad: 0.75, coat: [54, 62, 78],   accent: [248, 212, 56] },
+          horseman: { title: "Вершник",      speed: 11.2, maxHp: 3, rad: 1.35, coat: [122, 70, 38],  accent: [186, 42, 42] },
+          car:      { title: "Перехоплювач", speed: 15.2, maxHp: 3, rad: 2.05, coat: [28, 36, 52],   accent: [232, 48, 48] }
+        };
+        const sp = specs[type] || specs.runner;
+        this.npcs.push({
+          id: this.nextId++,
+          type,
+          title: sp.title,
+          x, y: gy, z,
+          yaw: Math.atan2(camX - x, camZ - z),
+          speed: sp.speed,
+          curSpeed: 0.0,
+          hp: sp.maxHp,
+          maxHp: sp.maxHp,
+          rad: sp.rad,
+          coat: sp.coat,
+          accent: sp.accent,
+          horseCol: (this.nextId % 2 === 0) ? [116, 68, 36] : [54, 40, 32],
+          anim: Math.random() * 6.28,
+          stunTimer: 0.0,
+          hitFlash: 0.0,
+          stuckTimer: 0.0,
+          flankSign: (this.nextId % 2 === 0) ? 1 : -1,
+          seesPlayer: false,
+          alertPingCd: 0.0
+        });
+      }
+
+      hitNpc(npc, dmg, pushX, pushZ, instantStun = false) {
+        if (!npc) return false;
+        npc.hitFlash = 0.30;
+        if (npc.stunTimer > 0) {
+          npc.stunTimer = Math.max(npc.stunTimer, 5.5);
+          sfx.playPursuitStun(false);
+          return false;
+        }
+        npc.hp -= dmg;
+        // Легкий відкид назад від пострілу
+        const aw = activeWorld();
+        if (aw && npc.type !== "car") {
+          const nx = npc.x + pushX * 1.6, nz = npc.z + pushZ * 1.6;
+          if (!this._isPosBlocked(nx, nz, aw, npc.rad)) {
+            npc.x = nx; npc.z = nz;
+          }
+        }
+        if (instantStun || npc.hp <= 0) {
+          npc.hp = npc.maxHp;
+          npc.stunTimer = npc.type === "car" ? 7.5 : 6.5;
+          npc.curSpeed = 0.0;
+          this.stunCount++;
+          sfx.playPursuitStun(true);
+          return true;
+        }
+        sfx.playPursuitStun(false);
+        return false;
+      }
+
+      _triggerCaught(aw) {
+        this._saveBest();
+        this.lastCaughtStats = {
+          time: this.surviveSec,
+          stuns: this.stunCount,
+          escapes: this.escapeCount,
+          best: this.bestSurviveSec
+        };
+        this.caughtTimer = 3.6;
+        this.captureProg = 0.0;
+        sfx.playCaught();
+        // Переносимо гравця на безпечну відстань і даємо передих, щоб можна було продовжити втечу
+        if (!zaz.inCar && !metrotram.ridingTram) {
+          const [rx, rz] = this._findFreePoint(camX, camZ, 28, 44, aw, 1.4);
+          camX = rx; camZ = rz;
+          camY = (terrain ? terrain.getY(camX, camZ) : 0.0) + hop.eyeY;
+        }
+        // Переставляємо переслідувачів подалі, щоб новий забіг почався чесно
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          const [nx, nz] = this._findFreePoint(camX, camZ, 52, 85, aw, n.rad + 0.8);
+          n.x = nx; n.z = nz;
+          n.y = terrain ? terrain.getY(nx, nz) : 0.0;
+          n.stunTimer = 1.6;
+          n.hp = n.maxHp;
+        }
+        this.surviveSec = 0.0;
+        this.stunCount = 0;
+        this.escapeCount = 0;
+        this.hiddenSec = 0.0;
+        this.alertLevel = "chase";
+      }
+
+      update(dt, px, py, pz) {
+        if (!this.active) return;
+        const aw = activeWorld();
+        if (!aw) return;
+
+        if (this.caughtTimer > 0) {
+          this.caughtTimer = Math.max(0, this.caughtTimer - dt);
+          return;
+        }
+
+        const isPausedUi = (fullMap.isOpen || settingsModal.classList.contains("open") || chatModal.classList.contains("open") || uiVis.isOpen);
+        if (isPausedUi) return;
+
+        this.surviveSec += dt;
+        this.escalateTimer -= dt;
+        if (this.escalateTimer <= 0 && this.npcs.length < 7) {
+          this.escalateTimer = 30.0;
+          const nextType = (this.npcs.length === 5) ? "horseman" : "scout";
+          this._spawnNpc(nextType, aw, 55, 92);
+          sfx.playPursuitAlert(false);
+          if (typeof zaz !== "undefined" && zaz) {
+            zaz.bannerText = nextType === "horseman"
+              ? "🐎 ПІДКРІПЛЕННЯ! Приєднався ще один вершник!"
+              : "👁 ПІДКРІПЛЕННЯ! За тобою стежить новий шпигун!";
+            zaz.bannerTimer = 2.4;
+          }
+        }
+
+        const playerInSmoke = weaponSys.isPointInSmoke(px, pz, 0.8);
+        const playerFlyingHigh = (droneMode || (zaz.inCar && zaz.hoverMode && zaz.getAgl() > 6.5));
+        const inBuildingShelter = (currentEra === 2026 && !droneMode && !zaz.inCar && (isInsideSchool130(px, pz) || isInsideNewPower(px, pz, py - hop.eyeY)));
+
+        let anySees = false;
+        let scoutSees = false;
+        let closestThreatDist = 999.0;
+        let closestHorseDist = 999.0;
+        let dangerRate = 0.0;
+
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          if (n.hitFlash > 0) n.hitFlash = Math.max(0, n.hitFlash - dt);
+          if (n.alertPingCd > 0) n.alertPingCd = Math.max(0, n.alertPingCd - dt);
+
+          const dist = Math.hypot(px - n.x, pz - n.z);
+
+          // Якщо гравець поїхав дуже далеко на ЗАЗ (> 185м) — підтягуємо далеких переслідувачів спереду/збоку!
+          if (dist > 185.0) {
+            const [rx, rz] = this._findFreePoint(px, pz, 62, 105, aw, n.rad + 0.8);
+            n.x = rx; n.z = rz;
+            n.y = terrain ? terrain.getY(rx, rz) : 0.0;
+            n.stunTimer = 0.0;
+            continue;
+          }
+
+          if (n.stunTimer > 0) {
+            n.stunTimer = Math.max(0, n.stunTimer - dt);
+            n.curSpeed *= Math.max(0, 1.0 - dt * 8.0);
+            continue;
+          }
+
+          const inSmoke = weaponSys.isPointInSmoke(n.x, n.z, 0.6);
+          const sightRange = (n.type === "scout") ? 96.0 : (n.type === "car" ? 82.0 : 72.0);
+          const seesNow = (!playerInSmoke && !inSmoke && !inBuildingShelter && dist < sightRange && this._hasLineOfSight(n.x, n.z, px, pz, aw));
+          n.seesPlayer = seesNow;
+          if (seesNow) {
+            anySees = true;
+            if (n.type === "scout") scoutSees = true;
+            this.lastKnownX = px;
+            this.lastKnownZ = pz;
+            if (n.type === "scout" && n.alertPingCd <= 0 && dist < 68.0) {
+              n.alertPingCd = 11.0;
+              sfx.playPursuitAlert(false);
+            }
+          }
+
+          // Ціль руху залежно від ролі (шпигун тримає дистанцію й обходить з флангу, вершник і авто йдуть на перехоплення!)
+          let tx = seesNow ? px : this.lastKnownX;
+          let tz = seesNow ? pz : this.lastKnownZ;
+
+          if (n.type === "scout") {
+            const desiredDist = 25.0;
+            const angToMe = Math.atan2(n.x - px, n.z - pz);
+            const orbitAng = angToMe + n.flankSign * 0.62;
+            tx = (seesNow ? px : this.lastKnownX) + Math.sin(orbitAng) * desiredDist;
+            tz = (seesNow ? pz : this.lastKnownZ) + Math.cos(orbitAng) * desiredDist;
+          } else if ((n.type === "car" || n.type === "horseman") && seesNow && zaz.inCar && zaz.getKmh() > 14) {
+            // Перехоплення на випередження, якщо гравець на ЗАЗ
+            const lead = Math.min(24.0, dist * 0.35);
+            tx = px + Math.sin(zaz.yaw) * lead;
+            tz = pz + Math.cos(zaz.yaw) * lead;
+          } else if (!seesNow && Math.hypot(tx - n.x, tz - n.z) < 6.0) {
+            // Патрулювання біля останньої відомої точки
+            const patrolAng = this.surviveSec * 0.45 + n.id * 1.7;
+            tx = this.lastKnownX + Math.cos(patrolAng) * 20.0;
+            tz = this.lastKnownZ + Math.sin(patrolAng) * 20.0;
+          }
+
+          const toX = tx - n.x, toZ = tz - n.z;
+          const toD = Math.hypot(toX, toZ);
+          const baseAng = toD > 0.2 ? Math.atan2(toX, toZ) : n.yaw;
+
+          // Авто-масштабування швидкості під темп гравця (якщо на ЗАЗ — авто і вершники тиснуть сильніше!)
+          const carBoost = (zaz.inCar && !zaz.hoverMode) ? (n.type === "car" ? 1.24 : (n.type === "horseman" ? 1.15 : 1.0)) : 1.0;
+          const timeBoost = 1.0 + Math.min(0.14, this.surviveSec * 0.0012);
+          const smokeSlow = inSmoke ? 0.24 : 1.0;
+          const targetSpd = n.speed * carBoost * timeBoost * smokeSlow * (toD < 1.8 && n.type === "scout" ? 0.35 : 1.0);
+          n.curSpeed += (targetSpd - n.curSpeed) * Math.min(1.0, dt * 5.2);
+
+          // Розумний обхід будинків (віяло перевірочних променів)
+          const stepM = Math.max(0.05, n.curSpeed * dt);
+          const probeM = Math.max(stepM + n.rad * 0.65, n.type === "car" ? 3.2 : 1.8);
+          const steerAngles = [0, 0.48, -0.48, 0.96, -0.96, 1.48, -1.48, 2.2, -2.2];
+          let chosenAng = null;
+          for (let ai = 0; ai < steerAngles.length; ai++) {
+            const tryAng = baseAng + steerAngles[ai];
+            const probeX = n.x + Math.sin(tryAng) * probeM;
+            const probeZ = n.z + Math.cos(tryAng) * probeM;
+            if (!this._isPosBlocked(probeX, probeZ, aw, n.rad)) {
+              chosenAng = tryAng;
+              break;
+            }
+          }
+
+          if (chosenAng !== null) {
+            const turnRate = n.type === "car" ? 4.8 : (n.type === "horseman" ? 6.2 : 9.0);
+            n.yaw = lerpAngle(n.yaw, chosenAng, Math.min(1.0, dt * turnRate));
+            const nx = n.x + Math.sin(n.yaw) * stepM;
+            const nz = n.z + Math.cos(n.yaw) * stepM;
+            if (!this._isPosBlocked(nx, nz, aw, n.rad * 0.85)) {
+              n.x = nx; n.z = nz;
+              n.stuckTimer = 0.0;
+            } else {
+              n.stuckTimer += dt;
+            }
+          } else {
+            n.stuckTimer += dt;
+            n.yaw += dt * 2.4 * n.flankSign;
+          }
+
+          // Якщо авто або вершник застряг у глухому куті між стінами > 2.2с — виводимо на вільну точку поруч
+          if (n.stuckTimer > 2.2) {
+            const [ux, uz] = this._findFreePoint(n.x, n.z, 6, 16, aw, n.rad + 0.6);
+            n.x = ux; n.z = uz;
+            n.stuckTimer = 0.0;
+          }
+
+          // Відштовхування NPC одне від одного, щоб не злипалися в одну купу
+          for (let j = 0; j < this.npcs.length; j++) {
+            if (j === i) continue;
+            const o = this.npcs[j];
+            const sdx = n.x - o.x, sdz = n.z - o.z;
+            const sd = Math.hypot(sdx, sdz);
+            const minSep = n.rad + o.rad + 0.9;
+            if (sd > 0.01 && sd < minSep) {
+              const push = (minSep - sd) * 0.35;
+              const px2 = n.x + (sdx / sd) * push, pz2 = n.z + (sdz / sd) * push;
+              if (!this._isPosBlocked(px2, pz2, aw, n.rad * 0.8)) { n.x = px2; n.z = pz2; }
+            }
+          }
+
+          n.y = terrain ? terrain.getY(n.x, n.z) : 0.0;
+          n.anim += dt * (n.type === "horseman" ? 13.5 : 10.5) * (n.curSpeed / Math.max(1.0, n.speed));
+
+          if (n.type === "horseman" && dist < closestHorseDist) closestHorseDist = dist;
+          if (dist < closestThreatDist) closestThreatDist = dist;
+
+          // Загроза захоплення (пішки або заблокована машина)
+          if (!playerFlyingHigh && !metrotram.ridingTram && !inSmoke) {
+            const catchR = zaz.inCar
+              ? (zaz.getKmh() < 12 ? (n.rad + 2.8) : 0.0)
+              : (n.type === "car" ? 3.5 : (n.type === "horseman" ? 2.9 : 2.35));
+            if (catchR > 0 && dist < catchR && Math.abs((py - hop.eyeY) - n.y) < 2.6) {
+              dangerRate = Math.max(dangerRate, zaz.inCar ? 0.55 : 0.95);
+            }
+          }
+        }
+
+        // Звук кінських копит, коли вершник мчить поруч!
+        if (closestHorseDist < 42.0) {
+          this.hoofTimer -= dt;
+          if (this.hoofTimer <= 0) {
+            this.hoofTimer = 0.28 + Math.min(0.14, closestHorseDist * 0.003);
+            sfx.playHorseHoof(Math.pow(Math.max(0.0, 1.0 - closestHorseDist / 42.0), 1.4));
+          }
+        }
+
+        // Стан тривоги / відриву
+        if (anySees) {
+          this.hiddenSec = 0.0;
+          this.alertLevel = (closestThreatDist < 28.0 || !scoutSees) ? "chase" : "stalk";
+        } else {
+          this.hiddenSec += dt;
+          if (this.hiddenSec >= 7.5) {
+            if (this.alertLevel !== "escaped") {
+              this.alertLevel = "escaped";
+              this.escapeCount++;
+              sfx.playNavCue("arrive");
+              if (typeof zaz !== "undefined" && zaz) {
+                zaz.bannerText = `🟢 ВІДІРВАВСЯ! Переслідувачі загубили слід (відривів: ${this.escapeCount})`;
+                zaz.bannerTimer = 2.6;
+              }
+            }
+          } else {
+            this.alertLevel = "stalk";
+          }
+        }
+
+        // Шкала «Схопили!»
+        if (dangerRate > 0) {
+          this.captureProg = Math.min(1.0, this.captureProg + dangerRate * dt);
+          if (this.captureProg >= 1.0) {
+            this._triggerCaught(aw);
+          }
+        } else {
+          this.captureProg = Math.max(0.0, this.captureProg - dt * 0.42);
+        }
+      }
+
+      emitShadows(shMesh, terr, sOffY) {
+        if (!this.active) return;
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          const gy = terr.getY(n.x, n.z) + sOffY;
+          const rS = n.type === "car" ? 2.2 : (n.type === "horseman" ? 1.45 : 0.62);
+          for (let k = 0; k < 6; k++) {
+            const a0 = (k / 6) * Math.PI * 2, a1 = ((k + 1) / 6) * Math.PI * 2;
+            shMesh.addTriGrad(
+              [n.x, gy, n.z], [0.36, 0, 0],
+              [n.x + Math.cos(a0) * rS, gy, n.z + Math.sin(a0) * rS], [0.0, 0, 0],
+              [n.x + Math.cos(a1) * rS, gy, n.z + Math.sin(a1) * rS], [0.0, 0, 0]
+            );
+          }
+        }
+      }
+
+      emitWebGL(dynMesh, hotMesh, timeIdx, tint, nowSec, isThermal) {
+        if (!this.active) return;
+        const isNight = (timeIdx === 2);
+        const mkC = (c, f, em) => {
+          const cc = em ? c : mulCol(c, f, tint);
+          return [cc[0] / 255, cc[1] / 255, cc[2] / 255];
+        };
+        const pushBoxes = (boxes, mesh) => {
+          for (let bi = 0; bi < boxes.length; bi++) {
+            const bx = boxes[bi];
+            for (const [pts, , fshade, baseCol, em] of bx.faces) {
+              mesh.addPolyFan(pts, mkC(baseCol, fshade, em));
+            }
+          }
+        };
+
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          const fx = Math.sin(n.yaw), fz = Math.cos(n.yaw);
+          const rx = Math.cos(n.yaw), rz = -Math.sin(n.yaw);
+          const baseY = n.y;
+          const stunned = n.stunTimer > 0;
+          const flash = n.hitFlash > 0;
+          const livingMesh = isThermal ? hotMesh : dynMesh;
+
+          if (n.type === "horseman") {
+            // 3D КІНЬ + ВЕРШНИК У ГАЛОПІ!
+            const gallop = stunned ? 0.0 : Math.sin(n.anim);
+            const gallop2 = stunned ? 0.0 : Math.sin(n.anim + 1.9);
+            const bounce = stunned ? 0.0 : Math.abs(Math.sin(n.anim)) * 0.14;
+            const hc = flash ? [255, 224, 140] : n.horseCol;
+            const mane = [26, 22, 20];
+            const saddle = [68, 42, 24];
+            const riderCoat = flash ? [255, 236, 156] : n.accent;
+            const skin = [236, 198, 166];
+
+            const hBoxes = [
+              // Ноги коня (4 анімовані ноги в галопі!)
+              makeOrientedBox(n.x - rx * 0.24 + fx * (0.68 + gallop * 0.34), n.z - rz * 0.24 + fz * (0.68 + gallop * 0.34), rx, rz, fx, fz, 0.16, 0.18, baseY - 0.05, baseY + 0.88 + bounce, hc),
+              makeOrientedBox(n.x + rx * 0.24 + fx * (0.68 + gallop2 * 0.34), n.z + rz * 0.24 + fz * (0.68 + gallop2 * 0.34), rx, rz, fx, fz, 0.16, 0.18, baseY - 0.05, baseY + 0.88 + bounce, hc),
+              makeOrientedBox(n.x - rx * 0.24 + fx * (-0.72 - gallop2 * 0.34), n.z - rz * 0.24 + fz * (-0.72 - gallop2 * 0.34), rx, rz, fx, fz, 0.18, 0.20, baseY - 0.05, baseY + 0.90 + bounce, hc),
+              makeOrientedBox(n.x + rx * 0.24 + fx * (-0.72 - gallop * 0.34), n.z + rz * 0.24 + fz * (-0.72 - gallop * 0.34), rx, rz, fx, fz, 0.18, 0.20, baseY - 0.05, baseY + 0.90 + bounce, hc),
+              // Тулуб коня + сідло
+              makeOrientedBox(n.x, n.z, rx, rz, fx, fz, 0.68, 1.88, baseY + 0.84 + bounce, baseY + 1.48 + bounce, hc, hc),
+              makeOrientedBox(n.x - fx * 0.05, n.z - fz * 0.05, rx, rz, fx, fz, 0.74, 0.62, baseY + 1.44 + bounce, baseY + 1.56 + bounce, saddle, saddle),
+              // Шия, грива, голова і вуха коня
+              makeOrientedBox(n.x + fx * 0.92, n.z + fz * 0.92, rx, rz, fx, fz, 0.34, 0.42, baseY + 1.24 + bounce, baseY + 1.98 + bounce, hc, mane),
+              makeOrientedBox(n.x + fx * 0.72, n.z + fz * 0.72, rx, rz, fx, fz, 0.12, 0.26, baseY + 1.38 + bounce, baseY + 2.04 + bounce, mane, mane),
+              makeOrientedBox(n.x + fx * 1.20, n.z + fz * 1.20, rx, rz, fx, fz, 0.28, 0.62, baseY + 1.70 + bounce, baseY + 2.04 + bounce, hc, hc),
+              makeOrientedBox(n.x - rx * 0.10 + fx * 1.02, n.z - rz * 0.10 + fz * 1.02, rx, rz, fx, fz, 0.07, 0.07, baseY + 2.04 + bounce, baseY + 2.18 + bounce, hc, hc),
+              makeOrientedBox(n.x + rx * 0.10 + fx * 1.02, n.z + rz * 0.10 + fz * 1.02, rx, rz, fx, fz, 0.07, 0.07, baseY + 2.04 + bounce, baseY + 2.18 + bounce, hc, hc),
+              // Хвіст коня
+              makeOrientedBox(n.x - fx * 1.04, n.z - fz * 1.04, rx, rz, fx, fz, 0.14, 0.22, baseY + 0.76 + bounce, baseY + 1.40 + bounce, mane, mane),
+              // Вершник у сідлі (тулуб, руки з повіддям, голова, кашкет)
+              makeOrientedBox(n.x - fx * 0.06, n.z - fz * 0.06, rx, rz, fx, fz, 0.48, 0.30, baseY + 1.54 + bounce, baseY + 2.12 + bounce, riderCoat, riderCoat),
+              makeOrientedBox(n.x - rx * 0.30 + fx * 0.16, n.z - rz * 0.30 + fz * 0.16, rx, rz, fx, fz, 0.14, 0.44, baseY + 1.72 + bounce, baseY + 1.92 + bounce, riderCoat),
+              makeOrientedBox(n.x + rx * 0.30 + fx * 0.16, n.z + rz * 0.30 + fz * 0.16, rx, rz, fx, fz, 0.14, 0.44, baseY + 1.72 + bounce, baseY + 1.92 + bounce, riderCoat),
+              makeOrientedBox(n.x - fx * 0.04, n.z - fz * 0.04, rx, rz, fx, fz, 0.30, 0.30, baseY + 2.14 + bounce, baseY + 2.44 + bounce, skin, [32, 36, 44]),
+              makeOrientedBox(n.x - fx * 0.02, n.z - fz * 0.02, rx, rz, fx, fz, 0.36, 0.40, baseY + 2.42 + bounce, baseY + 2.54 + bounce, [28, 34, 46], [28, 34, 46])
+            ];
+            pushBoxes(hBoxes, livingMesh);
+          } else if (n.type === "car") {
+            // 3D ПАТРУЛЬНИЙ ПЕРЕХОПЛЮВАЧ З МИГАЛКАМИ!
+            const bodyCol = flash ? [255, 224, 130] : n.coat;
+            const roofCol = [226, 232, 240];
+            const glassCol = [92, 128, 158];
+            const wheelCol = [28, 30, 34];
+            const sirenA = Math.sin(nowSec * 14.0 + n.id) > 0;
+            const lightL = stunned ? [70, 74, 82] : (sirenA ? [255, 38, 42] : [42, 118, 255]);
+            const lightR = stunned ? [70, 74, 82] : (sirenA ? [42, 118, 255] : [255, 38, 42]);
+
+            const carBoxes = [
+              makeOrientedBox(n.x, n.z, rx, rz, fx, fz, 1.88, 4.30, baseY + 0.30, baseY + 0.98, bodyCol, bodyCol),
+              makeOrientedBox(n.x - fx * 0.15, n.z - fz * 0.15, rx, rz, fx, fz, 1.66, 2.25, baseY + 0.98, baseY + 1.56, glassCol, roofCol),
+              // Червоно-синя мигалка на даху
+              makeOrientedBox(n.x - rx * 0.32 - fx * 0.12, n.z - rz * 0.32 - fz * 0.12, rx, rz, fx, fz, 0.52, 0.24, baseY + 1.56, baseY + 1.74, lightL, lightL, !stunned),
+              makeOrientedBox(n.x + rx * 0.32 - fx * 0.12, n.z + rz * 0.32 - fz * 0.12, rx, rz, fx, fz, 0.52, 0.24, baseY + 1.56, baseY + 1.74, lightR, lightR, !stunned),
+              // Фари спереду + стопи ззаду
+              makeOrientedBox(n.x - rx * 0.62 + fx * 2.15, n.z - rz * 0.62 + fz * 2.15, rx, rz, fx, fz, 0.36, 0.10, baseY + 0.56, baseY + 0.78, [255, 246, 196], [255, 246, 196], isNight || !stunned),
+              makeOrientedBox(n.x + rx * 0.62 + fx * 2.15, n.z + rz * 0.62 + fz * 2.15, rx, rz, fx, fz, 0.36, 0.10, baseY + 0.56, baseY + 0.78, [255, 246, 196], [255, 246, 196], isNight || !stunned),
+              makeOrientedBox(n.x - rx * 0.62 - fx * 2.15, n.z - rz * 0.62 - fz * 2.15, rx, rz, fx, fz, 0.38, 0.10, baseY + 0.58, baseY + 0.78, [240, 38, 38], [240, 38, 38], true),
+              makeOrientedBox(n.x + rx * 0.62 - fx * 2.15, n.z + rz * 0.62 - fz * 2.15, rx, rz, fx, fz, 0.38, 0.10, baseY + 0.58, baseY + 0.78, [240, 38, 38], [240, 38, 38], true),
+              // 4 колеса
+              makeOrientedBox(n.x - rx * 0.88 + fx * 1.32, n.z - rz * 0.88 + fz * 1.32, rx, rz, fx, fz, 0.26, 0.64, baseY - 0.04, baseY + 0.62, wheelCol, wheelCol),
+              makeOrientedBox(n.x + rx * 0.88 + fx * 1.32, n.z + rz * 0.88 + fz * 1.32, rx, rz, fx, fz, 0.26, 0.64, baseY - 0.04, baseY + 0.62, wheelCol, wheelCol),
+              makeOrientedBox(n.x - rx * 0.88 - fx * 1.32, n.z - rz * 0.88 - fz * 1.32, rx, rz, fx, fz, 0.26, 0.64, baseY - 0.04, baseY + 0.62, wheelCol, wheelCol),
+              makeOrientedBox(n.x + rx * 0.88 - fx * 1.32, n.z + rz * 0.88 - fz * 1.32, rx, rz, fx, fz, 0.26, 0.64, baseY - 0.04, baseY + 0.62, wheelCol, wheelCol)
+            ];
+            pushBoxes(carBoxes, dynMesh);
+            if (isThermal) {
+              // У тепловізорі капот двигуна + водій світяться яскраво-гарячим!
+              const hotCar = [
+                makeOrientedBox(n.x + fx * 1.32, n.z + fz * 1.32, rx, rz, fx, fz, 1.54, 1.15, baseY + 0.42, baseY + 1.02, [255, 224, 120], [255, 244, 180], true),
+                makeOrientedBox(n.x - rx * 0.35 - fx * 0.05, n.z - rz * 0.35 - fz * 0.05, rx, rz, fx, fz, 0.44, 0.44, baseY + 0.96, baseY + 1.46, [255, 210, 110], [255, 232, 160], true)
+              ];
+              pushBoxes(hotCar, hotMesh);
+            }
+          } else {
+            // 3D ПІШИЙ ПЕРЕСЛІДУВАЧ (БІГУН або ШПИГУН-СПОСТЕРІГАЧ)
+            const swing = stunned ? 0.0 : Math.sin(n.anim) * 0.26;
+            const armSw = -swing * 0.95;
+            const shirt = flash ? [255, 236, 148] : n.coat;
+            const sleeve = mulCol(shirt, 0.84);
+            const pants = [34, 40, 52];
+            const skin = [236, 198, 166];
+            const hatCol = n.type === "scout" ? [34, 42, 54] : [188, 44, 38];
+            const pBoxes = [
+              makeOrientedBox(n.x - rx * 0.13 + fx * swing, n.z - rz * 0.13 + fz * swing, rx, rz, fx, fz, 0.19, 0.22, baseY - 0.04, baseY + 0.68, pants),
+              makeOrientedBox(n.x + rx * 0.13 - fx * swing, n.z + rz * 0.13 - fz * swing, rx, rz, fx, fz, 0.19, 0.22, baseY - 0.04, baseY + 0.68, pants),
+              makeOrientedBox(n.x, n.z, rx, rz, fx, fz, 0.48, 0.28, baseY + 0.68, baseY + 1.32, shirt, shirt),
+              makeOrientedBox(n.x - rx * 0.33 + fx * armSw, n.z - rz * 0.33 + fz * armSw, rx, rz, fx, fz, 0.15, 0.18, baseY + 0.72, baseY + 1.28, sleeve),
+              makeOrientedBox(n.x + rx * 0.33 - fx * armSw, n.z + rz * 0.33 - fz * armSw, rx, rz, fx, fz, 0.15, 0.18, baseY + 0.72, baseY + 1.28, sleeve),
+              makeOrientedBox(n.x, n.z, rx, rz, fx, fz, 0.32, 0.32, baseY + 1.33, baseY + 1.65, skin, hatCol),
+              makeOrientedBox(n.x, n.z, rx, rz, fx, fz, 0.36, 0.38, baseY + 1.63, baseY + 1.74, hatCol, hatCol),
+              // Яскравий значок-маячок на грудях / бінокль шпигуна
+              makeOrientedBox(n.x + fx * 0.16, n.z + fz * 0.16, rx, rz, fx, fz, 0.22, 0.06, baseY + 1.12, baseY + 1.24, n.accent, n.accent, true)
+            ];
+            pushBoxes(pBoxes, livingMesh);
+          }
+
+          // Блакитні іскри оглушення над оглушеним переслідувачем!
+          if (stunned) {
+            const topY = baseY + (n.type === "horseman" ? 2.65 : (n.type === "car" ? 1.85 : 1.92));
+            for (let k = 0; k < 2; k++) {
+              const a = nowSec * 9.0 + k * Math.PI + n.id;
+              const p0 = [n.x + Math.cos(a) * 0.45, topY, n.z + Math.sin(a) * 0.45];
+              const p1 = [n.x + Math.cos(a + 0.8) * 0.45, topY + 0.18, n.z + Math.sin(a + 0.8) * 0.45];
+              (isThermal ? hotMesh : dynMesh).addRibbon3D(p0, p1, 0, 1, 0, 0.055, [0.40, 0.96, 1.0]);
+            }
+          }
+        }
+      }
+
+      drawLabels2D(ctx2d, camX, camY, camZ, cosY, sinY, cosP, sinP) {
+        if (!this.active) return;
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          const headY = n.y + (n.type === "horseman" ? 2.85 : (n.type === "car" ? 2.10 : 2.08));
+          const dx = n.x - camX, dy = headY - camY, dz = n.z - camZ;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 130.0) continue;
+          const rx = dx * cosY - dz * sinY, rz0 = dx * sinY + dz * cosY;
+          const ry = dy * cosP - rz0 * sinP, rz = dy * sinP + rz0 * cosP;
+          if (rz < NEAR) continue;
+          const sx = HALF_W + (rx * FOV) / rz, sy = HALF_H - (ry * FOV) / rz;
+          if (sx < -100 || sx > W + 100 || sy < -50 || sy > H + 50) continue;
+
+          const icon = n.type === "horseman" ? "🐎" : (n.type === "car" ? "🚓" : (n.type === "scout" ? "👁" : "🏃"));
+          const txt = n.stunTimer > 0
+            ? `⚡ ОГЛУШЕНО (${n.stunTimer.toFixed(1)}с)`
+            : `${icon} ${n.title} (${Math.round(dist)}м)`;
+          const border = n.stunTimer > 0 ? "rgb(92,238,255)" : (n.type === "scout" ? "rgb(255,214,72)" : "rgb(255,88,78)");
+          ctx2d.font = "700 12px sans-serif";
+          const tw = ctx2d.measureText(txt).width + 14;
+          drawRoundRect({ x: sx - tw * 0.5, y: sy - 11, w: tw, h: 22 }, "rgba(18,16,26,0.88)", border, txt, "700 12px sans-serif");
+        }
+      }
+
+      drawHUD(ctx2d, w, h, nowSec) {
+        if (!this.active) return;
+        this._caughtBtnRect = null;
+
+        // 1. Червоний пульс небезпеки по краях екрану, коли тебе хапають!
+        if (this.captureProg > 0.02) {
+          const a = Math.min(0.62, this.captureProg * 0.55 + Math.sin(nowSec * 14) * 0.08);
+          const rg = ctx2d.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+          rg.addColorStop(0, "rgba(0,0,0,0)");
+          rg.addColorStop(1, `rgba(235, 32, 32, ${a.toFixed(2)})`);
+          ctx2d.fillStyle = rg;
+          ctx2d.fillRect(0, 0, w, h);
+
+          // Шкала небезпеки «СХОПИЛИ!»
+          const bw = Math.min(260, w - 48), bh = 22;
+          const bx = (w - bw) * 0.5, by = Math.floor(h * 0.24);
+          ctx2d.fillStyle = "rgba(24, 10, 14, 0.88)";
+          ctx2d.fillRect(bx, by, bw, bh);
+          ctx2d.fillStyle = "rgb(240, 48, 48)";
+          ctx2d.fillRect(bx + 2, by + 2, (bw - 4) * this.captureProg, bh - 4);
+          ctx2d.strokeStyle = "#ffae9c";
+          ctx2d.lineWidth = 1.8;
+          ctx2d.strokeRect(bx, by, bw, bh);
+          ctx2d.fillStyle = "#ffffff";
+          ctx2d.font = "700 12px sans-serif";
+          ctx2d.textAlign = "center";
+          ctx2d.textBaseline = "middle";
+          ctx2d.fillText("🚨 ТЕБЕ ХАПАЮТЬ! ТІКАЙ АБО СТРІЛЯЙ!", bx + bw * 0.5, by + bh * 0.5);
+        }
+
+        // 2. Компактна верхня панель статусу погоні
+        let nearD = 999, nearIco = "🏃", activeCnt = 0;
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          if (n.stunTimer > 0) continue;
+          activeCnt++;
+          const d = Math.hypot(camX - n.x, camZ - n.z);
+          if (d < nearD) {
+            nearD = d;
+            nearIco = n.type === "horseman" ? "🐎" : (n.type === "car" ? "🚓" : (n.type === "scout" ? "👁" : "🏃"));
+          }
+        }
+        const mm = String(Math.floor(this.surviveSec / 60)).padStart(2, "0");
+        const ss = String(Math.floor(this.surviveSec % 60)).padStart(2, "0");
+        const stTxt = this.alertLevel === "chase"
+          ? "🔴 ПОГОНЯ"
+          : (this.alertLevel === "escaped" ? "🟢 ВІДІРВАВСЯ" : "🟡 СТЕЖАТЬ");
+        const stCol = this.alertLevel === "chase"
+          ? "rgb(255, 96, 86)"
+          : (this.alertLevel === "escaped" ? "rgb(112, 248, 152)" : "rgb(255, 218, 92)");
+        const nearTxt = activeCnt > 0 ? `${nearIco} ${Math.round(nearD)}м` : "⚡ усі оглушені";
+        const hudStr = `${stTxt} · ⏱ ${mm}:${ss} · ${nearTxt} · ⚡${this.stunCount}`;
+
+        ctx2d.font = "700 12px sans-serif";
+        const pw = Math.min(w - 28, Math.max(230, ctx2d.measureText(hudStr).width + 24));
+        const px = (w - pw) * 0.5;
+        const py = 10;
+        drawRoundRect({ x: px, y: py, w: pw, h: 30 }, "rgba(22, 14, 24, 0.88)", stCol, hudStr, "700 12px sans-serif");
+
+        // 3. Екран «ПІЙМАЛИ!» на 3.6 сек (авто-продовження або тап по кнопці)
+        if (this.caughtTimer > 0 && this.lastCaughtStats) {
+          const cw = Math.min(340, w - 32), ch = 152;
+          const cx0 = (w - cw) * 0.5, cy0 = (h - ch) * 0.44;
+          ctx2d.fillStyle = "rgba(26, 10, 16, 0.94)";
+          ctx2d.fillRect(cx0, cy0, cw, ch);
+          ctx2d.strokeStyle = "rgb(255, 86, 78)";
+          ctx2d.lineWidth = 2.4;
+          ctx2d.strokeRect(cx0, cy0, cw, ch);
+
+          ctx2d.textAlign = "center";
+          ctx2d.textBaseline = "top";
+          ctx2d.fillStyle = "#ff8478";
+          ctx2d.font = "800 20px sans-serif";
+          ctx2d.fillText("🚨 ТЕБЕ ПІЙМАЛИ!", cx0 + cw * 0.5, cy0 + 14);
+
+          const st = this.lastCaughtStats;
+          const tStr = `${Math.floor(st.time / 60)}:${String(Math.floor(st.time % 60)).padStart(2, "0")}`;
+          const bStr = `${Math.floor(st.best / 60)}:${String(Math.floor(st.best % 60)).padStart(2, "0")}`;
+          ctx2d.fillStyle = "#eef6ff";
+          ctx2d.font = "600 13px sans-serif";
+          ctx2d.fillText(`Протримався: ${tStr}  ·  Рекорд: ${bStr}`, cx0 + cw * 0.5, cy0 + 46);
+          ctx2d.fillStyle = "#bfe2ff";
+          ctx2d.fillText(`Оглушено: ${st.stuns}  ·  Відривів: ${st.escapes}`, cx0 + cw * 0.5, cy0 + 68);
+
+          const br = { x: cx0 + cw * 0.2, y: cy0 + 102, w: cw * 0.6, h: 36 };
+          this._caughtBtnRect = br;
+          drawRoundRect(br, "rgba(38, 134, 88, 0.94)", "rgb(154, 248, 198)", `▶ ТІКАТИ ЗНОВУ (${Math.ceil(this.caughtTimer)}с)`, "700 13px sans-serif");
+        }
+      }
+
+      handleTapHUD(px, py) {
+        if (this.active && this.caughtTimer > 0 && this._caughtBtnRect && rectHit(this._caughtBtnRect, px, py)) {
+          this.caughtTimer = 0.0;
+          sfx.playUiClick("toggle");
+          return true;
+        }
+        return false;
+      }
+
+      drawOnMinimap(ctx2d, mapRect, toMini) {
+        if (!this.active) return;
+        const thermOn = (typeof thermal !== "undefined" && thermal && thermal.active);
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          const dist = Math.hypot(camX - n.x, camZ - n.z);
+          if (n.type === "scout" && !thermOn && dist > 42.0 && !n.seesPlayer) continue;
+          const [mx, my] = toMini(n.x, n.z);
+          const sx = mapRect.x + mx, sy = mapRect.y + my;
+          if (!rectHit(mapRect, sx, sy)) continue;
+          ctx2d.fillStyle = n.stunTimer > 0
+            ? "#8498b0"
+            : (n.type === "horseman" ? "#ff9224" : (n.type === "scout" ? "#ffe44a" : (n.type === "car" ? "#ff3846" : "#ff5252")));
+          ctx2d.beginPath();
+          if (n.type === "car") {
+            ctx2d.fillRect(sx - 3.5, sy - 3.5, 7, 7);
+          } else {
+            ctx2d.arc(sx, sy, n.type === "horseman" ? 4.2 : 3.4, 0, Math.PI * 2);
+            ctx2d.fill();
+          }
+          ctx2d.strokeStyle = "#ffffff";
+          ctx2d.lineWidth = 1;
+          if (n.type === "car") ctx2d.strokeRect(sx - 3.5, sy - 3.5, 7, 7);
+          else ctx2d.stroke();
+        }
+      }
+
+      drawOnFullMap(c, worldToScreen, sc) {
+        if (!this.active) return;
+        const thermOn = (typeof thermal !== "undefined" && thermal && thermal.active);
+        for (let i = 0; i < this.npcs.length; i++) {
+          const n = this.npcs[i];
+          const [sx, sy] = worldToScreen(n.x, n.z);
+          const col = n.stunTimer > 0
+            ? "#8c9eb4"
+            : (n.type === "horseman" ? "#ff9824" : (n.type === "scout" ? "#ffe652" : (n.type === "car" ? "#ff3442" : "#ff5656")));
+          c.save();
+          if (n.type === "scout" && !thermOn && !n.seesPlayer) c.globalAlpha = 0.55;
+          c.beginPath();
+          c.arc(sx, sy, n.type === "car" ? 7.5 : (n.type === "horseman" ? 7 : 5.5), 0, Math.PI * 2);
+          c.fillStyle = col;
+          c.fill();
+          c.strokeStyle = "#ffffff";
+          c.lineWidth = 1.8;
+          c.stroke();
+          c.beginPath();
+          c.moveTo(sx, sy);
+          c.lineTo(sx + Math.sin(n.yaw) * 14, sy - Math.cos(n.yaw) * 14);
+          c.strokeStyle = "#fff4b8";
+          c.lineWidth = 2;
+          c.stroke();
+          c.restore();
+        }
+      }
+    }
+
+    const pursuit = new PursuitManager();
+
+    // ========================================================================
     // ПОЛНОЭКРАННАЯ ДЕТАЛЬНАЯ КАРТА (ТОЛЬКО ПРОСМОТР, БЕЗ ТЕЛЕПОРТАЦИИ)
     // Векторный рендер на любом увеличении (0.85x..20x), зум щипком/колёсиком/кнопками
     // ========================================================================
@@ -19444,6 +21145,9 @@
           }
         }
 
+        // 9.5. Переслідувачі режиму погоні на повній карті
+        pursuit.drawOnFullMap(c, (wx, wz) => this._worldToScreen(wx, wz), sc);
+
         // 10. Игроки в мультиплеере (в другой эпохе — как голо-сигнал при активном Хроносканере)
         if (net.mode === "inet") {
           for (const p of net.peers.values()) {
@@ -19596,7 +21300,13 @@
       }
     }
 
+    function getActiveFireRect() {
+      const hasUpDown = (droneMode && !zaz.inCar) || (zaz.inCar && zaz.seat === 0 && zaz.hoverMode);
+      return hasUpDown ? ui.btnFireAlt : ui.btnFire;
+    }
+
     function handleTapUI(px, py) {
+      if (pursuit.handleTapHUD(px, py)) return true;
       if (navigator3d.handleTapHUD(px, py)) return true;
       if (uiVis.isOn("mode") && !zaz.inCar && !metrotram.ridingTram && rectHit(ui.btnMode, px, py)) {
         sfx.playUiClick("toggle");
@@ -19635,6 +21345,14 @@
       if (uiVis.isOn("gear") && rectHit(ui.btnGear, px, py)) { openSettingsModal(); return true; }
       if (uiVis.isOn("chat") && rectHit(ui.btnChat, px, py)) { chat.open(); return true; }
       if (uiVis.isOn("scanner") && rectHit(ui.btnScanner, px, py)) { chrono.toggle(); return true; }
+      if (uiVis.isOn("thermal") && rectHit(ui.btnThermal, px, py)) { thermal.toggle(); return true; }
+      if (uiVis.isOn("weapon") && rectHit(ui.btnWeapon, px, py)) { weaponSys.cycleWeapon(); return true; }
+      if (uiVis.isOn("pursuit") && rectHit(ui.btnPursuit, px, py)) { pursuit.toggle(); return true; }
+      if (uiVis.isOn("weapon") && weaponSys.selected > 0 && !droneMode && rectHit(getActiveFireRect(), px, py)) {
+        const effPNow = Math.max(-1.32, Math.min(1.22, pitch + (zaz.inCar ? zaz.getSlopePitch() : 0.0)));
+        weaponSys.fire(camX, camY, camZ, yaw, effPNow);
+        return true;
+      }
       if (uiVis.isOn("fs") && !TG && rectHit(ui.btnFs, px, py)) { toggleFullscreen(); return true; }
       if (uiVis.isOn("minimap") && mapRect && rectHit(mapRect, px, py)) { sfx.playUiClick("open"); fullMap.open(); return true; }
       return false;
@@ -19818,10 +21536,22 @@
         zaz.toggleDoorLock();
       } else if (k === "KeyX") {
         chrono.toggle();
+      } else if (k === "KeyJ") {
+        thermal.toggle();
+      } else if (k === "Digit4") {
+        weaponSys.cycleWeapon();
+      } else if (k === "Digit5") {
+        pursuit.toggle();
       } else if (k === "KeyO") {
         sfx.toggle(true);
-      } else if (k === "Space" && zaz.inCar && zaz.hoverMode) {
-        e.preventDefault();
+      } else if (k === "Space") {
+        if (zaz.inCar && zaz.hoverMode) {
+          e.preventDefault();
+        } else if (weaponSys.selected > 0 && !droneMode) {
+          e.preventDefault();
+          const effPNow = Math.max(-1.32, Math.min(1.22, pitch + (zaz.inCar ? zaz.getSlopePitch() : 0.0)));
+          weaponSys.fire(camX, camY, camZ, yaw, effPNow);
+        }
       }
     });
     window.addEventListener("keyup", (e) => pressedKeys.delete(e.code));
@@ -19953,6 +21683,8 @@
       navigator3d.update(dt, camX, camY, camZ, yaw);
       const trackerCanTick = (!fullMap.isOpen && !settingsModal.classList.contains("open") && !chatModal.classList.contains("open") && !uiVis.isOpen);
       pathTracker.update(dt, camX, camZ, currentEra, trackerCanTick);
+      weaponSys.update(dt, isMoving);
+      pursuit.update(dt, camX, camY, camZ);
 
       const projectPoly = (pts3d) => {
         const camPts = [];
@@ -20052,6 +21784,7 @@
         // Очищаем прозрачный 2D-слой для HUD, кабины, погоды и кнопок
         g.clearRect(0, 0, W, H);
         net.drawLabels2D(camX, camY, camZ, cosY, sinY, cosP, sinP);
+        pursuit.drawLabels2D(g, camX, camY, camZ, cosY, sinY, cosP, sinP);
         chrono.drawHoloLabels2D(g, camX, camY, camZ, cosY, sinY, cosP, sinP, now * 0.001);
       } else {
         // Резервный 2D Canvas рендер (только если браузер вообще не поддерживает WebGL)
@@ -20104,6 +21837,9 @@
       if (currentEra === 2026 && metrotram.ready) metrotram.drawRideHUD(g, W, H);
       chrono.updateTelemetry(camX, camY, camZ, yaw, sinY, cosY, sinP, cosP, dt, isMoving, now);
       chrono.drawHUD(g, W, H, now * 0.001);
+      thermal.drawHUD(g, W, H, camX, camY, camZ, cosY, sinY, cosP, sinP, now * 0.001);
+      weaponSys.drawFirstPersonHUD(g, W, H, now * 0.001);
+      pursuit.drawHUD(g, W, H, now * 0.001);
 
       // 6. Интерфейс и кнопки
       const btnFont = `700 ${Math.max(15, Math.floor(ui.B * 0.34))}px sans-serif`;
@@ -20188,6 +21924,50 @@
           chrono.active ? (currentEra === 2026 ? "rgb(112,246,255)" : "rgb(255,222,126)") : "rgb(190,205,225)",
           ui.btnScanner.compact ? "📡" : (chrono.active ? "📡 ХРОНО: УВІМК" : "📡 ХРОНО"),
           ui.btnScanner.compact ? btnFont : smFont
+        );
+      }
+      if (uiVis.isOn("thermal")) {
+        drawRoundRect(
+          ui.btnThermal,
+          thermal.active ? "rgba(208,96,24,0.94)" : "rgba(44,52,68,0.84)",
+          thermal.active ? "rgb(255,232,122)" : "rgb(190,205,225)",
+          ui.btnThermal.compact ? "🔥" : (thermal.active ? "🔥 ТЕПЛО: УВІМК" : "🔥 ТЕПЛО"),
+          ui.btnThermal.compact ? btnFont : smFont
+        );
+      }
+      if (uiVis.isOn("weapon")) {
+        const curW = weaponSys.getCur();
+        const wLbl = ui.btnWeapon.compact
+          ? curW.icon
+          : (weaponSys.selected === 0
+            ? "🔫 ЗБРОЯ: ВИМК"
+            : (weaponSys.reloading ? `${curW.icon} ЗАРЯД...` : `${curW.icon} ${curW.short} ${weaponSys.ammo[weaponSys.selected]}`));
+        drawRoundRect(
+          ui.btnWeapon,
+          weaponSys.selected > 0 ? "rgba(46,118,168,0.94)" : "rgba(44,52,68,0.84)",
+          weaponSys.selected > 0 ? "rgb(156,238,255)" : "rgb(190,205,225)",
+          wLbl,
+          ui.btnWeapon.compact ? btnFont : smFont
+        );
+        if (weaponSys.selected > 0 && !droneMode) {
+          const fr = getActiveFireRect();
+          const fireLbl = weaponSys.reloading ? "⏳" : (curW.key === "smoke" ? "💨" : "⚡");
+          drawRoundRect(
+            fr,
+            weaponSys.reloading ? "rgba(86,58,48,0.88)" : "rgba(214,68,42,0.94)",
+            weaponSys.reloading ? "rgb(220,180,150)" : "rgb(255,224,148)",
+            fireLbl,
+            btnFont
+          );
+        }
+      }
+      if (uiVis.isOn("pursuit")) {
+        drawRoundRect(
+          ui.btnPursuit,
+          pursuit.active ? "rgba(196,38,44,0.94)" : "rgba(44,52,68,0.84)",
+          pursuit.active ? "rgb(255,212,138)" : "rgb(190,205,225)",
+          ui.btnPursuit.compact ? "🚨" : (pursuit.active ? "🚨 ПОГОНЯ: УВІМК" : "🚨 ПОГОНЯ"),
+          ui.btnPursuit.compact ? btnFont : smFont
         );
       }
 
@@ -20318,6 +22098,8 @@
         pathTracker.drawOnMinimap(g, mapRect, toMini, currentEra, camX, camZ);
         // Маршрут навігатора на міні-карті
         navigator3d.drawOnMinimap(g, mapRect, toMini);
+        // Переслідувачі режиму погоні на міні-карті
+        pursuit.drawOnMinimap(g, mapRect, toMini);
 
         // Два красных трамвая 2М на мини-карте
         if (currentEra === 2026 && metrotram.ready) {
@@ -20477,7 +22259,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v33 | Трекер маршруту на карті (👣) + Школа №130 + New Power`;
+        zaz.bannerText = `WebGL v34 | Тепловізор (🔥) + Зброя (🔫) + Режим погоні з вершниками (🚨)`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
