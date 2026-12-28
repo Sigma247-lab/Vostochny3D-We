@@ -779,6 +779,149 @@
     .fm-nav-clear:active {
       background: #96282b;
     }
+    .fm-ctrl-btn.track-active {
+      background: rgba(214, 118, 22, 0.94);
+      border-color: #ffe08a;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(255, 174, 52, 0.50);
+    }
+    .fm-badge.track-on {
+      background: rgba(196, 106, 22, 0.44);
+      border-color: rgba(255, 206, 112, 0.78);
+      color: #ffe8b0;
+    }
+    #fullMapModal.track-open .fm-legend {
+      display: none;
+    }
+    #fullMapModal.track-open .fm-relief-bar.open {
+      bottom: auto;
+      top: 66px;
+    }
+    .fm-track-panel {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 3;
+      width: min(440px, calc(100% - 24px));
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 12px 13px;
+      border-radius: 15px;
+      background: rgba(14, 21, 34, 0.94);
+      border: 1.5px solid rgba(255, 184, 68, 0.62);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.62);
+      color: #eef6ff;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .fm-track-panel.open {
+      display: flex;
+    }
+    .fm-track-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fm-track-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .fm-track-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff4d6;
+      white-space: nowrap;
+    }
+    .fm-track-state {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(46, 178, 96, 0.25);
+      border: 1px solid rgba(112, 244, 158, 0.55);
+      color: #88ffba;
+      white-space: nowrap;
+    }
+    .fm-track-state.paused {
+      background: rgba(214, 134, 34, 0.28);
+      border-color: rgba(255, 206, 112, 0.55);
+      color: #ffd98a;
+    }
+    .fm-track-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .fm-track-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 5px;
+      border-radius: 10px;
+      background: rgba(10, 17, 29, 0.88);
+      border: 1px solid rgba(255, 196, 102, 0.24);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .fm-track-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      color: #9cb9d8;
+    }
+    .fm-track-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffd269;
+      line-height: 1.15;
+    }
+    .fm-track-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #96b8d8;
+    }
+    .fm-track-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .fm-track-pause {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(175, 210, 245, 0.36);
+      background: #23354f;
+      color: #eef6ff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fm-track-pause.paused {
+      background: #1f7a58;
+      border-color: rgba(128, 246, 194, 0.55);
+      color: #ffffff;
+    }
+    .fm-track-clear {
+      flex: 1.15;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 176, 176, 0.5);
+      background: #b8363a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fm-track-clear:active {
+      background: #96282b;
+    }
     .fm-legend {
       position: absolute;
       left: 12px;
@@ -961,193 +1104,6 @@
       background: rgba(56, 206, 126, 0.26);
       color: #7effb4;
     }
-    #paModal {
-      position: fixed;
-      inset: 0;
-      z-index: 65;
-      background: rgba(8, 12, 22, 0.76);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      touch-action: auto;
-    }
-    #paModal.open {
-      display: flex;
-    }
-    .pa-card {
-      width: 100%;
-      max-width: 440px;
-      max-height: 90vh;
-      overflow-y: auto;
-      background: #162032;
-      color: #edf3ff;
-      border: 1.5px solid rgba(255, 198, 108, 0.44);
-      border-radius: 16px;
-      padding: 15px;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68);
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .pa-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .pa-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: #fff2d4;
-    }
-    .pa-status {
-      font-size: 12px;
-      font-weight: 600;
-      color: #9ec0e8;
-      margin-top: 2px;
-    }
-    .pa-status.live {
-      color: #ff9c86;
-    }
-    .pa-status.mic {
-      color: #7ef7b8;
-    }
-    .pa-section-lbl {
-      font-size: 11px;
-      font-weight: 700;
-      color: #95b8df;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      margin-bottom: 5px;
-    }
-    .pa-mic-row {
-      display: flex;
-      gap: 8px;
-    }
-    .pa-btn-mic {
-      flex: 1.3;
-      padding: 11px 10px;
-      border-radius: 11px;
-      border: 1.5px solid rgba(112, 232, 186, 0.45);
-      background: #1a5448;
-      color: #ffffff;
-      font-size: 13.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .pa-btn-mic.active {
-      background: #c43238;
-      border-color: #ffb2b2;
-      box-shadow: 0 0 14px rgba(235, 68, 72, 0.5);
-    }
-    .pa-btn-stop {
-      flex: 0.8;
-      padding: 11px 10px;
-      border-radius: 11px;
-      border: 1.5px solid rgba(255, 174, 174, 0.45);
-      background: #6b2b32;
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .pa-btn-stop:active, .pa-btn-mic:active, .pa-mode-btn:active, .pa-preset-btn:active {
-      transform: scale(0.97);
-    }
-    .pa-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-    }
-    .pa-mode-btn {
-      padding: 10px 6px;
-      border-radius: 10px;
-      border: 1px solid rgba(170, 204, 240, 0.30);
-      background: #1d2b42;
-      color: #edf5ff;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-    }
-    .pa-mode-btn.active {
-      background: #b8661c;
-      border-color: #ffe28c;
-      color: #ffffff;
-      box-shadow: 0 0 12px rgba(246, 176, 62, 0.4);
-    }
-    .pa-mode-btn.siren.active {
-      background: #b82c32;
-      border-color: #ffaeae;
-    }
-    .pa-tts-form {
-      display: flex;
-      gap: 7px;
-      align-items: center;
-    }
-    .pa-tts-form input {
-      flex: 1;
-      min-width: 0;
-      padding: 10px 11px;
-      border-radius: 10px;
-      border: 1px solid rgba(170, 195, 225, 0.32);
-      background: #0f1726;
-      color: #ffffff;
-      font-size: 13.5px;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .pa-tts-form button {
-      padding: 10px 13px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 224, 152, 0.45);
-      background: #2b74c7;
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .pa-presets {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-    .pa-preset-btn {
-      padding: 8px 8px;
-      border-radius: 9px;
-      border: 1px solid rgba(160, 194, 230, 0.24);
-      background: #121c2e;
-      color: #cfe2f8;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-    }
-    .pa-vol-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      color: #b8d4f2;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: rgba(11, 18, 30, 0.8);
-      border: 1px solid rgba(160, 192, 226, 0.2);
-    }
-    .pa-vol-row input[type="range"] {
-      flex: 1;
-      accent-color: #f4b04c;
-      cursor: pointer;
-    }
-    .pa-hint {
-      font-size: 11.5px;
-      color: #93b2d4;
-      line-height: 1.38;
-      text-align: center;
-    }
     .uiv-hint {
       margin-top: 8px;
       padding: 8px 10px;
@@ -1234,7 +1190,7 @@
       </div>
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
-        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта і навігатор (кнопка 🧭 на карті — маршрут пішки/авто), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -1278,6 +1234,7 @@
       <button class="fm-ctrl-btn" id="btnFmZoomOut" type="button" title="Віддалити">&minus;</button>
       <button class="fm-ctrl-btn" id="btnFmRelief" type="button" title="Режим рельєфу (висоти і горизонталі)">⛰</button>
       <button class="fm-ctrl-btn" id="btnFmNavMode" type="button" title="Режим маршруту (прокласти шлях)">🧭</button>
+      <button class="fm-ctrl-btn" id="btnFmTracker" type="button" title="Трекер маршруту (пройдений шлях)">👣</button>
       <button class="fm-ctrl-btn" id="btnFmCenter" type="button" title="Показати мене">&#9678;</button>
       <button class="fm-ctrl-btn small-txt" id="btnFmReset" type="button" title="Уся карта">1:1</button>
     </div>
@@ -1318,6 +1275,36 @@
         <button class="fm-nav-clear" id="btnFmNavClear" type="button" style="display:none">✕ Скинути маршрут</button>
       </div>
     </div>
+    <div class="fm-track-panel" id="fmTrackPanel">
+      <div class="fm-track-head">
+        <div class="fm-track-title-row">
+          <span class="fm-track-title">👣 Трекер маршруту</span>
+          <span class="fm-track-state" id="fmTrackState">● Запис</span>
+        </div>
+        <button class="fm-nav-dismiss" id="btnFmTrackDismiss" type="button" title="Приховати трекер">&times;</button>
+      </div>
+      <div class="fm-track-stats">
+        <div class="fm-track-stat">
+          <span class="fm-track-lbl">Пройдено</span>
+          <span class="fm-track-val" id="fmTrackDist">0 м</span>
+          <span class="fm-track-sub" id="fmTrackPts">0 точок</span>
+        </div>
+        <div class="fm-track-stat">
+          <span class="fm-track-lbl">Час</span>
+          <span class="fm-track-val" id="fmTrackTime">00:00</span>
+          <span class="fm-track-sub" id="fmTrackTimeSub">очікування руху</span>
+        </div>
+        <div class="fm-track-stat">
+          <span class="fm-track-lbl">Сер. швидкість</span>
+          <span class="fm-track-val" id="fmTrackSpeed">0.0 км/год</span>
+          <span class="fm-track-sub" id="fmTrackSpeedMs">0.0 м/с</span>
+        </div>
+      </div>
+      <div class="fm-track-actions">
+        <button class="fm-track-pause" id="btnFmTrackPause" type="button">⏸ Пауза</button>
+        <button class="fm-track-clear" id="btnFmTrackClear" type="button">🗑 Стерти шлях</button>
+      </div>
+    </div>
   </div>
 
   <div id="uiVisModal" aria-label="Панель видимості кнопок">
@@ -1340,60 +1327,6 @@
       </div>
       <div id="uivSections"></div>
       <div class="uiv-hint">Відкрити знову: <b>3 швидкі тапи</b> по екрану (телефон / миша) або клавіша <b>I</b> на ноутбуці</div>
-    </div>
-  </div>
-
-  <div id="paModal" aria-label="Пульт гучномовця Школи №130">
-    <div class="pa-card">
-      <div class="pa-header">
-        <div>
-          <div class="pa-title">📢 Гучномовець — Школа №130</div>
-          <div class="pa-status" id="paStatusTxt">Вимкнено · рупори на фасаді готові</div>
-        </div>
-        <button class="modal-close" id="closePaBtn" type="button">&times;</button>
-      </div>
-
-      <div>
-        <div class="pa-section-lbl">Живий ефір (мікрофон)</div>
-        <div class="pa-mic-row">
-          <button class="pa-btn-mic" id="btnPaMic" type="button">🎙 Говорити в мікрофон</button>
-          <button class="pa-btn-stop" id="btnPaStop" type="button">⏹ Стоп</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="pa-section-lbl">Сигнали та шкільне радіо</div>
-        <div class="pa-grid">
-          <button class="pa-mode-btn" id="btnPaBell" type="button">🔔 Дзвінок</button>
-          <button class="pa-mode-btn siren" id="btnPaSiren" type="button">🚨 Сирена</button>
-          <button class="pa-mode-btn" id="btnPaRadio" type="button">🎵 Радіо</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="pa-section-lbl">Голосове оголошення через рупор</div>
-        <div class="pa-tts-form">
-          <input id="inpPaText" type="text" maxlength="160" placeholder="Введи текст оголошення..." autocomplete="off" />
-          <button id="btnPaSpeak" type="button">Оголосити</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="pa-section-lbl">Швидкі оголошення</div>
-        <div class="pa-presets">
-          <button class="pa-preset-btn" data-pa-txt="Увага! Усім учням пройти до класів, починається урок!" type="button">🔔 Початок уроку</button>
-          <button class="pa-preset-btn" data-pa-txt="Увага! Велика перерва! Шкільна їдальня відчинена." type="button">🍽 Велика перерва</button>
-          <button class="pa-preset-btn" data-pa-txt="Увага! Повітряна тривога! Пройдіть до найближчого укриття!" type="button">🚨 Укриття (тривога)</button>
-          <button class="pa-preset-btn" data-pa-txt="Увага! Відбій повітряної тривоги! Можна повертатися до занять." type="button">✅ Відбій тривоги</button>
-        </div>
-      </div>
-
-      <div class="pa-vol-row">
-        <span>Потужність</span>
-        <input id="inpPaVol" type="range" min="15" max="100" step="5" value="90" />
-        <span id="lblPaVol" style="min-width:36px;text-align:right;font-weight:700;color:#ffe28c">90%</span>
-      </div>
-      <div class="pa-hint">Звук лунає з 3D-рупорів на фасаді Школи №130 на весь Східний-2, 3 із реальним відлунням дворів · у мережі його чують усі гравці · клавіша <b>J</b></div>
     </div>
   </div>
 
@@ -2867,514 +2800,6 @@
         }
       }
     };
-    // ========================================================================
-    // РОБОЧИЙ ГУЧНОМОВЕЦЬ ШКОЛИ №130 (РУПОРИ + ПУЛЬТ + МІКРОФОН + СИРЕНА + ДЗВІНОК + РАДІО + МЕРЕЖА)
-    // ========================================================================
-    const paModal = document.getElementById("paModal");
-    const paStatusTxt = document.getElementById("paStatusTxt");
-    const btnPaMic = document.getElementById("btnPaMic");
-    const btnPaStop = document.getElementById("btnPaStop");
-    const btnPaBell = document.getElementById("btnPaBell");
-    const btnPaSiren = document.getElementById("btnPaSiren");
-    const btnPaRadio = document.getElementById("btnPaRadio");
-    const inpPaText = document.getElementById("inpPaText");
-    const btnPaSpeak = document.getElementById("btnPaSpeak");
-    const inpPaVol = document.getElementById("inpPaVol");
-    const lblPaVol = document.getElementById("lblPaVol");
-
-    const schoolPaCtrl = {
-      isOpen: false,
-      mode: "off",        // "off" | "mic" | "bell" | "siren" | "radio" | "tts"
-      power: 0.90,        // 0.15..1.0
-      activeText: "",
-      activeBy: "",
-      pulseLevel: 0.0,
-      wavePhase: 0.0,
-      endTimer: null,
-      lastDistM: 999,
-      lastAtten: 0.0,
-      lastNetEv: null,    // Подія для синхронізації з іншими гравцями у Firebase
-      seenNetIds: new Set(),
-      _peerRoomInit: "",
-
-      getPA() {
-        if (currentEra !== 2026 || !school130Building || !school130Building.schoolPA) return null;
-        return school130Building.schoolPA;
-      },
-
-      isActive() {
-        return this.mode !== "off";
-      },
-
-      isPlayerNearControl(x, z) {
-        const pa = this.getPA();
-        if (!pa) return false;
-        if (isInsideSchool130(x, z)) {
-          return Math.hypot(x - pa.consoleX, z - pa.consoleZ) <= 9.5;
-        }
-        return Math.hypot(x - pa.srcX, z - pa.srcZ) <= 13.5;
-      },
-
-      getDistAndAtten(x, y, z) {
-        const pa = this.getPA();
-        if (!pa) return { dist: 999, atten: 0 };
-        const ySrc = (school130Building.yFloor || 0.0) + pa.srcRelY;
-        const d = Math.hypot(x - pa.srcX, (y - ySrc) * 0.55, z - pa.srcZ);
-        // Чутність гучномовця по всьому мікрорайону Східний-2, 3 (до ~320 м!)
-        let att = 0.0;
-        if (d <= 16.0) att = 1.0;
-        else if (d < 320.0) {
-          const k = 1.0 - (d - 16.0) / 304.0;
-          att = k * k;
-        }
-        // Приглушення в салоні авто, трамвая або у підвалі New Power
-        if (typeof zaz !== "undefined" && zaz && zaz.inCar) att *= 0.48;
-        else if (typeof metrotram !== "undefined" && metrotram && metrotram.ridingTram) att *= 0.44;
-        else if (isInsideNewPower(x, z, y - 1.58)) att *= 0.34;
-        else if (isInsideSchool130(x, z)) att *= 0.78;
-        return { dist: d, atten: Math.max(0, Math.min(1, att)) };
-      },
-
-      raycastPA(px, py) {
-        const pa = this.getPA();
-        if (!pa) return false;
-        const yFloor = school130Building.yFloor || 0.0;
-        const effP = Math.max(-1.32, Math.min(1.22, pitch));
-        const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-        const cosP = Math.cos(effP), sinP = Math.sin(effP);
-        const crx = (px - HALF_W) / Math.max(1.0, FOV);
-        const cry = (HALF_H - py) / Math.max(1.0, FOV);
-        const crz = 1.0;
-        const dy0 = cry * cosP + crz * sinP;
-        const rz0 = -cry * sinP + crz * cosP;
-        const dx0 = crx * cosY + rz0 * sinY;
-        const dz0 = -crx * sinY + rz0 * cosY;
-        const rLen = Math.hypot(dx0, dy0, dz0) || 1.0;
-        const rdx = dx0 / rLen, rdy = dy0 / rLen, rdz = dz0 / rLen;
-
-        const hitSphere = (cx, cy, cz, rad, maxD) => {
-          const ox = camX - cx, oy = camY - cy, oz = camZ - cz;
-          const b = ox * rdx + oy * rdy + oz * rdz;
-          const c = ox * ox + oy * oy + oz * oz - rad * rad;
-          const disc = b * b - c;
-          if (disc < 0) return false;
-          const t = -b - Math.sqrt(disc);
-          return t > 0.15 && t <= maxD;
-        };
-
-        // 1. Внутрішній пульт гучномовця (праворуч від входу на 1-му поверсі школи №130)
-        if (isInsideSchool130(camX, camZ)) {
-          if (hitSphere(pa.consoleX, yFloor + pa.consoleRelY, pa.consoleZ, 0.72, 8.5)) return true;
-        }
-        // 2. Зовнішні рупори на фасаді школи №130
-        if (!isInsideSchool130(camX, camZ)) {
-          for (let i = 0; i < pa.horns.length; i++) {
-            const h = pa.horns[i];
-            if (hitSphere(h.x, yFloor + h.relY, h.z, 0.85, 18.0)) return true;
-          }
-        }
-        return false;
-      },
-
-      handleTap(px, py) {
-        if (droneMode || zaz.inCar || (metrotram && metrotram.ridingTram)) return false;
-        if (this.raycastPA(px, py)) {
-          uiVis._tapCount = 0;
-          this.open();
-          return true;
-        }
-        return false;
-      },
-
-      open() {
-        if (this.isOpen) return;
-        sfx.unlock();
-        this.isOpen = true;
-        pressedKeys.clear();
-        activeTouches.clear();
-        mouseDrag = false;
-        mouseBtnHeld = null;
-        this.syncUI();
-        paModal.classList.add("open");
-        sfx.playUiClick("open");
-      },
-
-      close() {
-        if (!this.isOpen) return;
-        this.isOpen = false;
-        paModal.classList.remove("open");
-        try { inpPaText.blur(); } catch (_) {}
-        sfx.playUiClick("close");
-      },
-
-      _clearTimer() {
-        if (this.endTimer) {
-          clearTimeout(this.endTimer);
-          this.endTimer = null;
-        }
-      },
-
-      _publishNet(mode, text = "") {
-        if (typeof net === "undefined" || !net || net.mode !== "inet") return;
-        const id = `${net.pid}_${Date.now()}_${Math.floor(Math.random() * 999)}`;
-        this.seenNetIds.add(id);
-        this.lastNetEv = { id, mode, text: String(text || "").slice(0, 160), by: net.name, ts: Date.now() };
-        net.requestImmediateSync();
-      },
-
-      getNetPayload() {
-        if (!this.lastNetEv) return null;
-        if (Date.now() - this.lastNetEv.ts > 20000) return null;
-        return this.lastNetEv;
-      },
-
-      ingestRoomSnapshot(roomData, myPid, roomName, wallNowSec) {
-        const isInitial = (this._peerRoomInit !== roomName);
-        this._peerRoomInit = roomName;
-        if (!roomData || typeof roomData !== "object") return;
-        const nowMs = Date.now();
-        for (const [pid, pdata] of Object.entries(roomData)) {
-          if (pid === myPid || !pdata || typeof pdata !== "object") continue;
-          const peerTs = Number(pdata.ts || 0);
-          if (wallNowSec - peerTs > 15.0) continue;
-          const ev = pdata.pa;
-          if (!ev || typeof ev !== "object" || !ev.id) continue;
-          const eid = String(ev.id);
-          if (this.seenNetIds.has(eid)) continue;
-          this.seenNetIds.add(eid);
-          if (this.seenNetIds.size > 80) {
-            const arr = [...this.seenNetIds];
-            this.seenNetIds = new Set(arr.slice(arr.length - 50));
-          }
-          if (isInitial && Math.abs(nowMs - Number(ev.ts || 0)) > 8000) continue;
-          const by = String(ev.by || pdata.n || "Гравець").slice(0, 16);
-          if (ev.mode === "off") {
-            this.stopAll(false);
-          } else if (ev.mode === "bell") {
-            this.startBell(false, by);
-          } else if (ev.mode === "siren") {
-            this.startSiren(false, by);
-          } else if (ev.mode === "radio") {
-            this.startRadio(false, by);
-          } else if (ev.mode === "tts" && ev.text) {
-            this.speakText(ev.text, false, by);
-          }
-        }
-      },
-
-      stopAll(broadcast = true, silent = false) {
-        this._clearTimer();
-        const wasOn = (this.mode !== "off");
-        this.mode = "off";
-        this.activeText = "";
-        this.activeBy = "";
-        this.pulseLevel = 0.0;
-        sfx.stopPaAll(wasOn && !silent);
-        try {
-          if (window.speechSynthesis) window.speechSynthesis.cancel();
-        } catch (_) {}
-        if (broadcast) this._publishNet("off", "");
-        this.syncUI();
-      },
-
-      async toggleMic() {
-        sfx.unlock();
-        if (this.mode === "mic") {
-          this.stopAll(false);
-          return;
-        }
-        this.stopAll(false, true);
-        const res = await sfx.startPaMic();
-        if (!res.ok) {
-          if (typeof zaz !== "undefined" && zaz) {
-            zaz.bannerText = `🎙 ${res.msg}`;
-            zaz.bannerTimer = 3.2;
-          }
-          if (paStatusTxt) {
-            paStatusTxt.textContent = `⚠ ${res.msg}`;
-            paStatusTxt.className = "pa-status";
-          }
-          return;
-        }
-        this.mode = "mic";
-        this.activeBy = net.name;
-        this.activeText = "Живий мікрофон";
-        sfx.playPaKeyClick(true);
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = "🎙 ГУЧНОМОВЕЦЬ: живий мікрофон УВІМК! Говори...";
-          zaz.bannerTimer = 2.8;
-        }
-        this.syncUI();
-      },
-
-      startBell(broadcast = true, byName = "") {
-        sfx.unlock();
-        if (this.mode === "bell" && broadcast) { this.stopAll(true); return; }
-        this.stopAll(false, true);
-        this.mode = "bell";
-        this.activeBy = byName || net.name;
-        this.activeText = "Шкільний дзвінок";
-        sfx.playPaSchoolBell(4.6);
-        this._clearTimer();
-        this.endTimer = setTimeout(() => {
-          if (this.mode === "bell") this.stopAll(false, true);
-        }, 4800);
-        if (broadcast) this._publishNet("bell", "");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = "🔔 Гучномовець Школи №130: шкільний дзвінок!";
-          zaz.bannerTimer = 2.6;
-        }
-        this.syncUI();
-      },
-
-      startSiren(broadcast = true, byName = "") {
-        sfx.unlock();
-        if (this.mode === "siren" && broadcast) { this.stopAll(true); return; }
-        this.stopAll(false, true);
-        this.mode = "siren";
-        this.activeBy = byName || net.name;
-        this.activeText = "Повітряна тривога (сирена)";
-        sfx.startPaSiren();
-        this._clearTimer();
-        this.endTimer = setTimeout(() => {
-          if (this.mode === "siren") this.stopAll(false, true);
-        }, 32000);
-        if (broadcast) this._publishNet("siren", "");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = "🚨 Гучномовець Школи №130: сирена оповіщення!";
-          zaz.bannerTimer = 3.0;
-        }
-        this.syncUI();
-      },
-
-      startRadio(broadcast = true, byName = "") {
-        sfx.unlock();
-        if (this.mode === "radio" && broadcast) { this.stopAll(true); return; }
-        this.stopAll(false, true);
-        this.mode = "radio";
-        this.activeBy = byName || net.name;
-        this.activeText = "Шкільне радіо";
-        sfx.playPaKeyClick(true);
-        sfx.startPaRadio();
-        if (broadcast) this._publishNet("radio", "");
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = "🎵 Гучномовець Школи №130: шкільне радіо увімкнено!";
-          zaz.bannerTimer = 2.6;
-        }
-        this.syncUI();
-      },
-
-      speakText(rawText, broadcast = true, byName = "") {
-        const text = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 160);
-        if (!text) return;
-        sfx.unlock();
-        this.stopAll(false, true);
-        this.mode = "tts";
-        this.activeBy = byName || net.name;
-        this.activeText = text;
-        sfx.playPaChimeAndClick();
-        if (broadcast) this._publishNet("tts", text);
-
-        const { atten } = this.getDistAndAtten(camX, camY, camZ);
-        const effVol = Math.max(0.0, Math.min(1.0, atten * this.power * (sfx.enabled ? sfx.volume : 0)));
-
-        if (typeof zaz !== "undefined" && zaz) {
-          zaz.bannerText = `📢 Школа №130: «${text}»`;
-          zaz.bannerTimer = Math.max(3.6, Math.min(8.5, text.length * 0.095));
-        }
-
-        const estMs = Math.max(2800, Math.min(14000, text.length * 88 + 1500));
-        this._clearTimer();
-        let spoken = false;
-        try {
-          if (window.speechSynthesis && effVol > 0.03) {
-            window.speechSynthesis.cancel();
-            const utt = new SpeechSynthesisUtterance(text);
-            const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-            const ukVoice = voices.find(v => /^uk/i.test(v.lang)) || voices.find(v => /ukrain/i.test(v.name));
-            if (ukVoice) utt.voice = ukVoice;
-            utt.lang = "uk-UA";
-            utt.rate = 0.96;
-            utt.pitch = 1.04;
-            utt.volume = effVol;
-            utt.onend = () => {
-              if (this.mode === "tts") {
-                sfx.playPaKeyClick(false);
-                this.stopAll(false, true);
-              }
-            };
-            utt.onerror = () => {
-              if (this.mode === "tts") this.stopAll(false, true);
-            };
-            setTimeout(() => {
-              if (this.mode === "tts") {
-                try { window.speechSynthesis.speak(utt); } catch (_) {}
-              }
-            }, 520);
-            spoken = true;
-          }
-        } catch (_) {}
-
-        this.endTimer = setTimeout(() => {
-          if (this.mode === "tts") {
-            sfx.playPaKeyClick(false);
-            this.stopAll(false, true);
-          }
-        }, spoken ? estMs + 2800 : estMs);
-        this.syncUI();
-      },
-
-      setPower(p) {
-        this.power = Math.max(0.15, Math.min(1.0, Number(p) || 0.9));
-        this.syncUI();
-      },
-
-      syncUI() {
-        if (!paStatusTxt) return;
-        const pct = Math.round(this.power * 100);
-        if (inpPaVol) inpPaVol.value = String(pct);
-        if (lblPaVol) lblPaVol.textContent = `${pct}%`;
-
-        if (this.mode === "mic") {
-          paStatusTxt.textContent = "🎙 В ЕФІРІ: живий мікрофон (говори в телефон/ПК)";
-          paStatusTxt.className = "pa-status mic";
-        } else if (this.mode !== "off") {
-          paStatusTxt.textContent = `📢 В ЕФІРІ: ${this.activeText}${this.activeBy ? ` (${this.activeBy})` : ""}`;
-          paStatusTxt.className = "pa-status live";
-        } else {
-          paStatusTxt.textContent = "Вимкнено · рупори на фасаді готові";
-          paStatusTxt.className = "pa-status";
-        }
-
-        if (btnPaMic) {
-          btnPaMic.classList.toggle("active", this.mode === "mic");
-          btnPaMic.textContent = this.mode === "mic" ? "🔴 Вимкнути мікрофон" : "🎙 Говорити в мікрофон";
-        }
-        if (btnPaBell) btnPaBell.classList.toggle("active", this.mode === "bell");
-        if (btnPaSiren) btnPaSiren.classList.toggle("active", this.mode === "siren");
-        if (btnPaRadio) btnPaRadio.classList.toggle("active", this.mode === "radio");
-      },
-
-      update(dt, cx, cy, cz) {
-        const { dist, atten } = this.getDistAndAtten(cx, cy, cz);
-        this.lastDistM = dist;
-        this.lastAtten = atten;
-        if (this.mode === "off") {
-          this.pulseLevel = Math.max(0, this.pulseLevel - dt * 4.0);
-          return;
-        }
-        this.wavePhase += dt * (this.mode === "siren" ? 1.55 : (this.mode === "bell" ? 2.6 : 1.25));
-        if (this.mode === "mic") {
-          const micLvl = sfx.getPaMicLevel();
-          this.pulseLevel = Math.max(0.25, Math.min(1.0, micLvl * 2.8));
-        } else {
-          this.pulseLevel = 0.65 + 0.35 * Math.sin(this.wavePhase * 6.0);
-        }
-      },
-
-      emitWebGL(dynMesh, glassMesh, nowSec) {
-        const pa = this.getPA();
-        if (!pa) return;
-        const yFloor = school130Building.yFloor || 0.0;
-        const on = this.isActive();
-
-        // 1. Індикатор живлення/ефіру на внутрішньому пульті та на корпусі рупорів
-        const blink = on ? (0.55 + 0.45 * Math.sin(nowSec * 12.0)) : 0.0;
-        const ledCol = on
-          ? (this.mode === "siren" ? [1.0, 0.18 + 0.25 * blink, 0.15] : (this.mode === "mic" ? [0.18, 1.0, 0.48] : [1.0, 0.78, 0.16]))
-          : [0.16, 0.42, 0.22];
-
-        // Світлодіод на внутрішньому пульті
-        const cX = pa.consoleX - pa.nx * 0.075, cZ = pa.consoleZ - pa.nz * 0.075;
-        const cY = yFloor + pa.consoleRelY + 0.13;
-        const hs = 0.028;
-        const ltX = pa.tx * hs, ltZ = pa.tz * hs;
-        dynMesh.addQuad(
-          [cX - ltX, cY - hs, cZ - ltZ], [cX + ltX, cY - hs, cZ + ltZ],
-          [cX + ltX, cY + hs, cZ + ltZ], [cX - ltX, cY + hs, cZ - ltZ],
-          ledCol
-        );
-
-        // 2. Коли гучномовець працює — від 2-х зовнішніх рупорів розходяться 3D-звукові хвилі!
-        if (!on) return;
-        const ringCol = this.mode === "siren"
-          ? [1.0, 0.26, 0.22]
-          : (this.mode === "mic" ? [0.30, 1.0, 0.64] : [1.0, 0.86, 0.34]);
-
-        for (let hi = 0; hi < pa.horns.length; hi++) {
-          const h = pa.horns[hi];
-          const hx = h.x, hy = yFloor + h.relY, hz = h.z;
-          // Яскравий діод на рупорі
-          dynMesh.addQuad(
-            [hx - ltX * 1.4, hy + 0.20, hz - ltZ * 1.4],
-            [hx + ltX * 1.4, hy + 0.20, hz + ltZ * 1.4],
-            [hx + ltX * 1.4, hy + 0.27, hz + ltZ * 1.4],
-            [hx - ltX * 1.4, hy + 0.27, hz - ltZ * 1.4],
-            ringCol
-          );
-          // 3 розбіжні 3D-кільця звукової хвилі перед рупором
-          const fx = h.dx, fz = h.dz;
-          const rx = -fz, rz = fx;
-          const segs = 12;
-          for (let ri = 0; ri < 3; ri++) {
-            const ph = (this.wavePhase * 0.85 + ri / 3) % 1.0;
-            const distF = 0.32 + ph * 3.8;
-            const rad = (0.24 + ph * 1.55) * (0.75 + 0.25 * this.pulseLevel);
-            const thick = 0.048 * (1.0 - ph * 0.55);
-            const rcx = hx + fx * distF;
-            const rcy = hy - ph * 0.28;
-            const rcz = hz + fz * distF;
-            for (let s = 0; s < segs; s++) {
-              const a0 = (s / segs) * Math.PI * 2;
-              const a1 = ((s + 1) / segs) * Math.PI * 2;
-              const c0 = Math.cos(a0), s0 = Math.sin(a0);
-              const c1 = Math.cos(a1), s1 = Math.sin(a1);
-              const p0In = [rcx + rx * c0 * (rad - thick), rcy + s0 * (rad - thick), rcz + rz * c0 * (rad - thick)];
-              const p1In = [rcx + rx * c1 * (rad - thick), rcy + s1 * (rad - thick), rcz + rz * c1 * (rad - thick)];
-              const p1Out = [rcx + rx * c1 * (rad + thick), rcy + s1 * (rad + thick), rcz + rz * c1 * (rad + thick)];
-              const p0Out = [rcx + rx * c0 * (rad + thick), rcy + s0 * (rad + thick), rcz + rz * c0 * (rad + thick)];
-              glassMesh.addQuad(p0In, p1In, p1Out, p0Out, ringCol);
-            }
-          }
-        }
-      }
-    };
-
-    if (document.getElementById("closePaBtn")) {
-      document.getElementById("closePaBtn").addEventListener("click", () => schoolPaCtrl.close());
-    }
-    if (paModal) {
-      paModal.addEventListener("click", (e) => { if (e.target === paModal) schoolPaCtrl.close(); });
-    }
-    if (btnPaMic) btnPaMic.addEventListener("click", () => schoolPaCtrl.toggleMic());
-    if (btnPaStop) btnPaStop.addEventListener("click", () => schoolPaCtrl.stopAll(true));
-    if (btnPaBell) btnPaBell.addEventListener("click", () => schoolPaCtrl.startBell(true));
-    if (btnPaSiren) btnPaSiren.addEventListener("click", () => schoolPaCtrl.startSiren(true));
-    if (btnPaRadio) btnPaRadio.addEventListener("click", () => schoolPaCtrl.startRadio(true));
-    if (btnPaSpeak) {
-      btnPaSpeak.addEventListener("click", () => {
-        schoolPaCtrl.speakText(inpPaText.value, true);
-        inpPaText.value = "";
-      });
-    }
-    if (inpPaText) {
-      inpPaText.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          schoolPaCtrl.speakText(inpPaText.value, true);
-          inpPaText.value = "";
-        } else if (e.key === "Escape") {
-          e.preventDefault();
-          schoolPaCtrl.close();
-        }
-      });
-    }
-    if (inpPaVol) {
-      inpPaVol.addEventListener("input", () => schoolPaCtrl.setPower(Number(inpPaVol.value) / 100));
-    }
-    document.querySelectorAll("[data-pa-txt]").forEach((btn) => {
-      btn.addEventListener("click", () => schoolPaCtrl.speakText(btn.getAttribute("data-pa-txt"), true));
-    });
     let _nextPropGroup = 1;
     function newPropGroup(opts = {}) {
       return { id: _nextPropGroup++, tilt: opts.tilt !== undefined ? opts.tilt : 1.0, attachB: opts.attachB || null, noDrop: !!opts.noDrop };
@@ -3935,38 +3360,6 @@
         b.ext.np_doorT0 = doorT0;
         b.ext.np_doorT1 = doorT1;
       }
-
-      // ======================================================================
-      // РОБОЧИЙ ГУЧНОМОВЕЦЬ ШКОЛИ №130 (2 ЗОВНІШНІ РУПОРИ + ПУЛЬТ З МІКРОФОНОМ ВСЕРЕДИНІ)
-      // ======================================================================
-      const paHornShift = Math.min(stairW * 0.5 + 0.15, 3.6);
-      const paHornOut = 0.88;
-      const paHornRelY = 4.66;
-      const paHorns = [-1, 1].map(side => ({
-        side,
-        x: mw.mx + tx * (side * paHornShift) + nx * paHornOut,
-        z: mw.mz + tz * (side * paHornShift) + nz * paHornOut,
-        relY: paHornRelY,
-        // Кут напрямку рупора (розвернуті трохи в сторони, щоб охопити весь Східний-2,3)
-        dx: nx * 0.88 + tx * (side * 0.47),
-        dz: nz * 0.88 + tz * (side * 0.47)
-      }));
-      // Настінний пульт керування гучномовцем всередині 1-го поверху праворуч від головного входу
-      const paConShift = openHalfW + 0.62;
-      const paConIn = -(wallThick + 0.09);
-      const paConX = mw.mx + tx * paConShift + nx * paConIn;
-      const paConZ = mw.mz + tz * paConShift + nz * paConIn;
-      b.schoolPA = {
-        mx: mw.mx, mz: mw.mz,
-        tx, tz, nx, nz,
-        srcX: mw.mx + nx * 1.15,
-        srcZ: mw.mz + nz * 1.15,
-        srcRelY: paHornRelY,
-        horns: paHorns,
-        consoleX: paConX,
-        consoleZ: paConZ,
-        consoleRelY: landingY + 1.38
-      };
 
       b.enterableSchool = true;
       b.schoolInterior = {
@@ -6145,8 +5538,6 @@
         };
         const myChatBatch = (typeof chat !== "undefined" && chat) ? chat.getMyRecentPayload() : null;
         if (myChatBatch && myChatBatch.length) pkt.ch = myChatBatch;
-        const myPaEv = (typeof schoolPaCtrl !== "undefined" && schoolPaCtrl) ? schoolPaCtrl.getNetPayload() : null;
-        if (myPaEv) pkt.pa = myPaEv;
 
         const isAuth = this.isLocalCarAuthority();
         const isActiveDrv = (typeof zaz !== "undefined" && zaz && zaz.inCar && zaz.seat === 0 && isAuth);
@@ -6219,9 +5610,6 @@
             }
             if (typeof chat !== "undefined" && chat) {
               chat.ingestRoomSnapshot(roomData, this.pid, this.room, wallNow);
-            }
-            if (typeof schoolPaCtrl !== "undefined" && schoolPaCtrl) {
-              schoolPaCtrl.ingestRoomSnapshot(roomData, this.pid, this.room, wallNow);
             }
             this.statusMsg = `Інет: ${this.room}`;
           } else if (roomRes && roomRes.status === "fulfilled" && roomRes.value) {
@@ -6596,14 +5984,6 @@
         this._tramPrevDoor = [0, 0];
         this._tramBellCd = [0, 0];
         this._fluxSparkTimer = 0.2;
-        this.paBus = null;
-        this._paMicStream = null;
-        this._paMicSrc = null;
-        this._paMicAnalyser = null;
-        this._paMicData = null;
-        this._paSirenNodes = null;
-        this._paRadioTimer = null;
-        this._paRadioStep = 0;
 
         this._loadPrefs();
       }
@@ -6972,54 +6352,6 @@
         drFilt.connect(drGain).connect(this.masterGain);
         drOscA.start(); drOscB.start();
 
-        // 9. РЕАЛЬНИЙ ТРАКТ РУПОРНОГО ГУЧНОМОВЦЯ ШКОЛИ №130 (DSP рупора + сатурація + вулична луна дворів Східного!)
-        const paInput = ctx.createGain();
-        paInput.gain.value = 1.0;
-
-        const paHp = ctx.createBiquadFilter();
-        paHp.type = "highpass";
-        paHp.frequency.value = 390;
-        paHp.Q.value = 0.85;
-
-        const paPeak = ctx.createBiquadFilter();
-        paPeak.type = "peaking";
-        paPeak.frequency.value = 1580;
-        paPeak.Q.value = 1.35;
-        paPeak.gain.value = 8.5;
-
-        const paLp = ctx.createBiquadFilter();
-        paLp.type = "lowpass";
-        paLp.frequency.value = 3450;
-        paLp.Q.value = 0.75;
-
-        const paSat = ctx.createWaveShaper();
-        paSat.curve = this.satCurve;
-
-        // Вуличне відлуння від сусідніх 9-поверхівок Східного (145 мс + 290 мс)
-        const paDelay1 = ctx.createDelay(0.5);
-        paDelay1.delayTime.value = 0.145;
-        const paDelay2 = ctx.createDelay(0.5);
-        paDelay2.delayTime.value = 0.290;
-        const paEchoLp = ctx.createBiquadFilter();
-        paEchoLp.type = "lowpass";
-        paEchoLp.frequency.value = 1850;
-        const paEchoG1 = ctx.createGain();
-        paEchoG1.gain.value = 0.28;
-        const paEchoG2 = ctx.createGain();
-        paEchoG2.gain.value = 0.16;
-
-        const paDistGain = ctx.createGain();
-        paDistGain.gain.value = 0.0;
-
-        paInput.connect(paHp).connect(paPeak).connect(paLp).connect(paSat);
-        paSat.connect(paDistGain);
-        paSat.connect(paDelay1).connect(paEchoLp);
-        paEchoLp.connect(paEchoG1).connect(paDistGain);
-        paEchoLp.connect(paDelay2).connect(paEchoG2).connect(paDistGain);
-        paDistGain.connect(this.masterGain);
-
-        this.paBus = { input: paInput, distGain: paDistGain, lp: paLp };
-
         this.loops = {
           windFilt, windGain,
           rainBodyFilt, rainBodyGain, rainCabFilt, rainTopGain,
@@ -7276,15 +6608,6 @@
           }
         } else {
           this._wasInAir = false;
-        }
-
-        // 6.5. 3D-ГУЧНІСТЬ ГУЧНОМОВЦЯ ШКОЛИ №130 (затухання по відстані та в повітрі)
-        if (this.paBus && typeof schoolPaCtrl !== "undefined" && schoolPaCtrl) {
-          const attPa = schoolPaCtrl.lastAtten * schoolPaCtrl.power;
-          this.paBus.distGain.gain.setTargetAtTime(attPa * 0.92, now, 0.06);
-          // Чим далі від школи — тим м'якші високі частоти (повітряне поглинання!)
-          const airLp = 1250 + 2350 * Math.max(0.0, Math.min(1.0, schoolPaCtrl.lastAtten));
-          this.paBus.lp.frequency.setTargetAtTime(airLp, now, 0.12);
         }
 
         // 7. ЖИВАЯ ПРИРОДА (птицы днём / сверчки ночью в ясную и облачную погоду, если не зима)
@@ -8218,250 +7541,6 @@
         }
       }
 
-      playPaKeyClick(opening = true) {
-        if (!this._canPlay() || !this.paBus) return;
-        const ctx = this.ctx, now = ctx.currentTime;
-        // Механічне клацання тангенти мікрофона + короткий рупорний призвук
-        const n = ctx.createBufferSource();
-        n.buffer = this.bufWhite;
-        const nf = ctx.createBiquadFilter();
-        nf.type = "bandpass";
-        nf.frequency.value = opening ? 1900 : 1350;
-        nf.Q.value = 3.0;
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.001, now);
-        ng.gain.linearRampToValueAtTime(0.32, now + 0.004);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-        n.connect(nf).connect(ng).connect(this.paBus.input);
-        n.start(now, Math.random() * 1.4, 0.06);
-
-        if (opening) {
-          const fb = ctx.createOscillator();
-          const fbg = ctx.createGain();
-          fb.type = "sine";
-          fb.frequency.setValueAtTime(1680, now + 0.02);
-          fb.frequency.exponentialRampToValueAtTime(1540, now + 0.11);
-          fbg.gain.setValueAtTime(0.001, now + 0.02);
-          fbg.gain.linearRampToValueAtTime(0.08, now + 0.04);
-          fbg.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
-          fb.connect(fbg).connect(this.paBus.input);
-          fb.start(now + 0.02); fb.stop(now + 0.13);
-        }
-      }
-
-      playPaChimeAndClick() {
-        if (!this._canPlay() || !this.paBus) return;
-        this.playPaKeyClick(true);
-        const ctx = this.ctx, now = ctx.currentTime + 0.08;
-        // Класичний 3-нотний сигнал шкільного оголошення («дінь-донь-дань»)
-        [[0.0, 659.25], [0.16, 523.25], [0.32, 783.99]].forEach(([dt0, fr]) => {
-          const t = now + dt0;
-          const o = ctx.createOscillator();
-          const o2 = ctx.createOscillator();
-          const gN = ctx.createGain();
-          o.type = "triangle"; o2.type = "sine";
-          o.frequency.value = fr; o2.frequency.value = fr * 2.0;
-          gN.gain.setValueAtTime(0.001, t);
-          gN.gain.linearRampToValueAtTime(0.24, t + 0.012);
-          gN.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
-          o.connect(gN); o2.connect(gN);
-          gN.connect(this.paBus.input);
-          o.start(t); o2.start(t);
-          o.stop(t + 0.36); o2.stop(t + 0.36);
-        });
-      }
-
-      playPaSchoolBell(durSec = 4.6) {
-        if (!this._canPlay() || !this.paBus) return;
-        const ctx = this.ctx, now = ctx.currentTime;
-        // Реалістичний електромеханічний шкільний дзвінок (~21 удар молоточка/сек по металевій чаші!)
-        const strikeHz = 21.5;
-        const totalStrikes = Math.floor(durSec * strikeHz);
-        const partials = [1185, 2430, 3190];
-        for (let k = 0; k < partials.length; k++) {
-          const o = ctx.createOscillator();
-          const gN = ctx.createGain();
-          o.type = k === 0 ? "triangle" : "sine";
-          o.frequency.value = partials[k];
-          gN.gain.setValueAtTime(0.0008, now);
-          const peak = k === 0 ? 0.22 : (k === 1 ? 0.13 : 0.08);
-          for (let i = 0; i < totalStrikes; i++) {
-            const ts = now + i / strikeHz;
-            gN.gain.setValueAtTime(peak, ts);
-            gN.gain.exponentialRampToValueAtTime(peak * 0.22, ts + (0.85 / strikeHz));
-          }
-          gN.gain.exponentialRampToValueAtTime(0.0008, now + durSec + 0.42);
-          o.connect(gN).connect(this.paBus.input);
-          o.start(now); o.stop(now + durSec + 0.45);
-        }
-        // Металевий дзенькіт ударів молоточка
-        const cl = ctx.createBufferSource();
-        cl.buffer = this.bufWhite;
-        cl.loop = true;
-        const cf = ctx.createBiquadFilter();
-        cf.type = "bandpass";
-        cf.frequency.value = 2650;
-        cf.Q.value = 4.5;
-        const cg = ctx.createGain();
-        cg.gain.setValueAtTime(0.11, now);
-        cg.gain.setValueAtTime(0.11, now + durSec);
-        cg.gain.exponentialRampToValueAtTime(0.0008, now + durSec + 0.08);
-        cl.connect(cf).connect(cg).connect(this.paBus.input);
-        cl.start(now); cl.stop(now + durSec + 0.10);
-      }
-
-      startPaSiren() {
-        if (!this._canPlay() || !this.paBus) return;
-        this._stopPaSiren();
-        const ctx = this.ctx, now = ctx.currentTime;
-        // Вулична електромеханічна сирена С-40 (плавний розгін і спад 190 <-> 580 Гц!)
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        osc1.type = "sawtooth";
-        osc2.type = "triangle";
-        osc1.frequency.setValueAtTime(190, now);
-        osc2.frequency.setValueAtTime(380, now);
-
-        const lfo = ctx.createOscillator();
-        lfo.type = "sine";
-        lfo.frequency.value = 0.125; // повний цикл 8 секунд (4с розгін + 4с спад)
-        const lfoG1 = ctx.createGain(); lfoG1.gain.value = 195;
-        const lfoG2 = ctx.createGain(); lfoG2.gain.value = 390;
-        osc1.frequency.setValueAtTime(385, now);
-        osc2.frequency.setValueAtTime(770, now);
-        lfo.connect(lfoG1).connect(osc1.frequency);
-        lfo.connect(lfoG2).connect(osc2.frequency);
-
-        const g1 = ctx.createGain(); g1.gain.value = 0.24;
-        const g2 = ctx.createGain(); g2.gain.value = 0.14;
-        const env = ctx.createGain();
-        env.gain.setValueAtTime(0.001, now);
-        env.gain.linearRampToValueAtTime(0.95, now + 0.85);
-
-        osc1.connect(g1).connect(env);
-        osc2.connect(g2).connect(env);
-        env.connect(this.paBus.input);
-        osc1.start(now); osc2.start(now); lfo.start(now);
-        this._paSirenNodes = { osc1, osc2, lfo, env };
-      }
-
-      _stopPaSiren() {
-        if (!this._paSirenNodes) return;
-        const { osc1, osc2, lfo, env } = this._paSirenNodes;
-        this._paSirenNodes = null;
-        try {
-          const now = this.ctx.currentTime;
-          env.gain.cancelScheduledValues(now);
-          env.gain.setTargetAtTime(0.0001, now, 0.12);
-          osc1.stop(now + 0.45);
-          osc2.stop(now + 0.45);
-          lfo.stop(now + 0.45);
-        } catch (_) {}
-      }
-
-      startPaRadio() {
-        if (!this._canPlay() || !this.paBus) return;
-        this._stopPaRadio();
-        // Урочиста шкільна радіо-мелодія через рупорний фільтр (зациклена)
-        const melody = [
-          [523.25, 0.36], [659.25, 0.36], [783.99, 0.36], [1046.50, 0.54],
-          [880.00, 0.36], [783.99, 0.36], [659.25, 0.54], [587.33, 0.36],
-          [659.25, 0.36], [783.99, 0.36], [659.25, 0.36], [523.25, 0.72],
-          [587.33, 0.36], [659.25, 0.36], [783.99, 0.54], [659.25, 0.36],
-          [587.33, 0.36], [523.25, 0.72]
-        ];
-        this._paRadioStep = 0;
-        const playNext = () => {
-          if (!this._canPlay() || !this.paBus) return;
-          const [freq, dur] = melody[this._paRadioStep % melody.length];
-          this._paRadioStep++;
-          const ctx = this.ctx, now = ctx.currentTime;
-          const o = ctx.createOscillator();
-          const oB = ctx.createOscillator();
-          const gn = ctx.createGain();
-          o.type = "triangle"; oB.type = "sine";
-          o.frequency.value = freq;
-          oB.frequency.value = freq * 0.5;
-          gn.gain.setValueAtTime(0.001, now);
-          gn.gain.linearRampToValueAtTime(0.22, now + 0.02);
-          gn.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.94);
-          o.connect(gn); oB.connect(gn);
-          gn.connect(this.paBus.input);
-          o.start(now); oB.start(now);
-          o.stop(now + dur); oB.stop(now + dur);
-          this._paRadioTimer = setTimeout(playNext, Math.floor(dur * 1000));
-        };
-        playNext();
-      }
-
-      _stopPaRadio() {
-        if (this._paRadioTimer) {
-          clearTimeout(this._paRadioTimer);
-          this._paRadioTimer = null;
-        }
-      }
-
-      async startPaMic() {
-        this.unlock();
-        if (!this.ctx || !this.paBus) return { ok: false, msg: "Аудіосистема ще не готова" };
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          return { ok: false, msg: "Браузер не підтримує мікрофон (потрібен HTTPS)" };
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-          });
-          this._stopPaMic();
-          const src = this.ctx.createMediaStreamSource(stream);
-          const boost = this.ctx.createGain();
-          boost.gain.value = 1.65;
-          const an = this.ctx.createAnalyser();
-          an.fftSize = 256;
-          src.connect(boost).connect(an);
-          an.connect(this.paBus.input);
-          this._paMicStream = stream;
-          this._paMicSrc = src;
-          this._paMicAnalyser = an;
-          this._paMicData = new Uint8Array(an.frequencyBinCount);
-          return { ok: true };
-        } catch (err) {
-          return { ok: false, msg: "Немає доступу до мікрофона (дозволь у браузері)" };
-        }
-      }
-
-      _stopPaMic() {
-        if (this._paMicSrc) {
-          try { this._paMicSrc.disconnect(); } catch (_) {}
-          this._paMicSrc = null;
-        }
-        if (this._paMicAnalyser) {
-          try { this._paMicAnalyser.disconnect(); } catch (_) {}
-          this._paMicAnalyser = null;
-        }
-        if (this._paMicStream) {
-          try { this._paMicStream.getTracks().forEach(t => t.stop()); } catch (_) {}
-          this._paMicStream = null;
-        }
-      }
-
-      getPaMicLevel() {
-        if (!this._paMicAnalyser || !this._paMicData) return 0.0;
-        this._paMicAnalyser.getByteTimeDomainData(this._paMicData);
-        let sum = 0;
-        for (let i = 0; i < this._paMicData.length; i++) {
-          const v = (this._paMicData[i] - 128) / 128;
-          sum += v * v;
-        }
-        return Math.sqrt(sum / this._paMicData.length);
-      }
-
-      stopPaAll(playEndClick = true) {
-        this._stopPaMic();
-        this._stopPaSiren();
-        this._stopPaRadio();
-        if (playEndClick) this.playPaKeyClick(false);
-      }
-
       playUiClick(kind = "tap") {
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
@@ -9305,7 +8384,7 @@
 
       registerScreenTap(px, py) {
         if (this.isOpen) return false;
-        if (settingsModal.classList.contains("open") || chatModal.classList.contains("open") || (typeof schoolPaCtrl !== "undefined" && schoolPaCtrl.isOpen) || (typeof fullMap !== "undefined" && fullMap.isOpen)) {
+        if (settingsModal.classList.contains("open") || chatModal.classList.contains("open") || (typeof fullMap !== "undefined" && fullMap.isOpen)) {
           this._tapCount = 0;
           return false;
         }
@@ -12177,91 +11256,6 @@
           }
 
           // ====================================================================
-          // 3D-ГУЧНОМОВЕЦЬ ШКОЛИ №130 (2 ЗОВНІШНІ РУПОРИ + ВНУТРІШНІЙ ПУЛЬТ ІЗ МІКРОФОНОМ)
-          // ====================================================================
-          if (b.schoolPA) {
-            const pa = b.schoolPA;
-            const addPaBox = (cx, cz, txP, tzP, nxP, nzP, wP, dP, y0P, y1P, colArr, topArr = null, isIn = false) => {
-              const tRef = isIn ? (isNight ? [0.78, 0.80, 0.86] : [0.98, 0.98, 0.96]) : tint;
-              const hw = wP * 0.5, hd = dP * 0.5;
-              const ptP = (su, sd, yy) => [cx + txP * su + nxP * sd, yy, cz + tzP * su + nzP * sd];
-              const f0 = ptP(-hw, hd, y0P), f1 = ptP(hw, hd, y0P), f2 = ptP(hw, hd, y1P), f3 = ptP(-hw, hd, y1P);
-              const b0 = ptP(-hw, -hd, y0P), b1 = ptP(hw, -hd, y0P), b2 = ptP(hw, -hd, y1P), b3 = ptP(-hw, -hd, y1P);
-              const cF = c01(mulCol(colArr, 0.96, tRef));
-              const cB = c01(mulCol(colArr, 0.72, tRef));
-              const cS = c01(mulCol(colArr, 0.84, tRef));
-              const cT = c01(mulCol(topArr || colArr, 1.04, tRef));
-              mWorld.addQuad(f0, f1, f2, f3, cF);
-              mWorld.addQuad(b1, b0, b3, b2, cB);
-              mWorld.addQuad(b0, f0, f3, b3, cS);
-              mWorld.addQuad(f1, b1, b2, f2, cS);
-              mWorld.addQuad(f3, f2, b2, b3, cT);
-              mWorld.addQuad(b0, b1, f1, f0, cB);
-            };
-
-            // 1. Два зовнішні металеві рупори гучномовця над ганком Школи №130
-            for (let hi = 0; hi < pa.horns.length; hi++) {
-              const h = pa.horns[hi];
-              const hy = yFloor + h.relY;
-              const fx = h.dx, fz = h.dz;
-              const rx = -fz, rz = fx;
-              // Кронштейн кріплення до стіни/козирка
-              addPaBox(h.x - pa.nx * 0.42, h.z - pa.nz * 0.42, pa.tx, pa.tz, pa.nx, pa.nz, 0.14, 0.72, hy - 0.14, hy - 0.04, [64, 68, 76], [82, 86, 94]);
-              addPaBox(h.x - pa.nx * 0.14, h.z - pa.nz * 0.14, pa.tx, pa.tz, pa.nx, pa.nz, 0.08, 0.08, hy - 0.16, hy + 0.04, [56, 60, 68]);
-              // Задній корпус драйвера
-              addPaBox(h.x - fx * 0.22, h.z - fz * 0.22, rx, rz, fx, fz, 0.22, 0.24, hy - 0.11, hy + 0.11, [118, 124, 132], [142, 148, 156]);
-              // Розтруб рупора (8-гранний конус із білого/світло-сірого металу + темна порожнина всередині + центральний конус-фазовирівнювач!)
-              const segs = 8;
-              const rBack = 0.095, rFront = 0.245, lenHorn = 0.34;
-              const cOut = c01(mulCol([224, 228, 234], 0.98, tint));
-              const cOutD = c01(mulCol([182, 188, 196], 0.86, tint));
-              const cIn = c01(mulCol([38, 42, 48], 0.92, tint));
-              const cCone = c01(mulCol([158, 164, 172], 0.96, tint));
-              const bxC = h.x - fx * 0.10, bzC = h.z - fz * 0.10;
-              const fxC = h.x + fx * lenHorn, fzC = h.z + fz * lenHorn;
-              const fyC = hy - 0.05;
-              const coneTip = [h.x + fx * (lenHorn * 0.78), hy - 0.035, h.z + fz * (lenHorn * 0.78)];
-              for (let s = 0; s < segs; s++) {
-                const a0 = (s / segs) * Math.PI * 2, a1 = ((s + 1) / segs) * Math.PI * 2;
-                const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-                const pB0 = [bxC + rx * c0 * rBack, hy + s0 * rBack, bzC + rz * c0 * rBack];
-                const pB1 = [bxC + rx * c1 * rBack, hy + s1 * rBack, bzC + rz * c1 * rBack];
-                const pF0 = [fxC + rx * c0 * rFront, fyC + s0 * rFront, fzC + rz * c0 * rFront];
-                const pF1 = [fxC + rx * c1 * rFront, fyC + s1 * rFront, fzC + rz * c1 * rFront];
-                mWorld.addQuad(pB0, pB1, pF1, pF0, (s0 > 0) ? cOut : cOutD);
-                mWorld.addQuad(pF0, pF1, pB1, pB0, cIn);
-                // Центральний дифузор усередині рупора
-                const pC0 = [bxC + rx * c0 * 0.055, hy + s0 * 0.055, bzC + rz * c0 * 0.055];
-                const pC1 = [bxC + rx * c1 * 0.055, hy + s1 * 0.055, bzC + rz * c1 * 0.055];
-                mWorld.addTri(coneTip, pC0, pC1, cCone);
-              }
-            }
-
-            // 2. Внутрішній настінний пульт гучномовця + мікрофон праворуч від входу на 1-му поверсі Школи №130
-            const cX = pa.consoleX, cZ = pa.consoleZ, cY = yFloor + pa.consoleRelY;
-            // Металевий корпус пульта
-            addPaBox(cX, cZ, pa.tx, pa.tz, -pa.nx, -pa.nz, 0.56, 0.14, cY - 0.24, cY + 0.22, [44, 50, 60], [64, 72, 84], true);
-            // Передня панель із решіткою контрольного динаміка та блоком кнопок
-            addPaBox(cX - pa.nx * 0.072, cZ - pa.nz * 0.072, pa.tx, pa.tz, -pa.nx, -pa.nz, 0.50, 0.02, cY - 0.20, cY + 0.18, [26, 32, 42], [38, 44, 56], true);
-            // Решітка динаміка (ліва половина панелі)
-            for (let sl = 0; sl < 5; sl++) {
-              const sy = cY - 0.15 + sl * 0.055;
-              addPaBox(cX - pa.tx * 0.11 - pa.nx * 0.084, cZ - pa.tz * 0.11 - pa.nz * 0.084, pa.tx, pa.tz, -pa.nx, -pa.nz, 0.20, 0.012, sy, sy + 0.024, [134, 144, 158], [134, 144, 158], true);
-            }
-            // Кольорові кнопки керування (червона сирена, жовтий дзвінок, синя радіо, зелена мікрофон)
-            const btnCols = [[218, 52, 48], [242, 196, 46], [56, 142, 228], [46, 192, 108]];
-            for (let bi = 0; bi < 4; bi++) {
-              const bu = 0.07 + (bi % 2) * 0.10;
-              const by = cY - 0.13 + ((bi / 2) | 0) * 0.10;
-              addPaBox(cX + pa.tx * bu - pa.nx * 0.086, cZ + pa.tz * bu - pa.nz * 0.086, pa.tx, pa.tz, -pa.nx, -pa.nz, 0.062, 0.024, by, by + 0.058, btnCols[bi], btnCols[bi], true);
-            }
-            // Гнучка стійка й головка мікрофона на пульті
-            addPaBox(cX + pa.tx * 0.14 - pa.nx * 0.14, cZ + pa.tz * 0.14 - pa.nz * 0.14, pa.tx, pa.tz, -pa.nx, -pa.nz, 0.024, 0.14, cY - 0.20, cY - 0.175, [32, 36, 42], [32, 36, 42], true);
-            addPaBox(cX + pa.tx * 0.14 - pa.nx * 0.20, cZ + pa.tz * 0.14 - pa.nz * 0.20, pa.tx, pa.tz, -pa.nx, -pa.nz, 0.024, 0.024, cY - 0.18, cY + 0.06, [32, 36, 42], [32, 36, 42], true);
-            addPaBox(cX + pa.tx * 0.14 - pa.nx * 0.21, cZ + pa.tz * 0.14 - pa.nz * 0.21, pa.tx, pa.tz, -pa.nx, -pa.nz, 0.068, 0.068, cY + 0.05, cY + 0.14, [186, 194, 206], [218, 224, 232], true);
-          }
-
-          // ====================================================================
           // СПОРТЗАЛ «New Power» У ПІДВАЛІ ЗБОКУ ШКОЛИ №130 (реальні фото + 4 зони!)
           // ====================================================================
           if (b.newPower && b.newPower.readyHeights) {
@@ -13261,9 +12255,6 @@
         }
         if (currentEra === 2026 && typeof schoolWinCtrl !== "undefined" && schoolWinCtrl) {
           schoolWinCtrl.emitWebGL(this.dynMesh, this.dynGlassMesh, timeIdx, tint);
-        }
-        if (currentEra === 2026 && typeof schoolPaCtrl !== "undefined" && schoolPaCtrl) {
-          schoolPaCtrl.emitWebGL(this.dynMesh, this.dynGlassMesh, nowSec);
         }
         netObj.emitWebGL(this.dynMesh, timeIdx, tint, nowSec);
         if (typeof navigator3d !== "undefined" && navigator3d) {
@@ -18855,6 +17846,265 @@
     const navigator3d = new RouteNavigator();
 
     // ========================================================================
+    // ТРЕКЕР ПРОЙДЕНОГО МАРШРУТУ (лінія пройденого шляху, дистанція, час, середня швидкість)
+    // ========================================================================
+    class PathTracker {
+      constructor() {
+        this.segments = [];      // [{ era: 2026|1972, pts: [[x, z], ...] }]
+        this.recording = true;   // Автоматичний запис шляху з початку гри
+        this.showTrail = false;  // Показувати лінії треку на карті та міні-карті
+        this.started = false;    // Чи гравець уже почав рух у поточній сесії трекера
+        this.totalDistM = 0.0;   // Загальна пройдена дистанція (метри)
+        this.elapsedSec = 0.0;   // Загальний час відстеження після початку руху (секунди)
+        this.totalPts = 0;       // Кількість записаних точок треку
+        this._lastX = null;
+        this._lastZ = null;
+        this._lastEra = null;
+        this._needBreak = true;
+      }
+
+      reset() {
+        this.segments = [];
+        this.started = false;
+        this.totalDistM = 0.0;
+        this.elapsedSec = 0.0;
+        this.totalPts = 0;
+        this._lastX = null;
+        this._lastZ = null;
+        this._lastEra = null;
+        this._needBreak = true;
+      }
+
+      toggleRecording() {
+        this.recording = !this.recording;
+        if (!this.recording) {
+          this._needBreak = true;
+          this._lastX = null;
+          this._lastZ = null;
+        }
+        return this.recording;
+      }
+
+      _startSegment(x, z, era) {
+        this.segments.push({ era, pts: [[x, z]] });
+        this.totalPts++;
+        this._needBreak = false;
+        this._trimIfTooBig();
+      }
+
+      _trimIfTooBig() {
+        const MAX_PTS = 8500;
+        while (this.totalPts > MAX_PTS && this.segments.length > 0) {
+          const seg = this.segments[0];
+          if (seg.pts.length <= 2) {
+            this.totalPts -= seg.pts.length;
+            this.segments.shift();
+          } else {
+            seg.pts.shift();
+            this.totalPts--;
+          }
+        }
+      }
+
+      update(dt, x, z, era, canTickTime) {
+        if (!this.recording) return;
+        if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+
+        // Перша ініціалізація позиції без накрутки зайвих метрів
+        if (this._lastX === null || this._lastZ === null) {
+          this._lastX = x;
+          this._lastZ = z;
+          this._lastEra = era;
+          return;
+        }
+
+        // Якщо змінилася епоха (1972 ↔ 2026) або відбувся телепорт (> 28 м за кадр) — розриваємо сегмент без фейкової лінії
+        const stepDist = Math.hypot(x - this._lastX, z - this._lastZ);
+        if (era !== this._lastEra || stepDist > 28.0) {
+          this._needBreak = true;
+          this._lastX = x;
+          this._lastZ = z;
+          this._lastEra = era;
+          return;
+        }
+
+        // Починаємо відлік часу й лінію, як тільки гравець зробив перший крок
+        if (stepDist >= 0.015) {
+          if (!this.started) {
+            this.started = true;
+            this._startSegment(this._lastX, this._lastZ, era);
+          } else if (this._needBreak || this.segments.length === 0 || this.segments[this.segments.length - 1].era !== era) {
+            this._startSegment(this._lastX, this._lastZ, era);
+          }
+
+          this.totalDistM += stepDist;
+          const curSeg = this.segments[this.segments.length - 1];
+          const lastPt = curSeg.pts[curSeg.pts.length - 1];
+          if (Math.hypot(x - lastPt[0], z - lastPt[1]) >= 1.05) {
+            curSeg.pts.push([x, z]);
+            this.totalPts++;
+            this._trimIfTooBig();
+          }
+        }
+
+        if (this.started && canTickTime && dt > 0 && dt < 0.25) {
+          this.elapsedSec += dt;
+        }
+
+        this._lastX = x;
+        this._lastZ = z;
+        this._lastEra = era;
+      }
+
+      getStats() {
+        const distM = this.totalDistM;
+        const sec = this.elapsedSec;
+        const avgMs = sec > 0.25 ? (distM / sec) : 0.0;
+        const avgKmh = avgMs * 3.6;
+
+        const distStr = distM >= 1000.0
+          ? `${(distM / 1000.0).toFixed(2)} км`
+          : `${Math.round(distM)} м`;
+
+        const totalS = Math.floor(sec);
+        const hrs = Math.floor(totalS / 3600);
+        const mins = Math.floor((totalS % 3600) / 60);
+        const secs = totalS % 60;
+        const pad2 = (n) => String(n).padStart(2, "0");
+        const timeStr = hrs > 0
+          ? `${hrs}:${pad2(mins)}:${pad2(secs)}`
+          : `${pad2(mins)}:${pad2(secs)}`;
+
+        const timeSub = !this.started
+          ? "очікування руху"
+          : (hrs > 0
+            ? `${hrs} год ${mins} хв`
+            : (mins > 0 ? `${mins} хв ${secs} с` : `${secs} сек`));
+
+        return {
+          distM,
+          distStr,
+          sec,
+          timeStr,
+          timeSub,
+          avgMs,
+          avgKmh,
+          speedKmhStr: `${avgKmh.toFixed(1)} км/год`,
+          speedMsStr: `${avgMs.toFixed(1)} м/с`,
+          ptsCount: this.totalPts
+        };
+      }
+
+      drawOnFullMap(c, worldToScreen, sc, era, curX, curZ) {
+        if (!this.showTrail || !this.segments.length) return;
+        const eraSegs = [];
+        for (let i = 0; i < this.segments.length; i++) {
+          if (this.segments[i].era === era) eraSegs.push(this.segments[i]);
+        }
+        if (!eraSegs.length) return;
+
+        c.save();
+        c.lineCap = "round";
+        c.lineJoin = "round";
+
+        const buildPath = () => {
+          c.beginPath();
+          for (let s = 0; s < eraSegs.length; s++) {
+            const seg = eraSegs[s];
+            const pts = seg.pts;
+            const isLastLive = (seg === this.segments[this.segments.length - 1] && this.recording && !this._needBreak && era === this._lastEra);
+            const len = pts.length;
+            if (len === 0) continue;
+            const [sx0, sy0] = worldToScreen(pts[0][0], pts[0][1]);
+            c.moveTo(sx0, sy0);
+            for (let i = 1; i < len; i++) {
+              const [sx, sy] = worldToScreen(pts[i][0], pts[i][1]);
+              c.lineTo(sx, sy);
+            }
+            if (isLastLive && Number.isFinite(curX) && Number.isFinite(curZ)) {
+              const lp = pts[len - 1];
+              if (Math.hypot(curX - lp[0], curZ - lp[1]) > 0.15) {
+                const [cx, cy] = worldToScreen(curX, curZ);
+                c.lineTo(cx, cy);
+              }
+            }
+          }
+        };
+
+        // 1. Тепле світіння пройденої території
+        buildPath();
+        c.strokeStyle = "rgba(255, 148, 28, 0.34)";
+        c.lineWidth = Math.max(9.0, Math.min(16.0, 2.0 * sc));
+        c.stroke();
+
+        // 2. Темна підкладка для контрасту на дорогах і будинках
+        buildPath();
+        c.strokeStyle = "rgba(18, 12, 8, 0.84)";
+        c.lineWidth = Math.max(5.4, Math.min(9.6, 1.08 * sc));
+        c.stroke();
+
+        // 3. Яскрава основна золотисто-помаранчева лінія треку
+        buildPath();
+        c.strokeStyle = "#ffb830";
+        c.lineWidth = Math.max(3.2, Math.min(5.8, 0.64 * sc));
+        c.stroke();
+
+        // Маркер точки старту поточного треку
+        const firstPt = eraSegs[0].pts[0];
+        if (firstPt) {
+          const [stX, stY] = worldToScreen(firstPt[0], firstPt[1]);
+          c.beginPath();
+          c.arc(stX, stY, 5.2, 0, Math.PI * 2);
+          c.fillStyle = "#ff9224";
+          c.fill();
+          c.strokeStyle = "#fff8dc";
+          c.lineWidth = 2.0;
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      drawOnMinimap(ctx2d, mapRect, toMini, era, curX, curZ) {
+        if (!this.showTrail || !this.segments.length) return;
+        ctx2d.save();
+        ctx2d.beginPath();
+        ctx2d.rect(mapRect.x + 1, mapRect.y + 1, mapRect.w - 2, mapRect.h - 2);
+        ctx2d.clip();
+        ctx2d.lineCap = "round";
+        ctx2d.lineJoin = "round";
+        ctx2d.beginPath();
+        let any = false;
+        for (let s = 0; s < this.segments.length; s++) {
+          const seg = this.segments[s];
+          if (seg.era !== era || seg.pts.length === 0) continue;
+          const [x0, y0] = toMini(seg.pts[0][0], seg.pts[0][1]);
+          ctx2d.moveTo(mapRect.x + x0, mapRect.y + y0);
+          for (let i = 1; i < seg.pts.length; i++) {
+            const [mx, my] = toMini(seg.pts[i][0], seg.pts[i][1]);
+            ctx2d.lineTo(mapRect.x + mx, mapRect.y + my);
+            any = true;
+          }
+          if (seg === this.segments[this.segments.length - 1] && this.recording && !this._needBreak) {
+            const [cx, cy] = toMini(curX, curZ);
+            ctx2d.lineTo(mapRect.x + cx, mapRect.y + cy);
+            any = true;
+          }
+        }
+        if (any) {
+          ctx2d.strokeStyle = "rgba(16, 12, 8, 0.72)";
+          ctx2d.lineWidth = 3.6;
+          ctx2d.stroke();
+          ctx2d.strokeStyle = "#ffb830";
+          ctx2d.lineWidth = 2.1;
+          ctx2d.stroke();
+        }
+        ctx2d.restore();
+      }
+    }
+
+    const pathTracker = new PathTracker();
+
+    // ========================================================================
     // ПОЛНОЭКРАННАЯ ДЕТАЛЬНАЯ КАРТА (ТОЛЬКО ПРОСМОТР, БЕЗ ТЕЛЕПОРТАЦИИ)
     // Векторный рендер на любом увеличении (0.85x..20x), зум щипком/колёсиком/кнопками
     // ========================================================================
@@ -18882,11 +18132,23 @@
         this.btnNavCarEl = document.getElementById("btnFmModeCar");
         this.btnNavGoEl = document.getElementById("btnFmNavGo");
         this.btnNavClearEl = document.getElementById("btnFmNavClear");
+        this.trackerBtnEl = document.getElementById("btnFmTracker");
+        this.trackPanelEl = document.getElementById("fmTrackPanel");
+        this.trackStateEl = document.getElementById("fmTrackState");
+        this.trackDistEl = document.getElementById("fmTrackDist");
+        this.trackPtsEl = document.getElementById("fmTrackPts");
+        this.trackTimeEl = document.getElementById("fmTrackTime");
+        this.trackTimeSubEl = document.getElementById("fmTrackTimeSub");
+        this.trackSpeedEl = document.getElementById("fmTrackSpeed");
+        this.trackSpeedMsEl = document.getElementById("fmTrackSpeedMs");
+        this.btnTrackPauseEl = document.getElementById("btnFmTrackPause");
+        this.btnTrackClearEl = document.getElementById("btnFmTrackClear");
 
         this.selectedB = null;
         this.selectedPt = null;
         this._lastInspected = null;
         this.routePickMode = false;
+        this.trackerPanelOpen = false;
         this.navTarget = null;    // { x, z, label }
         this.navMode = "walk";    // "walk" | "car"
         this.navPreview = null;   // { walk, car }
@@ -18938,6 +18200,29 @@
         });
         document.getElementById("btnFmNavMode").addEventListener("click", () => {
           this.toggleRoutePickMode();
+        });
+        document.getElementById("btnFmTracker").addEventListener("click", () => {
+          this.toggleTrackerMode();
+        });
+        document.getElementById("btnFmTrackDismiss").addEventListener("click", () => {
+          this.trackerPanelOpen = false;
+          pathTracker.showTrail = false;
+          this._syncReliefUi();
+          this._syncTrackPanel();
+          sfx.playUiClick("close");
+          this.render();
+        });
+        this.btnTrackPauseEl.addEventListener("click", () => {
+          pathTracker.toggleRecording();
+          this._syncTrackPanel();
+          sfx.playUiClick("toggle");
+          this.render();
+        });
+        this.btnTrackClearEl.addEventListener("click", () => {
+          pathTracker.reset();
+          this._syncTrackPanel();
+          sfx.playNavCue("cancel");
+          this.render();
         });
         document.getElementById("btnFmReset").addEventListener("click", () => {
           this.resetView();
@@ -19199,14 +18484,26 @@
             ? "Вимкнути режим прокладання маршруту"
             : "Режим маршруту (прокласти шлях)";
         }
+        if (this.trackerBtnEl) {
+          this.trackerBtnEl.classList.toggle("track-active", pathTracker.showTrail);
+          this.trackerBtnEl.title = pathTracker.showTrail
+            ? "Приховати трекер пройденого маршруту"
+            : "Трекер маршруту (показати пройдений шлях)";
+        }
         if (this.modeBadgeEl) {
-          this.modeBadgeEl.classList.remove("relief-on", "nav-on");
+          this.modeBadgeEl.classList.remove("relief-on", "nav-on", "track-on");
           if (this.routePickMode && this.reliefMode) {
             this.modeBadgeEl.textContent = "🧭 Маршрут · ⛰ Рельєф";
             this.modeBadgeEl.classList.add("nav-on");
           } else if (this.routePickMode) {
             this.modeBadgeEl.textContent = "🧭 Режим маршруту";
             this.modeBadgeEl.classList.add("nav-on");
+          } else if (pathTracker.showTrail && this.reliefMode) {
+            this.modeBadgeEl.textContent = "👣 Трекер · ⛰ Рельєф";
+            this.modeBadgeEl.classList.add("track-on");
+          } else if (pathTracker.showTrail) {
+            this.modeBadgeEl.textContent = "👣 Трекер маршруту";
+            this.modeBadgeEl.classList.add("track-on");
           } else if (this.reliefMode) {
             const src = terrain ? terrain.source : "SRTM";
             this.modeBadgeEl.textContent = `⛰ Рельєф · ${src}`;
@@ -19226,9 +18523,59 @@
         }
       }
 
+      _syncTrackPanel() {
+        if (!this.trackPanelEl) return;
+        const show = this.trackerPanelOpen && pathTracker.showTrail && !this.routePickMode;
+        this.trackPanelEl.classList.toggle("open", show);
+        this.modal.classList.toggle("track-open", show);
+        if (!show) return;
+
+        const st = pathTracker.getStats();
+        this.trackDistEl.textContent = st.distStr;
+        this.trackPtsEl.textContent = st.ptsCount === 0
+          ? "почни рух"
+          : `${st.ptsCount} точ.`;
+        this.trackTimeEl.textContent = st.timeStr;
+        this.trackTimeSubEl.textContent = st.timeSub;
+        this.trackSpeedEl.textContent = st.speedKmhStr;
+        this.trackSpeedMsEl.textContent = st.speedMsStr;
+
+        if (pathTracker.recording) {
+          this.trackStateEl.textContent = "● Запис";
+          this.trackStateEl.classList.remove("paused");
+          this.btnTrackPauseEl.textContent = "⏸ Пауза";
+          this.btnTrackPauseEl.classList.remove("paused");
+        } else {
+          this.trackStateEl.textContent = "⏸ Пауза";
+          this.trackStateEl.classList.add("paused");
+          this.btnTrackPauseEl.textContent = "▶ Продовжити";
+          this.btnTrackPauseEl.classList.add("paused");
+        }
+      }
+
+      toggleTrackerMode() {
+        const nextOn = !pathTracker.showTrail;
+        pathTracker.showTrail = nextOn;
+        this.trackerPanelOpen = nextOn;
+        if (nextOn && this.routePickMode) {
+          this.routePickMode = false;
+          this.navTarget = null;
+          this.navPreview = null;
+          this._syncNavPanel();
+        }
+        this._syncReliefUi();
+        this._syncTrackPanel();
+        sfx.playUiClick("toggle");
+        this.render();
+      }
+
       toggleRoutePickMode() {
         this.routePickMode = !this.routePickMode;
         if (this.routePickMode) {
+          if (this.trackerPanelOpen) {
+            this.trackerPanelOpen = false;
+            this._syncTrackPanel();
+          }
           if (this._lastInspected) {
             this.navTarget = { ...this._lastInspected };
             if (!navigator3d.active) this.navMode = zaz.inCar ? "car" : "walk";
@@ -19493,8 +18840,10 @@
         this.modal.classList.add("open");
         this._resize();
         this._ensureTerrainCache();
+        this.trackerPanelOpen = pathTracker.showTrail;
         this._syncReliefUi();
         this._syncNavPanel();
+        this._syncTrackPanel();
         this.resetView();
         this.titleEl.textContent = currentEra === 1972
           ? "Карта — 1972 (МТФ і поля)"
@@ -19995,6 +19344,9 @@
           }
         }
 
+        // 8.7. Лінія пройденого маршруту (Трекер маршруту — підсвічує всі пройдені місця!)
+        pathTracker.drawOnFullMap(c, (wx, wz) => this._worldToScreen(wx, wz), sc, currentEra, camX, camZ);
+
         // 8.8. Лінія маршруту навігатора (активного або попереднього перегляду) + маркер фінішу
         {
           let rPts = null, rMode = this.navMode, isPreview = false;
@@ -20268,7 +19620,6 @@
       if (uiVis.isOn("tram") && currentEra === 2026 && !zaz.inCar && rectHit(ui.btnTram, px, py)) {
         const nt = metrotram.getNearestTram(camX, camZ);
         if (metrotram.ridingTram || (nt.tram && nt.dist <= 12.5)) { handleTramToggle(); return true; }
-        if (!droneMode && schoolPaCtrl.isPlayerNearControl(camX, camZ)) { schoolPaCtrl.open(); return true; }
       }
       if (uiVis.isOn("car") && !metrotram.ridingTram && rectHit(ui.btnCar, px, py)) { handleCarToggle(); return true; }
       if (uiVis.isOn("seat") && zaz.inCar && rectHit(ui.btnSeat, px, py)) { zaz.nextSeat(); return true; }
@@ -20343,7 +19694,7 @@
         const st = activeTouches.get(t.identifier);
         if (st && st.kind === "look" && st.moved < 18 && (nowT - st.t0) < 350) {
           activeTouches.delete(t.identifier);
-          if (!schoolPaCtrl.handleTap(t.clientX, t.clientY) && !schoolWinCtrl.handleTap(t.clientX, t.clientY)) {
+          if (!schoolWinCtrl.handleTap(t.clientX, t.clientY)) {
             uiVis.registerScreenTap(t.clientX, t.clientY);
           }
           return;
@@ -20383,7 +19734,7 @@
         const nowM = performance.now();
         mouseDrag = false;
         if (e.button === 0 && mouseMoved < 12 && (nowM - mouseDownTs) < 350 && (nowM - lastTouchTs) > 600) {
-          if (!schoolPaCtrl.handleTap(e.clientX, e.clientY) && !schoolWinCtrl.handleTap(e.clientX, e.clientY)) {
+          if (!schoolWinCtrl.handleTap(e.clientX, e.clientY)) {
             uiVis.registerScreenTap(e.clientX, e.clientY);
           }
         }
@@ -20399,15 +19750,12 @@
         else if (e.key === "0" || e.code === "Numpad0") { e.preventDefault(); fullMap.resetView(); }
         else if (e.code === "KeyR") { e.preventDefault(); fullMap.toggleReliefMode(); }
         else if (e.code === "KeyN") { e.preventDefault(); fullMap.toggleRoutePickMode(); }
+        else if (e.code === "KeyT") { e.preventDefault(); fullMap.toggleTrackerMode(); }
         else if ((e.key === "Delete" || e.key === "Backspace") && navigator3d.active) { e.preventDefault(); navigator3d.clearRoute(true); fullMap.navTarget = null; fullMap.navPreview = null; fullMap._syncNavPanel(); fullMap.render(); }
         return;
       }
       if (chatModal.classList.contains("open")) {
         if (e.key === "Escape") { e.preventDefault(); chat.close(); }
-        return;
-      }
-      if (schoolPaCtrl.isOpen) {
-        if (e.key === "Escape") { e.preventDefault(); schoolPaCtrl.close(); }
         return;
       }
       if (uiVis.isOpen) {
@@ -20470,13 +19818,6 @@
         zaz.toggleDoorLock();
       } else if (k === "KeyX") {
         chrono.toggle();
-      } else if (k === "KeyJ" && currentEra === 2026 && !zaz.inCar && !metrotram.ridingTram) {
-        if (schoolPaCtrl.isPlayerNearControl(camX, camZ)) {
-          schoolPaCtrl.open();
-        } else {
-          zaz.bannerText = "📢 Підійди до входу або пульта всередині Школи №130";
-          zaz.bannerTimer = 2.2;
-        }
       } else if (k === "KeyO") {
         sfx.toggle(true);
       } else if (k === "Space" && zaz.inCar && zaz.hoverMode) {
@@ -20536,7 +19877,6 @@
 
       if (metrotram.ready) metrotram.update(dt);
       schoolWinCtrl.update(dt);
-      schoolPaCtrl.update(dt, camX, camY, camZ);
 
       const inpClimb = pressed.has("UP") || pressedKeys.has("KeyE") || pressedKeys.has("Space");
       const inpDesc  = pressed.has("DOWN") || pressedKeys.has("KeyQ") || pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
@@ -20611,6 +19951,8 @@
       net.updateLocal(camX, myRelY, camZ, yaw, droneMode, isMoving, dt);
       sfx.update(dt, camX, camY, camZ, isMoving, inpClimb, inpDesc, inpBack);
       navigator3d.update(dt, camX, camY, camZ, yaw);
+      const trackerCanTick = (!fullMap.isOpen && !settingsModal.classList.contains("open") && !chatModal.classList.contains("open") && !uiVis.isOpen);
+      pathTracker.update(dt, camX, camZ, currentEra, trackerCanTick);
 
       const projectPoly = (pts3d) => {
         const camPts = [];
@@ -20658,6 +20000,7 @@
 
       if (fullMap.isOpen) {
         if (fullMap.routePickMode) fullMap._syncNavPanel();
+        if (fullMap.trackerPanelOpen) fullMap._syncTrackPanel();
         fullMap.render();
         chat.updateToast(now);
         return;
@@ -20961,15 +20304,6 @@
           drawRoundRect(ui.btnTram, "rgba(196,36,42,0.94)", "rgb(255,214,120)", "ВИЙТИ З 2М", smFont);
         } else if (nt.tram && nt.dist <= 12.5) {
           drawRoundRect(ui.btnTram, "rgba(204,36,42,0.94)", "rgb(255,222,102)", "СІСТИ В 2М", smFont);
-        } else if (!droneMode && schoolPaCtrl.isPlayerNearControl(camX, camZ)) {
-          const paLive = schoolPaCtrl.isActive();
-          drawRoundRect(
-            ui.btnTram,
-            paLive ? "rgba(196,92,28,0.94)" : "rgba(44,68,108,0.92)",
-            paLive ? "rgb(255,232,144)" : "rgb(188,224,255)",
-            paLive ? "📢 ЕФІР: УВІМК" : "📢 ГУЧНОМОВЕЦЬ",
-            smFont
-          );
         }
       }
 
@@ -20980,6 +20314,8 @@
         g.lineWidth = 2;
         g.strokeRect(mapRect.x, mapRect.y, mapRect.w, mapRect.h);
 
+        // Лінія пройденого шляху (якщо увімкнено Трекер маршруту)
+        pathTracker.drawOnMinimap(g, mapRect, toMini, currentEra, camX, camZ);
         // Маршрут навігатора на міні-карті
         navigator3d.drawOnMinimap(g, mapRect, toMini);
 
@@ -21141,7 +20477,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v33 | Школа №130: робочий 3D-гучномовець (мікрофон, дзвінок, сирена, радіо)`;
+        zaz.bannerText = `WebGL v33 | Трекер маршруту на карті (👣) + Школа №130 + New Power`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
