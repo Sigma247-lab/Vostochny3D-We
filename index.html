@@ -1183,6 +1183,27 @@
         </div>
         <div class="climate-live-info" id="gfxModeInfo" style="margin-bottom:0">Тіні будівель і дерев, 3D-бордюри, текстури асфальту, мокрі калюжі в дощ та об’ємне небо.</div>
       </div>
+      <div class="sound-box" style="border-color:rgba(168,142,255,0.36)">
+        <div class="climate-head">
+          <span>🎮 Геймпад (Xbox / PS / Switch / Bluetooth)</span>
+        </div>
+        <div class="climate-live-info" id="gpStatusInfo">Геймпад не підключено — під’єднай контролер і натисни будь-яку кнопку.</div>
+        <div class="sound-row" style="gap:6px">
+          <button class="btn-sound-toggle on" id="btnGpVibModal" type="button">📳 Вібрація: УВІМК</button>
+          <button class="btn-sound-toggle on" id="btnGpHintsModal" type="button">💬 Підказки: УВІМК</button>
+        </div>
+        <div class="sound-row" style="margin-bottom:8px">
+          <button class="btn-sound-toggle on" id="btnGpHideTouchModal" type="button">📱 Приховувати сенсорні стрілки: УВІМК</button>
+        </div>
+        <div class="sound-vol-row" style="margin-bottom:8px">
+          <span>Чутливість</span>
+          <input id="inpGpSens" type="range" min="40" max="220" step="10" value="100" />
+          <span id="lblGpSens" style="min-width:40px;text-align:right;font-weight:700;color:#b8a4ff">100%</span>
+        </div>
+        <div class="climate-live-info" id="gpMapGuide" style="margin-bottom:0;font-size:11px;line-height:1.42">
+          <b>Лівий стік</b> рух / кермо · <b>Правий стік</b> камера · <b>RT/LT</b> газ/гальмо або висота · <b>Y/△</b> ЗАЗ · <b>X/□</b> Дрон / 2М / Місце / Вікно · <b>A/✕</b> Стрибок / Вгору · <b>B/○</b> Вниз / Замок / Назад · <b>L3</b> Сигнал / Стрибки · <b>LB/RB</b> Поворотники або Сканер/Тепловізор · <b>Хрестовина</b> Фари/Аварійка/Час/Політ або Тепловізор · <b>View</b> Карта · <b>Menu</b> Налаштування.
+        </div>
+      </div>
       <div class="modal-btns">
         <button class="btn-save" id="btnSaveSettings" type="button">Зберегти</button>
         <button class="btn-connect" id="btnToggleNetModal" type="button">Увімкнути Інтернет</button>
@@ -1191,6 +1212,7 @@
       <div class="hint-box">
         <b>Керування:</b> на телефоні — стрілки зліва, поворот камери пальцем по екрану.
         На ПК — <b>WASD</b> / стрілки, миша (затиснути), <b>E/Q</b> висота дрона, <b>M</b> Дрон, <b>T</b> Час доби, <b>U</b> Погода, <b>P</b> АВТО (реальний час), <b>B</b> Стрибки, <b>N</b> Мережа, <b>G</b> Сезон, <b>F</b> ЗАЗ, <b>C</b> Місце (1–4), <b>R</b> Машина часу (92 км/год), <b>H</b> Політ ЗАЗ (<b>E/Q</b> або <b>Space/Shift</b> висота), <b>L</b> Фари, <b>B / Пробіл / центр керма</b> Сигнал (клаксон), <b>1 / 3</b> (або <b>[ / ]</b>) Поворотники, <b>2 / Z</b> Аварійка, <b>K</b> Запобіжник дверей (замок), <b>V</b> Трамвай 2М, <b>Y / Enter</b> Чат, <b>X</b> Хроносканер, <b>J</b> (або <b>4</b>) Тепловізор LWIR (<b>5</b> палітра, <b>6</b> авто-шкала, <b>7</b> контури MSX, <b>8</b>/колесо зум 1×–4×, <b>9</b> 3D-мітка, <b>0</b> очистити мітки), <b>Tab</b> (або клік по міні-карті) Карта, навігатор (🧭) та трекер маршруту (👣 / <b>T</b> на карті), <b>I</b> (або 3 тапи по екрану / мишею) Приховати кнопки, <b>O</b> Звук УВІМК/ВИМК.<br/>
+        <b>Геймпад:</b> повна підтримка Xbox, PlayStation, Nintendo та Android/USB-контролерів (плавні стіки, аналогові газ/гальмо, вібрація, карта та тепловізор).<br/>
         <b>Спільний ЗАЗ у мережі:</b> до 4 гравців в одній машині (1 водій + 3 пасажири), водій возить усіх і керує спільним запобіжником дверей.<br/>
         Сумісно з ПК/Python-версією за однакового Firebase URL та кімнати.
       </div>
@@ -6752,6 +6774,7 @@
       }
 
       playLand(surface = "asphalt") {
+        if (typeof gamepadMgr !== "undefined" && gamepadMgr) gamepadMgr.rumble(75, 0.22, 0.16);
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
         const osc = ctx.createOscillator();
@@ -6767,6 +6790,7 @@
       }
 
       playThunder() {
+        if (typeof gamepadMgr !== "undefined" && gamepadMgr) gamepadMgr.rumble(420, 0.55, 0.72);
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
 
@@ -6805,6 +6829,7 @@
       }
 
       playCarDoor(isEnter = true) {
+        if (typeof gamepadMgr !== "undefined" && gamepadMgr) gamepadMgr.rumble(90, 0.30, 0.28);
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
         // Тяжёлый металлический хлопок двери старого ЗАЗ + щелчок защёлки
@@ -7067,6 +7092,7 @@
       }
 
       playTimeJump(distM = 0) {
+        if (distM <= 25 && typeof gamepadMgr !== "undefined" && gamepadMgr) gamepadMgr.rumble(650, 0.85, 0.95);
         if (!this._canPlay()) return;
         const att = distM <= 1 ? 1.0 : Math.pow(Math.max(0.0, 1.0 - distM / 220.0), 1.6);
         if (att < 0.02) return;
@@ -7114,6 +7140,10 @@
       }
 
       playCarImpact(speedMs = 5.0) {
+        if (typeof gamepadMgr !== "undefined" && gamepadMgr) {
+          const pwr = Math.min(1.0, Math.max(0.22, Math.abs(speedMs) / 16.0));
+          gamepadMgr.rumble(Math.round(110 + pwr * 140), pwr * 0.75, pwr * 0.90);
+        }
         if (!this._canPlay()) return;
         const nowMs = performance.now();
         if (nowMs - this._lastImpactTs < 240) return;
@@ -7604,6 +7634,7 @@
       }
 
       playThermalShutter() {
+        if (typeof gamepadMgr !== "undefined" && gamepadMgr) gamepadMgr.rumble(45, 0.25, 0.08);
         if (!this._canPlay()) return;
         const ctx = this.ctx, now = ctx.currentTime;
         // Автентичний подвійний соленоїдний клац механічної шторки NUC тепловізора (VOx мікроболометр)
@@ -7816,6 +7847,7 @@
       renderClimateModal();
       renderSoundModal();
       renderGfxModal();
+      if (typeof gamepadMgr !== "undefined" && gamepadMgr) gamepadMgr.renderSettingsUI();
       settingsModal.classList.add("open");
       sfx.playUiClick("open");
     }
@@ -14743,7 +14775,7 @@
         addMatBox(-0.755, 0.0, 0.042, 2.75, 0.335, 0.385, fluxMat, fluxMat, fluxEm);
         addMatBox( 0.755, 0.0, 0.042, 2.75, 0.335, 0.385, fluxMat, fluxMat, fluxEm);
       }
-      update(dt, gas, brake, left, right, climb, descend, buildings, bounds, isLooking) {
+      update(dt, gas, brake, left, right, climb, descend, buildings, bounds, isLooking, analogSteer = null) {
         if (!this.yInit && terrain) {
           this.y = terrain.getY(this.x, this.z);
           this.yInit = true;
@@ -14835,24 +14867,26 @@
           : 0.0;
         this.flyPitch += (wantPitch - this.flyPitch) * Math.min(1.0, dt * 4.5);
 
-        // 2. Горизонтальный разгон, торможение и руление
+        // 2. Горизонтальный разгон, торможение и руление (підтримка плавних аналогових тригерів та стіка геймпада!)
+        const gasAmt = (typeof gas === "number") ? Math.max(0.0, Math.min(1.0, gas)) : (gas ? 1.0 : 0.0);
+        const brkAmt = (typeof brake === "number") ? Math.max(0.0, Math.min(1.0, brake)) : (brake ? 1.0 : 0.0);
         if (isDriver) {
           const kmh = this.getKmh();
-          if (gas) {
+          if (gasAmt > 0.02 && gasAmt >= brkAmt) {
             if (this.speed < -0.2) {
-              this.speed += 12.0 * dt;
+              this.speed += 12.0 * gasAmt * dt;
             } else {
               let accel = this.hoverMode ? 6.2 : 4.2;
               if (kmh >= 80) accel = (this.hoverMode ? 3.8 : 2.1) * Math.max(0.18, 1.0 - (kmh - 85) / (this.hoverMode ? 52.0 : 34.0));
               else if (kmh >= 55) accel = this.hoverMode ? 4.8 : 2.7;
               else if (kmh >= 25) accel = this.hoverMode ? 5.6 : 3.4;
-              this.speed = Math.min(maxFwd, this.speed + accel * dt);
+              this.speed = Math.min(maxFwd, this.speed + accel * gasAmt * dt);
             }
-          } else if (brake) {
+          } else if (brkAmt > 0.02) {
             if (this.speed > 0.35) {
-              this.speed = Math.max(0.0, this.speed - (this.hoverMode ? 10.5 : 11.5) * dt);
+              this.speed = Math.max(0.0, this.speed - (this.hoverMode ? 10.5 : 11.5) * brkAmt * dt);
             } else {
-              this.speed = Math.max(maxRev, this.speed - (this.hoverMode ? 4.2 : 3.2) * dt);
+              this.speed = Math.max(maxRev, this.speed - (this.hoverMode ? 4.2 : 3.2) * brkAmt * dt);
             }
           } else {
             const drag = ((this.hoverMode ? 1.15 : 0.85) + 0.0012 * this.speed * this.speed) * dt;
@@ -14864,12 +14898,15 @@
           if (!airborne && terrain) {
             const slope = terrain.getSlopeAlong(this.x, this.z, Math.sin(this.yaw), Math.cos(this.yaw), 1.85);
             const gradeA = Math.max(-2.2, Math.min(2.2, -8.5 * slope));
-            if (Math.abs(this.speed) > 0.08 || Math.abs(slope) > 0.025 || gas || brake) {
+            if (Math.abs(this.speed) > 0.08 || Math.abs(slope) > 0.025 || gasAmt > 0.02 || brkAmt > 0.02) {
               this.speed = Math.max(maxRev, Math.min(maxFwd * 1.08, this.speed + gradeA * dt));
             }
           }
 
-          const targetSteer = (right ? 1 : 0) - (left ? 1 : 0);
+          const digSteer = (right ? 1 : 0) - (left ? 1 : 0);
+          const targetSteer = (digSteer !== 0)
+            ? digSteer
+            : ((typeof analogSteer === "number") ? Math.max(-1.0, Math.min(1.0, analogSteer)) : 0.0);
           this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1.0, dt * 8.5);
 
           const absS = Math.abs(this.speed);
@@ -21996,6 +22033,43 @@
           c.strokeStyle = "#082210"; c.lineWidth = 2; c.stroke();
         }
 
+        // 11.5. Приціл карти для керування геймпадом (коли підключений і активний контролер)
+        if (typeof gamepadMgr !== "undefined" && gamepadMgr && gamepadMgr.connected && gamepadMgr.usingGamepad) {
+          const mxC = w * 0.5, myC = h * 0.5;
+          c.save();
+          c.strokeStyle = "rgba(8,14,24,0.85)";
+          c.lineWidth = 3.2;
+          c.beginPath();
+          c.arc(mxC, myC, 12, 0, Math.PI * 2);
+          c.moveTo(mxC - 18, myC); c.lineTo(mxC - 5, myC);
+          c.moveTo(mxC + 5, myC);  c.lineTo(mxC + 18, myC);
+          c.moveTo(mxC, myC - 18); c.lineTo(mxC, myC - 5);
+          c.moveTo(mxC, myC + 5);  c.lineTo(mxC, myC + 18);
+          c.stroke();
+          c.strokeStyle = this.routePickMode ? "#5ef5df" : "#ffe074";
+          c.lineWidth = 1.5;
+          c.stroke();
+          if (gamepadMgr.showHints) {
+            const gl = gamepadMgr.getLabels();
+            const mapHint = this.routePickMode
+              ? `🎮 LS: рух · RS/RT-LT: зум · ${gl.A}: точка/старт · ${gl.RB}: пішки/авто · ${gl.X}: вимк. маршрут · ${gl.B}: закрити`
+              : `🎮 LS: рух · RS/RT-LT: зум · ${gl.A}: огляд · ${gl.X}: маршрут · ${gl.Y}: рельєф · ${gl.LB}: трекер · ${gl.B}: закрити`;
+            c.font = "700 11px sans-serif";
+            const twH = Math.min(w - 28, c.measureText(mapHint).width + 20);
+            const hy = (this.routePickMode || this.trackerPanelOpen) ? 62 : (h - 46);
+            c.fillStyle = "rgba(10,16,28,0.86)";
+            c.fillRect((w - twH) * 0.5, hy, twH, 24);
+            c.strokeStyle = "rgba(156,142,255,0.55)";
+            c.lineWidth = 1.1;
+            c.strokeRect((w - twH) * 0.5, hy, twH, 24);
+            c.fillStyle = "#e6e0ff";
+            c.textAlign = "center";
+            c.textBaseline = "middle";
+            c.fillText(mapHint, w * 0.5, hy + 12.5);
+          }
+          c.restore();
+        }
+
         // 12. Динамическая масштабная линейка
         const scaleSteps = [5, 10, 20, 50, 100, 200, 500];
         let bestM = 100;
@@ -22069,6 +22143,624 @@
         document.exitFullscreen?.().catch(() => {});
       }
     }
+
+    // ========================================================================
+    // ПОВНА АДАПТАЦІЯ ПІД ГЕЙМПАД (Xbox / PlayStation / Switch / Android / USB)
+    // ========================================================================
+    const GP_PREFS_KEY = "vostochny_3d_gp_v1";
+
+    class GamepadManager {
+      constructor() {
+        this.connected = false;
+        this.activeIndex = -1;
+        this.id = "";
+        this.family = "xbox";      // "xbox" | "ps" | "nintendo"
+        this.usingGamepad = false; // Автоматично вмикається при русі стіка/кнопці геймпада, вимикається при торканні сенсора
+
+        // Налаштування користувача (зберігаються у localStorage)
+        this.lookSens = 1.0;
+        this.deadzone = 0.14;
+        this.vibration = true;
+        this.autoHideTouch = true;
+        this.showHints = true;
+
+        // Поточні аналогові значення кадру
+        this.lx = 0.0; this.ly = 0.0; // Лівий стік: X (-1 ліво..+1 право), Y (-1 вниз..+1 вгору!)
+        this.rx = 0.0; this.ry = 0.0; // Правий стік: X (-1 ліво..+1 право), Y (-1 вниз..+1 вгору!)
+        this.lt = 0.0; this.rt = 0.0; // Тригери 0..1
+
+        this.btn = new Array(20).fill(false);
+        this.prevBtn = new Array(20).fill(false);
+        this._just = new Array(20).fill(false);
+
+        this._hornRumbleAcc = 0.0;
+        this._zoomStepCd = 0.0;
+        this._lbRbChordConsumed = false;
+
+        this._loadPrefs();
+        this._bindEvents();
+      }
+
+      _loadPrefs() {
+        try {
+          const raw = localStorage.getItem(GP_PREFS_KEY);
+          if (!raw) return;
+          const o = JSON.parse(raw);
+          if (!o || typeof o !== "object") return;
+          if (typeof o.lookSens === "number" && Number.isFinite(o.lookSens)) this.lookSens = Math.max(0.4, Math.min(2.2, o.lookSens));
+          if (typeof o.deadzone === "number" && Number.isFinite(o.deadzone)) this.deadzone = Math.max(0.05, Math.min(0.32, o.deadzone));
+          if (typeof o.vibration === "boolean") this.vibration = o.vibration;
+          if (typeof o.autoHideTouch === "boolean") this.autoHideTouch = o.autoHideTouch;
+          if (typeof o.showHints === "boolean") this.showHints = o.showHints;
+        } catch (_) {}
+      }
+
+      _savePrefs() {
+        try {
+          localStorage.setItem(GP_PREFS_KEY, JSON.stringify({
+            lookSens: roundN(this.lookSens, 2),
+            deadzone: roundN(this.deadzone, 2),
+            vibration: this.vibration,
+            autoHideTouch: this.autoHideTouch,
+            showHints: this.showHints
+          }));
+        } catch (_) {}
+      }
+
+      _detectFamily(idStr) {
+        const s = String(idStr || "").toLowerCase();
+        if (s.includes("sony") || s.includes("dualshock") || s.includes("dualsense") || s.includes("playstation") || s.includes("wireless controller") || s.includes("054c")) return "ps";
+        if (s.includes("nintendo") || s.includes("switch") || s.includes("joy-con") || s.includes("pro controller") || s.includes("057e")) return "nintendo";
+        return "xbox";
+      }
+
+      getLabels() {
+        if (this.family === "ps") {
+          return { A: "✕", B: "○", X: "□", Y: "△", LB: "L1", RB: "R1", LT: "L2", RT: "R2", BACK: "Share", START: "Opt", L3: "L3", R3: "R3" };
+        }
+        if (this.family === "nintendo") {
+          return { A: "B", B: "A", X: "Y", Y: "X", LB: "L", RB: "R", LT: "ZL", RT: "ZR", BACK: "−", START: "+", L3: "LS", R3: "RS" };
+        }
+        return { A: "A", B: "B", X: "X", Y: "Y", LB: "LB", RB: "RB", LT: "LT", RT: "RT", BACK: "View", START: "Menu", L3: "L3", R3: "R3" };
+      }
+
+      shortName() {
+        if (!this.id) return "Геймпад";
+        const clean = this.id.split("(")[0].trim();
+        return (clean || this.id).slice(0, 28);
+      }
+
+      _bindEvents() {
+        window.addEventListener("gamepadconnected", (e) => {
+          const gp = e.gamepad;
+          if (!gp) return;
+          this.connected = true;
+          this.activeIndex = gp.index;
+          this.id = gp.id || "Геймпад";
+          this.family = this._detectFamily(this.id);
+          this.usingGamepad = true;
+          sfx.unlock();
+          sfx.playUiClick("open");
+          this.rumble(140, 0.35, 0.25);
+          if (typeof zaz !== "undefined" && zaz) {
+            zaz.bannerText = `🎮 ГЕЙМПАД ПІДКЛЮЧЕНО: ${this.shortName()}`;
+            zaz.bannerTimer = 3.0;
+          }
+          this.renderSettingsUI();
+        });
+
+        window.addEventListener("gamepaddisconnected", (e) => {
+          const gp = e.gamepad;
+          if (gp && gp.index === this.activeIndex) {
+            this.activeIndex = -1;
+          }
+          const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+          let found = null;
+          for (let i = 0; i < pads.length; i++) {
+            if (pads[i] && pads[i].connected) { found = pads[i]; break; }
+          }
+          if (found) {
+            this.connected = true;
+            this.activeIndex = found.index;
+            this.id = found.id || "Геймпад";
+            this.family = this._detectFamily(this.id);
+          } else {
+            this.connected = false;
+            this.usingGamepad = false;
+            this.id = "";
+            this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0;
+            this.btn.fill(false);
+            this.prevBtn.fill(false);
+            this._just.fill(false);
+            if (typeof zaz !== "undefined" && zaz) {
+              zaz.bannerText = "🎮 ГЕЙМПАД ВІДКЛЮЧЕНО";
+              zaz.bannerTimer = 2.2;
+            }
+          }
+          this.renderSettingsUI();
+        });
+
+        // Кнопки налаштувань геймпада у модалці ⚙
+        const bVib = document.getElementById("btnGpVibModal");
+        const bHnt = document.getElementById("btnGpHintsModal");
+        const bHid = document.getElementById("btnGpHideTouchModal");
+        const iSns = document.getElementById("inpGpSens");
+        if (bVib) bVib.addEventListener("click", () => {
+          this.vibration = !this.vibration;
+          this._savePrefs();
+          this.renderSettingsUI();
+          sfx.playUiClick("toggle");
+          if (this.vibration) this.rumble(110, 0.45, 0.30);
+        });
+        if (bHnt) bHnt.addEventListener("click", () => {
+          this.showHints = !this.showHints;
+          this._savePrefs();
+          this.renderSettingsUI();
+          sfx.playUiClick("toggle");
+        });
+        if (bHid) bHid.addEventListener("click", () => {
+          this.autoHideTouch = !this.autoHideTouch;
+          this._savePrefs();
+          this.renderSettingsUI();
+          sfx.playUiClick("toggle");
+        });
+        if (iSns) iSns.addEventListener("input", () => {
+          this.lookSens = Math.max(0.4, Math.min(2.2, Number(iSns.value) / 100));
+          this._savePrefs();
+          this.renderSettingsUI();
+        });
+      }
+
+      renderSettingsUI() {
+        const info = document.getElementById("gpStatusInfo");
+        const bVib = document.getElementById("btnGpVibModal");
+        const bHnt = document.getElementById("btnGpHintsModal");
+        const bHid = document.getElementById("btnGpHideTouchModal");
+        const iSns = document.getElementById("inpGpSens");
+        const lSns = document.getElementById("lblGpSens");
+        if (info) {
+          if (this.connected) {
+            const famTxt = this.family === "ps" ? "PlayStation" : (this.family === "nintendo" ? "Nintendo" : "Xbox / Standard");
+            info.textContent = `Підключено: ${this.shortName()} (${famTxt})`;
+            info.style.color = "#86f8be";
+          } else {
+            info.textContent = "Геймпад не підключено — під’єднай контролер і натисни будь-яку кнопку.";
+            info.style.color = "#96bee6";
+          }
+        }
+        if (bVib) {
+          bVib.textContent = this.vibration ? "📳 Вібрація: УВІМК" : "📳 Вібрація: ВИМК";
+          bVib.classList.toggle("on", this.vibration);
+        }
+        if (bHnt) {
+          bHnt.textContent = this.showHints ? "💬 Підказки: УВІМК" : "💬 Підказки: ВИМК";
+          bHnt.classList.toggle("on", this.showHints);
+        }
+        if (bHid) {
+          bHid.textContent = this.autoHideTouch
+            ? "📱 Приховувати сенсорні стрілки: УВІМК"
+            : "📱 Приховувати сенсорні стрілки: ВИМК";
+          bHid.classList.toggle("on", this.autoHideTouch);
+        }
+        const pct = Math.round(this.lookSens * 100);
+        if (iSns) iSns.value = String(pct);
+        if (lSns) lSns.textContent = `${pct}%`;
+      }
+
+      onTouchOrMouse() {
+        if (this.usingGamepad) this.usingGamepad = false;
+      }
+
+      shouldHideTouchMove() {
+        return !!(this.connected && this.usingGamepad && this.autoHideTouch);
+      }
+
+      _getPad() {
+        if (!navigator.getGamepads) return null;
+        let pads;
+        try { pads = navigator.getGamepads(); } catch (_) { return null; }
+        if (!pads) return null;
+        if (this.activeIndex >= 0 && pads[this.activeIndex] && pads[this.activeIndex].connected) {
+          return pads[this.activeIndex];
+        }
+        for (let i = 0; i < pads.length; i++) {
+          if (pads[i] && pads[i].connected) {
+            this.activeIndex = i;
+            if (!this.connected) {
+              this.connected = true;
+              this.id = pads[i].id || "Геймпад";
+              this.family = this._detectFamily(this.id);
+              this.renderSettingsUI();
+            }
+            return pads[i];
+          }
+        }
+        if (this.connected) {
+          this.connected = false;
+          this.usingGamepad = false;
+          this.activeIndex = -1;
+          this.renderSettingsUI();
+        }
+        return null;
+      }
+
+      rumble(durationMs = 100, weak = 0.35, strong = 0.35) {
+        if (!this.vibration || !this.connected) return;
+        const gp = this._getPad();
+        if (!gp) return;
+        const act = gp.vibrationActuator || (gp.hapticActuators && gp.hapticActuators[0]);
+        if (!act) return;
+        try {
+          if (typeof act.playEffect === "function") {
+            act.playEffect("dual-rumble", {
+              startDelay: 0,
+              duration: Math.max(20, Math.min(1000, durationMs)),
+              weakMagnitude: Math.max(0, Math.min(1, weak)),
+              strongMagnitude: Math.max(0, Math.min(1, strong))
+            }).catch(() => {});
+          } else if (typeof act.pulse === "function") {
+            act.pulse(Math.max(weak, strong), durationMs);
+          }
+        } catch (_) {}
+      }
+
+      _applyRadialStick(ax, ay, curve = 1.35) {
+        const dz = this.deadzone;
+        const mag = Math.hypot(ax, ay);
+        if (mag <= dz) return [0.0, 0.0];
+        const norm = Math.min(1.0, (mag - dz) / Math.max(0.05, 1.0 - dz));
+        const shaped = Math.pow(norm, curve);
+        return [(ax / mag) * shaped, (ay / mag) * shaped];
+      }
+
+      _btnVal(gp, idx) {
+        const b = gp.buttons && gp.buttons[idx];
+        if (!b) return 0.0;
+        if (typeof b === "number") return b;
+        return (typeof b.value === "number") ? b.value : (b.pressed ? 1.0 : 0.0);
+      }
+
+      _btnPressed(gp, idx) {
+        const b = gp.buttons && gp.buttons[idx];
+        if (!b) return false;
+        if (typeof b === "number") return b > 0.45;
+        return !!(b.pressed || b.value > 0.45);
+      }
+
+      just(idx) { return !!this._just[idx]; }
+      held(idx) { return !!this.btn[idx]; }
+
+      poll(dt) {
+        if (this._zoomStepCd > 0) this._zoomStepCd = Math.max(0, this._zoomStepCd - dt);
+        const gp = this._getPad();
+        if (!gp) {
+          this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0;
+          this._just.fill(false);
+          return;
+        }
+
+        const axes = gp.axes || [];
+        const rawLX = axes[0] || 0;
+        const rawLY = -(axes[1] || 0); // Вгору = +1
+        const rawRX = axes[2] || 0;
+        const rawRY = -(axes[3] || 0); // Вгору = +1
+
+        const [slx, sly] = this._applyRadialStick(rawLX, rawLY, 1.20);
+        const [srx, sry] = this._applyRadialStick(rawRX, rawRY, 1.55);
+        this.lx = slx; this.ly = sly;
+        this.rx = srx; this.ry = sry;
+
+        let ltV = this._btnVal(gp, 6);
+        let rtV = this._btnVal(gp, 7);
+        // Деякі контролери на Android передають тригери на осях 4/5 (-1..+1)
+        if (ltV < 0.02 && axes.length >= 6 && gp.mapping !== "standard") {
+          const a4 = (axes[4] + 1) * 0.5;
+          const a5 = (axes[5] + 1) * 0.5;
+          if (a4 > 0.06 && a4 <= 1.01) ltV = a4;
+          if (a5 > 0.06 && a5 <= 1.01) rtV = a5;
+        }
+        this.lt = ltV > 0.05 ? Math.min(1.0, (ltV - 0.05) / 0.95) : 0.0;
+        this.rt = rtV > 0.05 ? Math.min(1.0, (rtV - 0.05) / 0.95) : 0.0;
+
+        let anyInput = (Math.abs(this.lx) > 0.05 || Math.abs(this.ly) > 0.05 || Math.abs(this.rx) > 0.05 || Math.abs(this.ry) > 0.05 || this.lt > 0.08 || this.rt > 0.08);
+        for (let i = 0; i < 18; i++) {
+          this.prevBtn[i] = this.btn[i];
+          const cur = this._btnPressed(gp, i);
+          this.btn[i] = cur;
+          this._just[i] = cur && !this.prevBtn[i];
+          if (cur) anyInput = true;
+        }
+
+        if (anyInput) {
+          this.usingGamepad = true;
+          sfx.unlock();
+        }
+
+        this._dispatchActions(dt);
+      }
+
+      _dispatchActions(dt) {
+        const setOpen = settingsModal.classList.contains("open");
+        const chatOpen = chatModal.classList.contains("open");
+        const uivOpen = uiVis.isOpen;
+
+        // 1. МОДАЛЬНІ ВІКНА (Налаштування / Чат / Видимість кнопок)
+        if (setOpen || chatOpen || uivOpen) {
+          if (this.just(1) || this.just(9) || this.just(8)) {
+            if (setOpen) closeSettingsModal();
+            else if (chatOpen) chat.close();
+            else if (uivOpen) uiVis.close();
+            return;
+          }
+          if (setOpen) {
+            const card = settingsModal.querySelector(".modal-card");
+            if (card) {
+              const scDir = (this.held(13) ? 1 : 0) - (this.held(12) ? 1 : 0) - this.ly;
+              if (Math.abs(scDir) > 0.15) card.scrollTop += scDir * 360 * dt;
+            }
+          }
+          return;
+        }
+
+        // 2. ПОВНОЕКРАННА КАРТА (FullMapViewer)
+        if (fullMap.isOpen) {
+          if (this.just(1) || this.just(8)) { fullMap.close(); return; }
+          if (this.just(9)) { fullMap.close(); openSettingsModal(); return; }
+
+          if (Math.abs(this.lx) > 0.02 || Math.abs(this.ly) > 0.02) {
+            const panSpd = 460 * dt;
+            fullMap._panByPixels(-this.lx * panSpd, this.ly * panSpd);
+          }
+          const zInput = this.ry + (this.rt - this.lt);
+          if (Math.abs(zInput) > 0.06) {
+            const fac = Math.pow(2.4, zInput * dt);
+            fullMap.zoomAt(fullMap.w * 0.5, fullMap.h * 0.5, fullMap.zoom * fac);
+          }
+          if (this.just(0)) {
+            if (fullMap.routePickMode && fullMap.navTarget && fullMap.navPreview && (!navigator3d.active || !fullMap._isTargetSameAsActive() || navigator3d.mode !== fullMap.navMode)) {
+              const cxM = fullMap.w * 0.5, cyM = fullMap.h * 0.5;
+              const [tSx, tSy] = fullMap._worldToScreen(fullMap.navTarget.x, fullMap.navTarget.z);
+              if (Math.hypot(tSx - cxM, tSy - cyM) < 28) {
+                fullMap._startNavigation();
+              } else {
+                fullMap._inspectAtScreen(cxM, cyM);
+              }
+            } else {
+              fullMap._inspectAtScreen(fullMap.w * 0.5, fullMap.h * 0.5);
+            }
+          }
+          if (this.just(2)) fullMap.toggleRoutePickMode();
+          if (this.just(3)) fullMap.toggleReliefMode();
+          if (this.just(4)) fullMap.toggleTrackerMode();
+          if (this.just(5)) {
+            if (fullMap.routePickMode) {
+              fullMap.navMode = (fullMap.navMode === "walk") ? "car" : "walk";
+              fullMap._syncNavPanel();
+              fullMap.render();
+              sfx.playUiClick("toggle");
+            } else if (fullMap.trackerPanelOpen) {
+              pathTracker.togglePause();
+              fullMap._syncTrackPanel();
+              fullMap.render();
+              sfx.playUiClick("toggle");
+            }
+          }
+          if (this.just(10)) {
+            fullMap.centerX = camX;
+            fullMap.centerZ = camZ;
+            if (fullMap.zoom < 2.8) fullMap.zoom = 3.2;
+            fullMap._clampCenter();
+            fullMap.render();
+            sfx.playUiClick("tap");
+          }
+          if (this.just(11)) {
+            fullMap.resetView();
+            sfx.playUiClick("tap");
+          }
+          return;
+        }
+
+        // 3. СИСТЕМНІ КНОПКИ У 3D-СВІТІ
+        if (this.just(8)) { fullMap.open(); return; }
+        if (this.just(9)) { openSettingsModal(); return; }
+
+        // 4. ПЛАВНИЙ ОГЛЯД КАМЕРОЮ ПРАВИМ СТІКОМ (у всіх режимах 3D)
+        if (Math.abs(this.rx) > 0.001 || Math.abs(this.ry) > 0.001) {
+          const zInv = thermalCam.active ? (1.0 / Math.max(1.0, thermalCam.zoomSmooth)) : 1.0;
+          const dyaw = this.rx * 2.25 * this.lookSens * zInv * dt;
+          const dpitch = this.ry * 1.65 * this.lookSens * zInv * dt;
+          if (zaz.inCar) zaz.lookYaw = Math.max(-2.1, Math.min(2.1, zaz.lookYaw + dyaw));
+          else if (metrotram.ridingTram) metrotram.rideLookYaw += dyaw;
+          else yaw += dyaw;
+          pitch = Math.max(-1.25, Math.min(1.15, pitch + dpitch));
+        }
+
+        // R3: у тепловізорі ставить 3D-мітку +Sp; інакше центрує погляд
+        if (this.just(11)) {
+          if (thermalCam.active) {
+            thermalCam.dropPin();
+          } else if (zaz.inCar) {
+            zaz.lookYaw = 0.0; pitch = 0.0;
+            sfx.playUiClick("tap");
+          } else if (metrotram.ridingTram) {
+            metrotram.rideLookYaw = 0.0; pitch = 0.0;
+            sfx.playUiClick("tap");
+          } else {
+            pitch = 0.0;
+            sfx.playUiClick("tap");
+          }
+        }
+
+        // 5. ПЕРЕМИКАННЯ В ЗАЗ-968 (Y / △)
+        if (this.just(3)) {
+          if (metrotram.ridingTram) handleTramToggle();
+          else handleCarToggle();
+          return;
+        }
+
+        // 6. КОНТЕКСТНА КНОПКА X / □
+        if (this.just(2)) {
+          if (zaz.inCar) {
+            zaz.nextSeat();
+          } else if (metrotram.ridingTram) {
+            handleTramToggle();
+          } else if (isInsideSchool130(camX, camZ) && !droneMode && schoolWinCtrl.raycastWindow(HALF_W, HALF_H, 7.8)) {
+            schoolWinCtrl.handleTap(HALF_W, HALF_H);
+          } else if (currentEra === 2026 && metrotram.ready && !droneMode && metrotram.getNearestTram(camX, camZ).dist <= 12.5) {
+            handleTramToggle();
+          } else {
+            sfx.playUiClick("toggle");
+            droneMode = !droneMode;
+            const gy = terrain ? terrain.getY(camX, camZ) : 0.0;
+            if (!droneMode) {
+              camY = getPlayerWalkFloorY(camX, camZ, camY - hop.eyeY) + hop.eyeY;
+              pitch = Math.max(-0.45, Math.min(0.85, pitch));
+            } else {
+              camY = Math.max(camY, gy + 18.0);
+            }
+          }
+        }
+
+        // 7. КНОПКА B / ○
+        if (this.just(1)) {
+          if (zaz.inCar) {
+            if (!zaz.hoverMode || zaz.seat !== 0) zaz.toggleDoorLock();
+          } else if (thermalCam.active) {
+            thermalCam.toggle();
+          } else if (chrono.active) {
+            chrono.toggle();
+          }
+        }
+
+        // 8. КНОПКА L3 (Натискання лівого стіка)
+        if (this.just(10)) {
+          if (thermalCam.active && !zaz.inCar) {
+            thermalCam.clearPins();
+          } else if (!zaz.inCar && !metrotram.ridingTram && !droneMode) {
+            hop.enabled = !hop.enabled;
+            sfx.playUiClick("toggle");
+            zaz.bannerText = hop.enabled ? "🦘 АВТОСТРИБКИ: УВІМК" : "🚶 АВТОСТРИБКИ: ВИМК";
+            zaz.bannerTimer = 1.6;
+          }
+        }
+
+        // 9. БАМПЕРИ LB / RB (Поворотники в ЗАЗ · Палітра/Зум у тепловізорі · Гаджети пішки)
+        if (zaz.inCar && zaz.seat === 0) {
+          if (this.held(4) && this.held(5) && (this.just(4) || this.just(5))) {
+            this._lbRbChordConsumed = true;
+            zaz.setTurnSignal(2);
+          } else {
+            if (!this.held(4) && !this.held(5)) this._lbRbChordConsumed = false;
+            if (!this._lbRbChordConsumed) {
+              if (this.just(4)) zaz.setTurnSignal(-1);
+              if (this.just(5)) zaz.setTurnSignal(1);
+            }
+          }
+        } else if (thermalCam.active) {
+          if (this.just(4)) thermalCam.nextPalette();
+          if (this.just(5)) thermalCam.nextZoom(1);
+          if (!droneMode && !zaz.inCar && this._zoomStepCd <= 0) {
+            if (this.rt > 0.65) { thermalCam.stepZoomClamp(1); this._zoomStepCd = 0.28; }
+            else if (this.lt > 0.65) { thermalCam.stepZoomClamp(-1); this._zoomStepCd = 0.28; }
+          }
+        } else {
+          if (this.just(4)) {
+            if (!chrono.active && thermalCam.active) thermalCam.active = false;
+            chrono.toggle();
+          }
+          if (this.just(5)) {
+            thermalCam.toggle();
+          }
+        }
+
+        // 10. ХРЕСТОВИНА (D-PAD: Тепловізор · Авто ЗАЗ · Атмосфера/Гаджети)
+        if (thermalCam.active) {
+          if (this.just(12)) thermalCam.nextPalette();
+          if (this.just(13)) thermalCam.toggleMSX();
+          if (this.just(14)) thermalCam.toggleAutoGain();
+          if (this.just(15)) thermalCam.triggerNUC();
+        } else if (zaz.inCar && zaz.seat === 0) {
+          if (this.just(12)) zaz.toggleHeadlights();
+          if (this.just(13)) zaz.setTurnSignal(2);
+          if (this.just(14)) zaz.toggleTimeMode();
+          if (this.just(15)) zaz.toggleHoverMode();
+        } else {
+          if (this.just(12)) thermalCam.toggle();
+          if (this.just(13)) {
+            if (!chrono.active && thermalCam.active) thermalCam.active = false;
+            chrono.toggle();
+          }
+          if (this.just(14)) {
+            weather.onManualOverride(true);
+            timeIdx = (timeIdx + 1) % TIME_THEMES.length;
+            sfx.playUiClick("toggle");
+          }
+          if (this.just(15)) {
+            weather.nextWeather();
+          }
+        }
+
+        // 11. Легка вібрація при утриманні клаксона ЗАЗ-968
+        if (zaz.inCar && zaz.seat === 0 && zaz.isHornSounding()) {
+          this._hornRumbleAcc += dt;
+          if (this._hornRumbleAcc >= 0.08) {
+            this._hornRumbleAcc = 0.0;
+            this.rumble(95, 0.22, 0.14);
+          }
+        } else {
+          this._hornRumbleAcc = 0.08;
+        }
+      }
+
+      // Компактна консольна підказка кнопок унизу екрана (тільки коли гравець грає з геймпада!)
+      drawHUD(ctx2d, W, H) {
+        if (!this.connected || !this.usingGamepad || !this.showHints) return;
+        if (thermalCam.active) return;
+        const L = this.getLabels();
+        let line = "";
+        if (zaz.inCar && zaz.seat === 0) {
+          line = zaz.hoverMode
+            ? `🎮 ${L.RT}/${L.LT} газ/гальмо · ${L.A}/${L.B} висота · ${L.LB}/${L.RB} повор. · ${L.L3} сигнал · ◀ час · ▶ політ · ${L.Y} вийти`
+            : `🎮 ${L.RT}/${L.LT} газ/гальмо · ${L.LB}/${L.RB} повор. · ${L.L3}/${L.A} сигнал · ${L.B} замок · ▲ фари · ▶ політ · ${L.Y} вийти`;
+        } else if (zaz.inCar) {
+          line = `🎮 RS огляд · ${L.X} місце · ${L.B} двері · ${L.Y} вийти · ${L.BACK} карта`;
+        } else if (metrotram.ridingTram) {
+          line = `🎮 RS огляд · ${L.R3} центр · ${L.X}/${L.Y} вийти з 2М · ${L.BACK} карта`;
+        } else if (droneMode) {
+          line = `🎮 LS політ · RS камера · ${L.RT}/${L.A} вгору · ${L.LT}/${L.B} вниз · ${L.X} пішки · ${L.RB} тепло · ${L.BACK} карта`;
+        } else {
+          const nearWin = isInsideSchool130(camX, camZ) && !!schoolWinCtrl.raycastWindow(HALF_W, HALF_H, 7.8);
+          const nearTram = currentEra === 2026 && metrotram.ready && metrotram.getNearestTram(camX, camZ).dist <= 12.5;
+          const xAct = nearWin ? "вікно (2× кват.)" : (nearTram ? "сісти в 2М" : "дрон");
+          line = `🎮 LS рух · RS камера · ${L.A} стрибок · ${L.X} ${xAct} · ${L.Y} ЗАЗ · ${L.RB} тепло · ${L.BACK} карта`;
+        }
+
+        ctx2d.save();
+        ctx2d.font = W < 620 ? "700 10px sans-serif" : "700 11px sans-serif";
+        const tw = Math.min(W - 24, ctx2d.measureText(line).width + 20);
+        const bx = Math.floor((W - tw) * 0.5);
+        let by = H - 30;
+        if (zaz.inCar) {
+          const isFront = (zaz.seat === 0 || zaz.seat === 1);
+          const dashY = Math.floor(H * (isFront ? 0.80 : 0.74));
+          by = Math.max(66, dashY - 126);
+        } else if (metrotram.ridingTram) {
+          by = H - 96;
+        }
+        ctx2d.fillStyle = "rgba(10,14,24,0.78)";
+        ctx2d.fillRect(bx, by, tw, 22);
+        ctx2d.strokeStyle = "rgba(164,144,255,0.48)";
+        ctx2d.lineWidth = 1;
+        ctx2d.strokeRect(bx, by, tw, 22);
+        ctx2d.fillStyle = "#e8e4ff";
+        ctx2d.textAlign = "center";
+        ctx2d.textBaseline = "middle";
+        ctx2d.fillText(line, W * 0.5, by + 11.5);
+        ctx2d.restore();
+      }
+    }
+
+    const gamepadMgr = new GamepadManager();
 
     function handleTramToggle() {
       if (currentEra !== 2026 || !metrotram.ready || zaz.inCar) return;
@@ -22170,6 +22862,7 @@
     canvas.addEventListener("touchstart", (e) => {
       e.preventDefault();
       lastTouchTs = performance.now();
+      gamepadMgr.onTouchOrMouse();
       for (const t of e.changedTouches) {
         const px = t.clientX, py = t.clientY;
         if (handleTapUI(px, py)) { uiVis._tapCount = 0; continue; }
@@ -22414,12 +23107,16 @@
       for (const st of activeTouches.values()) if (st.kind === "btn") pressed.add(st.name);
       if (mouseBtnHeld) pressed.add(mouseBtnHeld);
 
+      gamepadMgr.poll(dt);
+      const gpBlocked = fullMap.isOpen || settingsModal.classList.contains("open") || chatModal.classList.contains("open") || uiVis.isOpen;
+      const gpOn = gamepadMgr.connected && !gpBlocked;
+
       let aw = activeWorld();
       const inpFwd = pressed.has("FWD") || pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp");
       const inpBack = pressed.has("BACK") || pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown");
       const inpLeft = pressed.has("LEFT") || pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft");
       const inpRight = pressed.has("RIGHT") || pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight");
-      let isLooking = mouseDrag;
+      let isLooking = mouseDrag || (gpOn && (Math.abs(gamepadMgr.rx) > 0.05 || Math.abs(gamepadMgr.ry) > 0.05));
       if (!isLooking) {
         for (const st of activeTouches.values()) if (st.kind === "look") { isLooking = true; break; }
       }
@@ -22427,16 +23124,24 @@
       if (metrotram.ready) metrotram.update(dt);
       schoolWinCtrl.update(dt);
 
-      const inpClimb = pressed.has("UP") || pressedKeys.has("KeyE") || pressedKeys.has("Space");
-      const inpDesc  = pressed.has("DOWN") || pressedKeys.has("KeyQ") || pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
+      const gpClimb = gpOn && ((zaz.inCar && zaz.hoverMode) || droneMode) && (gamepadMgr.held(0) || (!zaz.inCar && gamepadMgr.rt > 0.2));
+      const gpDesc  = gpOn && ((zaz.inCar && zaz.hoverMode) || droneMode) && (gamepadMgr.held(1) || (!zaz.inCar && gamepadMgr.lt > 0.2));
+      const inpClimb = pressed.has("UP") || pressedKeys.has("KeyE") || pressedKeys.has("Space") || gpClimb;
+      const inpDesc  = pressed.has("DOWN") || pressedKeys.has("KeyQ") || pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight") || gpDesc;
+
       let touchHornHeld = false;
       for (const st of activeTouches.values()) if (st.kind === "horn") { touchHornHeld = true; break; }
-      const modalBlockingHorn = fullMap.isOpen || settingsModal.classList.contains("open") || chatModal.classList.contains("open") || uiVis.isOpen;
-      const inpHorn = !modalBlockingHorn && zaz.inCar && zaz.seat === 0 && (
-        touchHornHeld || mouseHornHeld || pressedKeys.has("KeyB") || (!zaz.hoverMode && pressedKeys.has("Space"))
+      const gpHorn = gpOn && zaz.inCar && zaz.seat === 0 && (gamepadMgr.held(10) || (!zaz.hoverMode && gamepadMgr.held(0)));
+      const inpHorn = !gpBlocked && zaz.inCar && zaz.seat === 0 && (
+        touchHornHeld || mouseHornHeld || gpHorn || pressedKeys.has("KeyB") || (!zaz.hoverMode && pressedKeys.has("Space"))
       );
       zaz.setHornInput(inpHorn);
-      const didTimeJump = zaz.update(dt, inpFwd, inpBack, inpLeft, inpRight, inpClimb, inpDesc, aw.buildings, aw.bounds, isLooking);
+
+      // Аналогові газ, гальмо і кермо для ЗАЗ-968 (клавіатура/тач = 1.0, геймпад = плавно 0..1!)
+      const carGasIn = inpFwd ? 1.0 : (gpOn ? Math.max(gamepadMgr.rt, Math.max(0.0, gamepadMgr.ly)) : 0.0);
+      const carBrkIn = inpBack ? 1.0 : (gpOn ? Math.max(gamepadMgr.lt, Math.max(0.0, -gamepadMgr.ly)) : 0.0);
+      const carSteerAnalog = gpOn ? gamepadMgr.lx : null;
+      const didTimeJump = zaz.update(dt, carGasIn, carBrkIn, inpLeft, inpRight, inpClimb, inpDesc, aw.buildings, aw.bounds, isLooking, carSteerAnalog);
       if (didTimeJump) {
         metrotram.ridingTram = null;
         const targetEra = (typeof didTimeJump === "object" && didTimeJump.targetEra) ? didTimeJump.targetEra : (currentEra === 2026 ? 1972 : 2026);
@@ -22458,13 +23163,18 @@
       } else {
         const spd = (droneMode ? 36.0 : (hop.enabled ? hop.hopSpd : hop.walkSpd)) * dt;
         const sY0 = Math.sin(yaw), cY0 = Math.cos(yaw);
-        let dxM = 0, dzM = 0;
-        if (inpFwd)   { dxM += sY0 * spd; dzM += cY0 * spd; }
-        if (inpBack)  { dxM -= sY0 * spd; dzM -= cY0 * spd; }
-        if (inpLeft)  { dxM -= cY0 * spd; dzM += sY0 * spd; }
-        if (inpRight) { dxM += cY0 * spd; dzM -= sY0 * spd; }
+        let mvFwd = (inpFwd ? 1.0 : 0.0) - (inpBack ? 1.0 : 0.0);
+        let mvStrafe = (inpRight ? 1.0 : 0.0) - (inpLeft ? 1.0 : 0.0);
+        if (gpOn && mvFwd === 0 && mvStrafe === 0) {
+          mvFwd = gamepadMgr.ly;
+          mvStrafe = gamepadMgr.lx;
+        }
+        const mvLen = Math.hypot(mvFwd, mvStrafe);
+        if (mvLen > 1.0) { mvFwd /= mvLen; mvStrafe /= mvLen; }
+        const dxM = (sY0 * mvFwd + cY0 * mvStrafe) * spd;
+        const dzM = (cY0 * mvFwd - sY0 * mvStrafe) * spd;
 
-        isMoving = !!(dxM || dzM);
+        isMoving = (mvLen > 0.04);
         if (isMoving) {
           [camX] = tryMove(camX + dxM, camZ);
           [, camZ] = tryMove(camX, camZ + dzM);
@@ -22474,12 +23184,15 @@
           : (terrain ? terrain.getY(camX, camZ) : 0.0);
         const targetEye = gyNow + hop.eyeY;
         if (droneMode) {
-          if (pressed.has("UP") || pressedKeys.has("KeyE")) camY = Math.min(gyNow + 130.0, camY + 24.0 * dt);
-          if (pressed.has("DOWN") || pressedKeys.has("KeyQ")) camY = Math.max(gyNow + 2.2, camY - 24.0 * dt);
+          const drUp = (pressed.has("UP") || pressedKeys.has("KeyE") || (gpOn && gamepadMgr.held(0))) ? 1.0 : (gpOn ? gamepadMgr.rt : 0.0);
+          const drDn = (pressed.has("DOWN") || pressedKeys.has("KeyQ") || (gpOn && gamepadMgr.held(1))) ? 1.0 : (gpOn ? gamepadMgr.lt : 0.0);
+          if (drUp > 0.04) camY = Math.min(gyNow + 130.0, camY + 24.0 * drUp * dt);
+          if (drDn > 0.04) camY = Math.max(gyNow + 2.2, camY - 24.0 * drDn * dt);
           if (camY < gyNow + 2.2) camY = gyNow + 2.2;
           hop.vy = 0;
         } else {
-          if (hop.enabled && isMoving && camY <= targetEye + 0.08 && hop.vy <= 0) { hop.vy = hop.jumpVel; sfx.playJump(); }
+          const gpJumpNow = gpOn && gamepadMgr.just(0);
+          if (((hop.enabled && isMoving) || gpJumpNow) && camY <= targetEye + 0.08 && hop.vy <= 0) { hop.vy = hop.jumpVel; sfx.playJump(); }
           if (camY > targetEye + 0.02 || hop.vy > 0) {
             camY += hop.vy * dt;
             hop.vy -= hop.gravity * dt;
@@ -22669,7 +23382,7 @@
       const btnFont = `700 ${Math.max(15, Math.floor(ui.B * 0.34))}px sans-serif`;
       const smFont = `700 ${Math.max(11, Math.floor(ui.B * 0.21))}px sans-serif`;
 
-      if (uiVis.isOn("move") && !(zaz.inCar && zaz.seat !== 0)) {
+      if (uiVis.isOn("move") && !gamepadMgr.shouldHideTouchMove() && !(zaz.inCar && zaz.seat !== 0)) {
         for (const [name, rect] of Object.entries(ui.moveBtns)) {
           if ((name === "UP" || name === "DOWN") && !(droneMode && !zaz.inCar) && !(zaz.inCar && zaz.seat === 0 && zaz.hoverMode)) continue;
           const lbl = (zaz.inCar && name === "FWD") ? "ГАЗ" : (zaz.inCar && name === "BACK") ? "ГАЛЬМ" : rect.label;
@@ -22983,7 +23696,8 @@
         const agl = Math.max(0.0, camY - curGroundY);
         const slPct = terrain ? Math.round(terrain.getSlopeAlong(camX, camZ, sinY, cosY, 3.0) * 100) : 0;
         const slTxt = slPct > 0 ? `↗+${slPct}%` : (slPct < 0 ? `↘${slPct}%` : "0%");
-        g.fillText(`${eraTitle} | ${curASL.toFixed(1)}м НРМ (${slTxt}) | H:${agl.toFixed(2)}м | FPS:${Math.round(fpsSmooth)}`, 14, 14);
+        const gpTag = gamepadMgr.connected ? " | 🎮" : "";
+        g.fillText(`${eraTitle} | ${curASL.toFixed(1)}м НРМ (${slTxt}) | H:${agl.toFixed(2)}м | FPS:${Math.round(fpsSmooth)}${gpTag}`, 14, 14);
         if (nearestLabel) {
           g.font = "600 13px sans-serif";
           g.fillStyle = "rgb(255,232,140)";
@@ -23002,6 +23716,7 @@
           g.fillText(net.statusMsg, xMsg, ui.btnNet.y + ui.btnNet.h * 0.5 - 6);
         }
       }
+      gamepadMgr.drawHUD(g, W, H);
     }
 
     async function boot() {
@@ -23049,7 +23764,7 @@
         // Ставим Запорожец (машину времени) рядом со спавном
         zaz.placeNear(camX, camZ, yaw, world2026.buildings, world2026.bounds);
         weather.initOnStart();
-        zaz.bannerText = `WebGL v35.3 | Клаксон на кермі ЗАЗ-968 + FLIR тепловізор`;
+        zaz.bannerText = `WebGL v36 | Повна підтримка геймпада (Xbox / PS / Switch / Bluetooth)`;
         zaz.bannerTimer = 3.5;
 
         rebuildMinimap();
